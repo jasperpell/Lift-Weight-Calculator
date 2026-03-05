@@ -19,17 +19,17 @@ export interface CalculationResult {
 }
 
 export const PLATE_COLORS: Record<string, string> = {
-  "45": "#E8412C",
-  "35": "#1D6FA4",
-  "25": "#F59E0B",
-  "20": "#E8412C",
-  "15": "#F59E0B",
-  "10": "#2E7D32",
-  "5": "#7C3AED",
-  "2.5": "#0891B2",
-  "1.25": "#64748B",
-  "0.5": "#78716C",
-  "0.25": "#92400E",
+  "45": "#FF453A",  // systemRed
+  "35": "#0A84FF",  // systemBlue
+  "25": "#FFD60A",  // systemYellow
+  "20": "#FF9F0A",  // systemOrange
+  "15": "#FFD60A",  // systemYellow
+  "10": "#30D158",  // systemGreen
+  "5": "#BF5AF2",   // systemPurple
+  "2.5": "#5AC8FA", // systemTeal
+  "1.25": "#8E8E93", // systemGray
+  "0.5": "#A2845E",  // systemBrown
+  "0.25": "#FF375F", // systemPink
 };
 
 export function getPlateColor(weight: number): string {

@@ -53,28 +53,31 @@ function SegmentControl({
 const seg = StyleSheet.create({
   container: {
     flexDirection: "row",
-    backgroundColor: Colors.card,
-    borderRadius: 10,
-    padding: 3,
-    borderWidth: 1,
-    borderColor: Colors.border,
+    backgroundColor: "rgba(118, 118, 128, 0.24)",
+    borderRadius: 9,
+    padding: 2,
   },
   item: {
     flex: 1,
     paddingVertical: 7,
     alignItems: "center",
-    borderRadius: 8,
+    borderRadius: 7,
   },
   selected: {
-    backgroundColor: Colors.accent,
+    backgroundColor: Colors.surface,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3,
+    elevation: 2,
   },
   text: {
     fontSize: 13,
     fontFamily: "Inter_600SemiBold",
-    color: Colors.textTertiary,
+    color: Colors.textSecondary,
   },
   selectedText: {
-    color: "#fff",
+    color: Colors.text,
   },
 });
 
@@ -102,16 +105,13 @@ function ResultCard() {
 
           {result.plates.length > 0 && (
             <View style={styles.plateList}>
-              <Text style={styles.plateSectionTitle}>Plates needed</Text>
+              <Text style={styles.plateSectionTitle}>Plates per side</Text>
               {result.plates.map((plate, i) => (
                 <View key={i} style={styles.plateRow}>
                   <View style={[styles.plateColorDot, { backgroundColor: plate.color }]} />
                   <Text style={styles.plateWeightText}>{plate.weight}{unit}</Text>
-                  <View style={styles.plateCountBadge}>
-                    <Text style={styles.plateCountText}>×{plate.count}</Text>
-                  </View>
                   <Text style={styles.plateTotalText}>
-                    = {plate.weight * plate.count}{unit}
+                    × {plate.count}
                   </Text>
                 </View>
               ))}
@@ -120,7 +120,7 @@ function ResultCard() {
         </>
       ) : (
         <View style={styles.errorState}>
-          <Ionicons name="alert-circle" size={22} color={Colors.error} />
+          <Ionicons name="alert-circle" size={20} color={Colors.error} />
           <Text style={styles.errorText}>{result.errorMessage}</Text>
         </View>
       )}
@@ -132,7 +132,6 @@ function PlateAdjuster() {
   const { inventory, targetInput, setTargetInput, barWeight, unit } = useCalculator();
   const [selectedIdx, setSelectedIdx] = useState(0);
 
-  // Pick up to 5 increments from inventory (largest first, qty > 0 preferred)
   const increments = inventory
     .filter((p) => p.weight > 0)
     .sort((a, b) => b.weight - a.weight)
@@ -147,16 +146,15 @@ function PlateAdjuster() {
   const adjust = (dir: 1 | -1) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const current = parseFloat(targetInput) || 0;
-    const delta = selected * 2 * dir; // one plate per side = 2× to total
+    const delta = selected * 2 * dir;
     const next = Math.max(barWeight, Math.round((current + delta) * 1000) / 1000);
     setTargetInput(next.toString());
   };
 
   return (
     <View style={styles.adjusterWrap}>
-      <Text style={styles.label}>Add / remove plates</Text>
+      <Text style={styles.label}>Quick adjust</Text>
 
-      {/* Increment selector */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -178,14 +176,13 @@ function PlateAdjuster() {
         ))}
       </ScrollView>
 
-      {/* − / + buttons */}
       <View style={styles.adjusterButtons}>
         <Pressable
           style={({ pressed }) => [styles.adjBtn, styles.adjBtnMinus, pressed && styles.adjBtnPressed]}
           onPress={() => adjust(-1)}
         >
-          <Ionicons name="remove" size={28} color="#fff" />
-          <Text style={styles.adjBtnLabel}>−{selected * 2}{unit}</Text>
+          <Ionicons name="remove" size={22} color={Colors.text} />
+          <Text style={styles.adjBtnLabelMinus}>−{selected * 2}{unit}</Text>
         </Pressable>
 
         <View style={styles.adjSelectedInfo}>
@@ -197,7 +194,7 @@ function PlateAdjuster() {
           style={({ pressed }) => [styles.adjBtn, styles.adjBtnPlus, pressed && styles.adjBtnPressed]}
           onPress={() => adjust(1)}
         >
-          <Ionicons name="add" size={28} color="#fff" />
+          <Ionicons name="add" size={22} color="#fff" />
           <Text style={styles.adjBtnLabel}>+{selected * 2}{unit}</Text>
         </Pressable>
       </View>
@@ -227,7 +224,7 @@ export default function CalculatorScreen() {
         style={{ flex: 1 }}
         contentContainerStyle={[
           styles.scroll,
-          { paddingTop: topPad + 16, paddingBottom: bottomPad },
+          { paddingTop: topPad + 20, paddingBottom: bottomPad },
         ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -274,7 +271,7 @@ export default function CalculatorScreen() {
 
         {/* Target weight input */}
         <View style={styles.section}>
-          <Text style={styles.label}>Total target weight</Text>
+          <Text style={styles.label}>Target weight</Text>
           <Pressable onPress={() => inputRef.current?.focus()}>
             <View style={styles.bigInputWrap}>
               <TextInput
@@ -305,31 +302,31 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scroll: {
-    paddingHorizontal: 16,
-    gap: 20,
+    paddingHorizontal: 20,
+    gap: 22,
   },
   heading: {
-    fontSize: 28,
+    fontSize: 34,
     fontFamily: "Inter_700Bold",
     color: Colors.text,
-    letterSpacing: -0.5,
+    letterSpacing: 0.37,
   },
   section: {
-    gap: 10,
+    gap: 8,
   },
   label: {
     fontSize: 12,
     fontFamily: "Inter_600SemiBold",
     color: Colors.textSecondary,
     textTransform: "uppercase",
-    letterSpacing: 0.8,
-    marginBottom: 4,
+    letterSpacing: 0.5,
+    marginBottom: 6,
   },
 
   // Unit + Bar row
   topRow: {
     flexDirection: "row",
-    gap: 12,
+    gap: 14,
   },
   topRowLeft: {
     flex: 1,
@@ -342,15 +339,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: Colors.card,
     borderRadius: 10,
-    borderWidth: 1,
-    borderColor: Colors.border,
     paddingHorizontal: 14,
-    paddingVertical: 9,
+    paddingVertical: 10,
     gap: 6,
   },
   barInput: {
     flex: 1,
-    fontSize: 18,
+    fontSize: 17,
     fontFamily: "Inter_600SemiBold",
     color: Colors.text,
     paddingVertical: 0,
@@ -365,40 +360,36 @@ const styles = StyleSheet.create({
   resultCard: {
     backgroundColor: Colors.card,
     borderRadius: 16,
-    borderWidth: 1,
-    borderColor: Colors.border,
     overflow: "hidden",
   },
   resultCardError: {
-    borderColor: Colors.error,
     backgroundColor: Colors.errorDim,
   },
   barbellWrap: {
     padding: 20,
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: Colors.border,
   },
   emptyBarWrap: {
     padding: 20,
     alignItems: "center",
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
   },
   emptyBarText: {
-    fontSize: 14,
-    fontFamily: "Inter_500Medium",
+    fontSize: 15,
+    fontFamily: "Inter_400Regular",
     color: Colors.textSecondary,
   },
   plateList: {
-    padding: 16,
-    gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    gap: 12,
   },
   plateSectionTitle: {
     fontSize: 11,
     fontFamily: "Inter_600SemiBold",
     color: Colors.textTertiary,
     textTransform: "uppercase",
-    letterSpacing: 0.8,
+    letterSpacing: 0.5,
     marginBottom: 2,
   },
   plateRow: {
@@ -407,32 +398,20 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   plateColorDot: {
-    width: 12,
-    height: 12,
-    borderRadius: 3,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
   },
   plateWeightText: {
     fontSize: 15,
     fontFamily: "Inter_600SemiBold",
     color: Colors.text,
-    minWidth: 50,
-  },
-  plateCountBadge: {
-    backgroundColor: Colors.surface,
-    borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-  },
-  plateCountText: {
-    fontSize: 12,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.textSecondary,
+    flex: 1,
   },
   plateTotalText: {
-    fontSize: 13,
+    fontSize: 15,
     fontFamily: "Inter_400Regular",
-    color: Colors.textTertiary,
-    marginLeft: "auto",
+    color: Colors.textSecondary,
   },
   errorState: {
     flexDirection: "row",
@@ -450,23 +429,21 @@ const styles = StyleSheet.create({
   // Target input
   bigInputWrap: {
     backgroundColor: Colors.card,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    paddingHorizontal: 20,
-    paddingVertical: 16,
+    borderRadius: 14,
+    paddingHorizontal: 18,
+    paddingVertical: 14,
     flexDirection: "row",
     alignItems: "center",
   },
   bigInput: {
     flex: 1,
-    fontSize: 40,
+    fontSize: 44,
     fontFamily: "Inter_700Bold",
     color: Colors.text,
     letterSpacing: -1,
   },
   bigInputUnit: {
-    fontSize: 20,
+    fontSize: 22,
     fontFamily: "Inter_600SemiBold",
     color: Colors.textSecondary,
     marginLeft: 8,
@@ -482,15 +459,12 @@ const styles = StyleSheet.create({
   },
   incrementChip: {
     backgroundColor: Colors.card,
-    borderRadius: 10,
+    borderRadius: 20,
     paddingHorizontal: 16,
-    paddingVertical: 9,
-    borderWidth: 1,
-    borderColor: Colors.border,
+    paddingVertical: 8,
   },
   incrementChipActive: {
     backgroundColor: Colors.accentDim,
-    borderColor: Colors.accent,
   },
   incrementChipText: {
     fontSize: 14,
@@ -511,23 +485,26 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     alignItems: "center",
     justifyContent: "center",
-    gap: 2,
+    gap: 3,
   },
   adjBtnMinus: {
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.border,
+    backgroundColor: Colors.card,
   },
   adjBtnPlus: {
     backgroundColor: Colors.accent,
   },
   adjBtnPressed: {
-    opacity: 0.75,
+    opacity: 0.6,
   },
   adjBtnLabel: {
     fontSize: 12,
     fontFamily: "Inter_600SemiBold",
     color: "#fff",
+  },
+  adjBtnLabelMinus: {
+    fontSize: 12,
+    fontFamily: "Inter_600SemiBold",
+    color: Colors.textSecondary,
   },
   adjSelectedInfo: {
     alignItems: "center",

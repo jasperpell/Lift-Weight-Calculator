@@ -1,42 +1,38 @@
-const accent = "#E8412C";
-const accentLight = "#FF6B5A";
+// Apple iOS dark mode system palette
+const accent = "#0A84FF"; // iOS blue (dark mode)
+const accentLight = "#409CFF";
 
 export const Colors = {
-  background: "#0E1117",
-  card: "#161B28",
-  surface: "#1E2640",
-  surfaceLight: "#252D45",
-  border: "#2C3554",
-  borderLight: "#374060",
+  background: "#000000",        // systemBackground (dark)
+  card: "#1C1C1E",              // secondarySystemBackground (dark)
+  surface: "#2C2C2E",           // tertiarySystemBackground (dark)
+  surfaceLight: "#3A3A3C",      // systemFill (dark)
+  border: "rgba(84, 84, 88, 0.65)",   // separator (dark)
+  borderLight: "rgba(84, 84, 88, 0.36)",
 
   accent,
   accentLight,
-  accentDim: "rgba(232, 65, 44, 0.15)",
+  accentDim: "rgba(10, 132, 255, 0.12)",
 
-  text: "#F0F4FF",
-  textSecondary: "#8B92A8",
-  textTertiary: "#4A5168",
+  text: "#FFFFFF",                          // label (dark)
+  textSecondary: "rgba(235, 235, 245, 0.6)", // secondaryLabel (dark)
+  textTertiary: "rgba(235, 235, 245, 0.3)",  // tertiaryLabel (dark)
 
-  success: "#22C55E",
-  warning: "#F59E0B",
-  error: "#EF4444",
-  errorDim: "rgba(239, 68, 68, 0.15)",
+  success: "#30D158",  // systemGreen (dark)
+  warning: "#FFD60A",  // systemYellow (dark)
+  error: "#FF453A",    // systemRed (dark)
+  errorDim: "rgba(255, 69, 58, 0.15)",
 
   plateColors: {
-    25: "#E8412C",
-    20: "#1E88E5",
-    15: "#F9A825",
-    10: "#2E7D32",
-    5: "#AB47BC",
-    2.5: "#00838F",
-    1.25: "#78909C",
-    45: "#E8412C",
-    35: "#1E88E5",
-    25.0: "#F9A825",
-    10.0: "#2E7D32",
-    5.0: "#AB47BC",
-    2.5: "#00838F",
-    1.25: "#78909C",
+    45: "#FF453A",
+    35: "#0A84FF",
+    25: "#FFD60A",
+    20: "#FF9F0A",
+    15: "#FFD60A",
+    10: "#30D158",
+    5: "#BF5AF2",
+    2.5: "#5AC8FA",
+    1.25: "#8E8E93",
   } as Record<number, string>,
 };
 

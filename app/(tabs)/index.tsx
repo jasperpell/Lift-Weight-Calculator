@@ -20,66 +20,7 @@ import Animated, {
 import { Colors } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { BarbellVisual } from "@/components/BarbellVisual";
-
-function SegmentControl({
-  options,
-  selected,
-  onSelect,
-}: {
-  options: { label: string; value: string }[];
-  selected: string;
-  onSelect: (v: string) => void;
-}) {
-  return (
-    <View style={seg.container}>
-      {options.map((opt) => (
-        <Pressable
-          key={opt.value}
-          style={[seg.item, selected === opt.value && seg.selected]}
-          onPress={() => {
-            Haptics.selectionAsync();
-            onSelect(opt.value);
-          }}
-        >
-          <Text style={[seg.text, selected === opt.value && seg.selectedText]}>
-            {opt.label}
-          </Text>
-        </Pressable>
-      ))}
-    </View>
-  );
-}
-
-const seg = StyleSheet.create({
-  container: {
-    flexDirection: "row",
-    backgroundColor: "rgba(118, 118, 128, 0.24)",
-    borderRadius: 9,
-    padding: 2,
-  },
-  item: {
-    flex: 1,
-    paddingVertical: 7,
-    alignItems: "center",
-    borderRadius: 7,
-  },
-  selected: {
-    backgroundColor: Colors.surface,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.25,
-    shadowRadius: 3,
-    elevation: 2,
-  },
-  text: {
-    fontSize: 13,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.textSecondary,
-  },
-  selectedText: {
-    color: Colors.text,
-  },
-});
+import { SegmentControl } from "@/components/SegmentControl";
 
 function ResultCard() {
   const { result, unit, barWeight } = useCalculator();

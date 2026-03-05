@@ -75,7 +75,6 @@ export default function CalculatorScreen() {
   const inputRef = useRef<TextInput>(null);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
-  const bottomPad = Platform.OS === "web" ? 84 + 34 : 90;
 
   // Always use the largest plate in inventory as the step increment
   const selectedIncrement =
@@ -103,13 +102,15 @@ export default function CalculatorScreen() {
     [setTargetInput]
   );
 
+  const footerPad = Platform.OS === "web" ? 34 : insets.bottom;
+
   return (
     <View style={[styles.root, { backgroundColor: Colors.background }]}>
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={[
           styles.scroll,
-          { paddingTop: topPad + 20, paddingBottom: bottomPad },
+          { paddingTop: topPad + 20, paddingBottom: 20 },
         ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -153,48 +154,48 @@ export default function CalculatorScreen() {
 
         {/* Result */}
         <ResultCard />
-
-        {/* Target weight input with flanking adjust buttons */}
-        <View style={styles.section}>
-          <Text style={styles.label}>Target weight</Text>
-          <View style={styles.targetInputRow}>
-            {selectedIncrement !== null && (
-              <Pressable
-                style={({ pressed }) => [styles.adjBtn, styles.adjBtnMinus, pressed && styles.adjBtnPressed]}
-                onPress={() => adjust(-1)}
-              >
-                <Ionicons name="remove" size={22} color={Colors.text} />
-                <Text style={styles.adjBtnLabelMinus}>{selectedIncrement * 2}</Text>
-              </Pressable>
-            )}
-            <Pressable style={styles.bigInputWrap} onPress={() => inputRef.current?.focus()}>
-              <TextInput
-                ref={inputRef}
-                style={styles.bigInput}
-                value={targetInput}
-                onChangeText={handleInputChange}
-                keyboardType="decimal-pad"
-                placeholder="0"
-                placeholderTextColor={Colors.textTertiary}
-                returnKeyType="done"
-                onSubmitEditing={() => Keyboard.dismiss()}
-              />
-              <View style={styles.bigInputUnitWrap} pointerEvents="none">
-                <Text style={styles.bigInputUnit}>{unit}</Text>
-              </View>
-            </Pressable>
-            {selectedIncrement !== null && (
-              <Pressable
-                style={({ pressed }) => [styles.adjBtn, styles.adjBtnPlus, pressed && styles.adjBtnPressed]}
-                onPress={() => adjust(1)}
-              >
-                <Ionicons name="add" size={22} color="#fff" />
-                <Text style={styles.adjBtnLabel}>{selectedIncrement * 2}</Text>
-              </Pressable>
-            )}
-          </View>
-        </View>
       </ScrollView>
+
+      {/* Target weight — sticky footer above nav bar */}
+      <View style={[styles.targetFooter, { paddingBottom: footerPad + 12 }]}>
+        <Text style={styles.targetFooterLabel}>Target weight</Text>
+        <View style={styles.targetInputRow}>
+          {selectedIncrement !== null && (
+            <Pressable
+              style={({ pressed }) => [styles.adjBtn, styles.adjBtnMinus, pressed && styles.adjBtnPressed]}
+              onPress={() => adjust(-1)}
+            >
+              <Ionicons name="remove" size={22} color={Colors.text} />
+              <Text style={styles.adjBtnLabelMinus}>{selectedIncrement * 2}</Text>
+            </Pressable>
+          )}
+          <Pressable style={styles.bigInputWrap} onPress={() => inputRef.current?.focus()}>
+            <TextInput
+              ref={inputRef}
+              style={styles.bigInput}
+              value={targetInput}
+              onChangeText={handleInputChange}
+              keyboardType="decimal-pad"
+              placeholder="0"
+              placeholderTextColor={Colors.textTertiary}
+              returnKeyType="done"
+              onSubmitEditing={() => Keyboard.dismiss()}
+            />
+            <View style={styles.bigInputUnitWrap} pointerEvents="none">
+              <Text style={styles.bigInputUnit}>{unit}</Text>
+            </View>
+          </Pressable>
+          {selectedIncrement !== null && (
+            <Pressable
+              style={({ pressed }) => [styles.adjBtn, styles.adjBtnPlus, pressed && styles.adjBtnPressed]}
+              onPress={() => adjust(1)}
+            >
+              <Ionicons name="add" size={22} color="#fff" />
+              <Text style={styles.adjBtnLabel}>{selectedIncrement * 2}</Text>
+            </Pressable>
+          )}
+        </View>
+      </View>
     </View>
   );
 }
@@ -213,8 +214,21 @@ const styles = StyleSheet.create({
     color: Colors.text,
     letterSpacing: 0.37,
   },
-  section: {
-    gap: 8,
+  targetFooter: {
+    backgroundColor: Colors.background,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: Colors.border,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    gap: 10,
+  },
+  targetFooterLabel: {
+    fontSize: 12,
+    fontFamily: "Inter_600SemiBold",
+    color: Colors.textSecondary,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+    textAlign: "center",
   },
   label: {
     fontSize: 12,

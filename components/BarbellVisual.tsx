@@ -9,15 +9,12 @@ interface BarbellVisualProps {
   unit: string;
 }
 
-function PlateChip({ plate, side }: { plate: PlateResult; side: "left" | "right" }) {
+function PlateChip({ plate }: { plate: PlateResult }) {
   const height = Math.max(28, Math.min(72, plate.weight * 1.5 + 20));
   const width = 18;
 
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 1 }}>
-      {plate.count > 1 && side === "right" && (
-        <Text style={styles.countBadge}>×{plate.count}</Text>
-      )}
+    <View style={styles.plateWithLabel}>
       <View
         style={[
           styles.plate,
@@ -28,52 +25,41 @@ function PlateChip({ plate, side }: { plate: PlateResult; side: "left" | "right"
           },
         ]}
       />
-      {plate.count > 1 && side === "left" && (
-        <Text style={styles.countBadge}>×{plate.count}</Text>
-      )}
+      <Text style={styles.plateLabel}>{plate.weight}</Text>
     </View>
   );
 }
 
-export function BarbellVisual({ plates, barWeight, unit }: BarbellVisualProps) {
-  const hasPlates = plates.length > 0;
+export function BarbellVisual({ plates, barWeight, unit: _unit }: BarbellVisualProps) {
+  const leftPlates = [...plates].reverse();
+  const rightPlates = plates;
 
   return (
     <View style={styles.container}>
       <View style={styles.barbellRow}>
         <View style={styles.collarLeft} />
 
-        <View style={styles.plateSection}>
-          {[...plates].reverse().map((plate, i) => (
-            <PlateChip key={`l-${i}`} plate={plate} side="left" />
-          ))}
+        {leftPlates.map((plate, i) => (
+          <React.Fragment key={`l-${i}`}>
+            <PlateChip plate={plate} />
+            <Text style={styles.plus}>+</Text>
+          </React.Fragment>
+        ))}
+
+        <View style={styles.barColumn}>
+          <View style={styles.barCenter} />
+          <Text style={styles.barLabel}>{barWeight}</Text>
         </View>
 
-        <View style={styles.barCenter}>
-          <Text style={styles.barLabel}>{barWeight}{unit}</Text>
-        </View>
-
-        <View style={styles.plateSection}>
-          {plates.map((plate, i) => (
-            <PlateChip key={`r-${i}`} plate={plate} side="right" />
-          ))}
-        </View>
+        {rightPlates.map((plate, i) => (
+          <React.Fragment key={`r-${i}`}>
+            <Text style={styles.plus}>+</Text>
+            <PlateChip plate={plate} />
+          </React.Fragment>
+        ))}
 
         <View style={styles.collarRight} />
       </View>
-
-      {hasPlates && (
-        <View style={styles.legend}>
-          {plates.map((plate, i) => (
-            <View key={i} style={styles.legendItem}>
-              <View style={[styles.legendDot, { backgroundColor: plate.color }]} />
-              <Text style={styles.legendText}>
-                {plate.weight}{unit} × {plate.count}
-              </Text>
-            </View>
-          ))}
-        </View>
-      )}
     </View>
   );
 }
@@ -84,7 +70,7 @@ const styles = StyleSheet.create({
   },
   barbellRow: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-end",
     justifyContent: "center",
     minHeight: 80,
   },
@@ -100,11 +86,6 @@ const styles = StyleSheet.create({
     backgroundColor: "#9CA3AF",
     borderRadius: 3,
   },
-  plateSection: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 1,
-  },
   plate: {
     borderRadius: 4,
     shadowColor: "#000",
@@ -113,47 +94,33 @@ const styles = StyleSheet.create({
     shadowRadius: 2,
     elevation: 2,
   },
+  plateWithLabel: {
+    alignItems: "center",
+    gap: 4,
+  },
+  plateLabel: {
+    fontSize: 10,
+    color: Colors.textSecondary,
+    fontFamily: "Inter_400Regular",
+    textAlign: "center",
+  },
+  barColumn: {
+    alignItems: "center",
+    gap: 4,
+  },
   barCenter: {
     width: 60,
     height: 10,
     backgroundColor: "#9CA3AF",
     borderRadius: 5,
-    alignItems: "center",
-    justifyContent: "center",
-    zIndex: 1,
   },
   barLabel: {
-    fontSize: 7,
-    color: Colors.background,
-    fontFamily: "Inter_700Bold",
-    position: "absolute",
-    bottom: -14,
-  },
-  countBadge: {
     fontSize: 10,
     color: Colors.textSecondary,
-    fontFamily: "Inter_600SemiBold",
-    minWidth: 16,
+    fontFamily: "Inter_400Regular",
     textAlign: "center",
   },
-  legend: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    justifyContent: "center",
-    marginTop: 8,
-  },
-  legendItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  legendDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 2,
-  },
-  legendText: {
+  plus: {
     fontSize: 12,
     color: Colors.textSecondary,
     fontFamily: "Inter_400Regular",

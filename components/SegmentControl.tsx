@@ -1,6 +1,7 @@
 import React from "react";
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import * as Haptics from "expo-haptics";
+import { GlassContainer, GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import { Colors } from "@/constants/colors";
 
 export function SegmentControl({
@@ -12,16 +13,42 @@ export function SegmentControl({
   selected: string;
   onSelect: (v: string) => void;
 }) {
+  const handlePress = (value: string) => {
+    Haptics.selectionAsync();
+    onSelect(value);
+  };
+
+  if (isLiquidGlassAvailable()) {
+    return (
+      <GlassContainer style={styles.glassContainer}>
+        {options.map((opt) => (
+          <Pressable
+            key={opt.value}
+            style={styles.glassItemPressable}
+            onPress={() => handlePress(opt.value)}
+          >
+            <GlassView
+              isInteractive
+              glassEffectStyle={selected === opt.value ? "regular" : "clear"}
+              style={styles.glassItem}
+            >
+              <Text style={[styles.glassText, selected === opt.value && styles.glassSelectedText]}>
+                {opt.label}
+              </Text>
+            </GlassView>
+          </Pressable>
+        ))}
+      </GlassContainer>
+    );
+  }
+
   return (
     <View style={styles.container}>
       {options.map((opt) => (
         <Pressable
           key={opt.value}
           style={[styles.item, selected === opt.value && styles.selected]}
-          onPress={() => {
-            Haptics.selectionAsync();
-            onSelect(opt.value);
-          }}
+          onPress={() => handlePress(opt.value)}
         >
           <Text style={[styles.text, selected === opt.value && styles.selectedText]}>
             {opt.label}
@@ -59,6 +86,30 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
   },
   selectedText: {
+    color: Colors.text,
+  },
+
+  // Liquid glass styles (iOS 26+)
+  glassContainer: {
+    flexDirection: "row",
+    borderRadius: 9,
+    gap: 2,
+  },
+  glassItemPressable: {
+    flex: 1,
+  },
+  glassItem: {
+    flex: 1,
+    paddingVertical: 7,
+    alignItems: "center",
+    borderRadius: 7,
+  },
+  glassText: {
+    fontSize: 13,
+    fontFamily: "Inter_600SemiBold",
+    color: Colors.textSecondary,
+  },
+  glassSelectedText: {
     color: Colors.text,
   },
 });

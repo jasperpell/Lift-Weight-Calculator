@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import Animated, { FadeInDown, FadeOutUp, Layout } from "react-native-reanimated";
+import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 
 import { Colors } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
@@ -210,12 +211,20 @@ export default function InventoryScreen() {
               <Text style={styles.heading}>Plates</Text>
               <Text style={styles.subheading}>{totalPlates} plates</Text>
             </View>
-            <Pressable
-              style={styles.addButton}
-              onPress={handleAddPlatePress}
-            >
-              <Ionicons name="add" size={22} color="#fff" />
-            </Pressable>
+            {isLiquidGlassAvailable() ? (
+              <Pressable onPress={handleAddPlatePress} style={styles.addButtonGlass}>
+                <GlassView isInteractive style={styles.addButtonGlassInner}>
+                  <Ionicons name="add" size={22} color="#fff" />
+                </GlassView>
+              </Pressable>
+            ) : (
+              <Pressable
+                style={styles.addButton}
+                onPress={handleAddPlatePress}
+              >
+                <Ionicons name="add" size={22} color="#fff" />
+              </Pressable>
+            )}
           </View>
           <View style={styles.unitRow}>
             <Text style={styles.unitLabel}>Unit</Text>
@@ -324,6 +333,18 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.accent,
     alignItems: "center",
     justifyContent: "center",
+  },
+  addButtonGlass: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    overflow: "hidden",
+  },
+  addButtonGlassInner: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 18,
   },
 
   // Inset grouped list

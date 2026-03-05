@@ -17,6 +17,7 @@ import Animated, { FadeInDown, FadeOutUp, Layout } from "react-native-reanimated
 import { Colors } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { getPlateColor } from "@/lib/calculator";
+import { SegmentControl } from "@/components/SegmentControl";
 
 function PlateRow({
   weight,
@@ -103,6 +104,8 @@ function AddPlateModal({
 }) {
   const [value, setValue] = useState("");
 
+  const STEP = 2.5;
+
   const handleAdd = () => {
     const n = parseFloat(value);
     if (isNaN(n) || n <= 0) {
@@ -114,6 +117,20 @@ function AddPlateModal({
     onClose();
   };
 
+  const decrement = () => {
+    Haptics.selectionAsync();
+    const current = parseFloat(value) || 0;
+    const next = Math.max(0, Math.round((current - STEP) * 1000) / 1000);
+    setValue(next > 0 ? next.toString() : "");
+  };
+
+  const increment = () => {
+    Haptics.selectionAsync();
+    const current = parseFloat(value) || 0;
+    const next = Math.round((current + STEP) * 1000) / 1000;
+    setValue(next.toString());
+  };
+
   return (
     <View style={styles.modalOverlay}>
       <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
@@ -121,18 +138,26 @@ function AddPlateModal({
         <View style={styles.modalHandle} />
         <Text style={styles.modalTitle}>Add plate</Text>
         <View style={styles.modalInputRow}>
-          <TextInput
-            style={styles.modalInput}
-            value={value}
-            onChangeText={setValue}
-            keyboardType="decimal-pad"
-            placeholder="Weight"
-            placeholderTextColor={Colors.textTertiary}
-            autoFocus
-            returnKeyType="done"
-            onSubmitEditing={handleAdd}
-          />
-          <Text style={styles.modalUnit}>{unit}</Text>
+          <Pressable style={styles.stepBtn} onPress={decrement}>
+            <Ionicons name="remove" size={22} color={Colors.text} />
+          </Pressable>
+          <View style={styles.modalInputWrap}>
+            <TextInput
+              style={styles.modalInput}
+              value={value}
+              onChangeText={setValue}
+              keyboardType="decimal-pad"
+              placeholder="Weight"
+              placeholderTextColor={Colors.textTertiary}
+              autoFocus
+              returnKeyType="done"
+              onSubmitEditing={handleAdd}
+            />
+            <Text style={styles.modalUnit}>{unit}</Text>
+          </View>
+          <Pressable style={styles.stepBtn} onPress={increment}>
+            <Ionicons name="add" size={22} color={Colors.accent} />
+          </Pressable>
         </View>
         <View style={styles.modalActions}>
           <Pressable style={styles.modalCancel} onPress={onClose}>
@@ -149,7 +174,7 @@ function AddPlateModal({
 
 export default function InventoryScreen() {
   const insets = useSafeAreaInsets();
-  const { unit, inventory, updatePlateQuantity, addPlate, removePlate } = useCalculator();
+  const { unit, setUnit, inventory, updatePlateQuantity, addPlate, removePlate } = useCalculator();
   const [showModal, setShowModal] = useState(false);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
@@ -167,21 +192,36 @@ export default function InventoryScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.header}>
-          <View>
-            <Text style={styles.heading}>Plates</Text>
-            <Text style={styles.subheading}>
-              {totalPlates} plates · {totalMass}{unit}
-            </Text>
+          <View style={styles.headerTop}>
+            <View>
+              <Text style={styles.heading}>Plates</Text>
+              <Text style={styles.subheading}>
+                {totalPlates} plates · {totalMass}{unit}
+              </Text>
+            </View>
+            <Pressable
+              style={styles.addButton}
+              onPress={() => {
+                Haptics.selectionAsync();
+                setShowModal(true);
+              }}
+            >
+              <Ionicons name="add" size={22} color="#fff" />
+            </Pressable>
           </View>
-          <Pressable
-            style={styles.addButton}
-            onPress={() => {
-              Haptics.selectionAsync();
-              setShowModal(true);
-            }}
-          >
-            <Ionicons name="add" size={22} color="#fff" />
-          </Pressable>
+          <View style={styles.unitRow}>
+            <Text style={styles.unitLabel}>Unit</Text>
+            <View style={styles.unitSegment}>
+              <SegmentControl
+                options={[
+                  { label: "kg", value: "kg" },
+                  { label: "lb", value: "lb" },
+                ]}
+                selected={unit}
+                onSelect={(v) => setUnit(v as "kg" | "lb")}
+              />
+            </View>
+          </View>
         </View>
 
         {inventory.length === 0 ? (
@@ -234,10 +274,28 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   header: {
+    gap: 12,
+    marginBottom: 4,
+  },
+  headerTop: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 4,
+  },
+  unitRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  unitSegment: {
+    flex: 1,
+  },
+  unitLabel: {
+    fontSize: 12,
+    fontFamily: "Inter_600SemiBold",
+    color: Colors.textSecondary,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
   },
   heading: {
     fontSize: 34,
@@ -389,6 +447,20 @@ const styles = StyleSheet.create({
     color: Colors.text,
   },
   modalInputRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  stepBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: 8,
+    backgroundColor: Colors.surface,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  modalInputWrap: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: Colors.surface,

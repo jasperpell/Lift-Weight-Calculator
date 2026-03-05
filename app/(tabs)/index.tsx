@@ -1,4 +1,4 @@
-import React, { useRef, useCallback, useState } from "react";
+import React, { useRef, useCallback } from "react";
 import {
   View,
   Text,
@@ -20,66 +20,7 @@ import Animated, {
 import { Colors } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { BarbellVisual } from "@/components/BarbellVisual";
-
-function SegmentControl({
-  options,
-  selected,
-  onSelect,
-}: {
-  options: { label: string; value: string }[];
-  selected: string;
-  onSelect: (v: string) => void;
-}) {
-  return (
-    <View style={seg.container}>
-      {options.map((opt) => (
-        <Pressable
-          key={opt.value}
-          style={[seg.item, selected === opt.value && seg.selected]}
-          onPress={() => {
-            Haptics.selectionAsync();
-            onSelect(opt.value);
-          }}
-        >
-          <Text style={[seg.text, selected === opt.value && seg.selectedText]}>
-            {opt.label}
-          </Text>
-        </Pressable>
-      ))}
-    </View>
-  );
-}
-
-const seg = StyleSheet.create({
-  container: {
-    flexDirection: "row",
-    backgroundColor: "rgba(118, 118, 128, 0.24)",
-    borderRadius: 9,
-    padding: 2,
-  },
-  item: {
-    flex: 1,
-    paddingVertical: 7,
-    alignItems: "center",
-    borderRadius: 7,
-  },
-  selected: {
-    backgroundColor: Colors.surface,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.25,
-    shadowRadius: 3,
-    elevation: 2,
-  },
-  text: {
-    fontSize: 13,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.textSecondary,
-  },
-  selectedText: {
-    color: Colors.text,
-  },
-});
+import { SegmentControl } from "@/components/SegmentControl";
 
 function ResultCard() {
   const { result, unit, barWeight } = useCalculator();
@@ -128,87 +69,30 @@ function ResultCard() {
   );
 }
 
-function PlateAdjuster() {
-  const { inventory, targetInput, setTargetInput, barWeight, unit } = useCalculator();
-  const [selectedIdx, setSelectedIdx] = useState(0);
-
-  const increments = inventory
-    .filter((p) => p.weight > 0)
-    .sort((a, b) => b.weight - a.weight)
-    .slice(0, 5)
-    .map((p) => p.weight);
-
-  if (increments.length === 0) return null;
-
-  const safeIdx = Math.min(selectedIdx, increments.length - 1);
-  const selected = increments[safeIdx];
-
-  const adjust = (dir: 1 | -1) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    const current = parseFloat(targetInput) || 0;
-    const delta = selected * 2 * dir;
-    const next = Math.max(barWeight, Math.round((current + delta) * 1000) / 1000);
-    setTargetInput(next.toString());
-  };
-
-  return (
-    <View style={styles.adjusterWrap}>
-      <Text style={styles.label}>Quick adjust</Text>
-
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.incrementRow}
-      >
-        {increments.map((w, i) => (
-          <Pressable
-            key={w}
-            style={[styles.incrementChip, i === safeIdx && styles.incrementChipActive]}
-            onPress={() => {
-              Haptics.selectionAsync();
-              setSelectedIdx(i);
-            }}
-          >
-            <Text style={[styles.incrementChipText, i === safeIdx && styles.incrementChipTextActive]}>
-              {w}{unit}
-            </Text>
-          </Pressable>
-        ))}
-      </ScrollView>
-
-      <View style={styles.adjusterButtons}>
-        <Pressable
-          style={({ pressed }) => [styles.adjBtn, styles.adjBtnMinus, pressed && styles.adjBtnPressed]}
-          onPress={() => adjust(-1)}
-        >
-          <Ionicons name="remove" size={22} color={Colors.text} />
-          <Text style={styles.adjBtnLabelMinus}>−{selected * 2}{unit}</Text>
-        </Pressable>
-
-        <View style={styles.adjSelectedInfo}>
-          <Text style={styles.adjSelectedWeight}>{selected}{unit}</Text>
-          <Text style={styles.adjSelectedSub}>per side</Text>
-        </View>
-
-        <Pressable
-          style={({ pressed }) => [styles.adjBtn, styles.adjBtnPlus, pressed && styles.adjBtnPressed]}
-          onPress={() => adjust(1)}
-        >
-          <Ionicons name="add" size={22} color="#fff" />
-          <Text style={styles.adjBtnLabel}>+{selected * 2}{unit}</Text>
-        </Pressable>
-      </View>
-    </View>
-  );
-}
-
 export default function CalculatorScreen() {
   const insets = useSafeAreaInsets();
-  const { unit, setUnit, targetInput, setTargetInput, barWeight, setBarWeight } = useCalculator();
+  const { unit, setUnit, targetInput, setTargetInput, barWeight, setBarWeight, inventory } = useCalculator();
   const inputRef = useRef<TextInput>(null);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
-  const bottomPad = Platform.OS === "web" ? 84 + 34 : 90;
+
+  // Always use the largest plate in inventory as the step increment
+  const selectedIncrement =
+    inventory
+      .filter((p) => p.weight > 0)
+      .sort((a, b) => b.weight - a.weight)[0]?.weight ?? null;
+
+  const adjust = useCallback(
+    (dir: 1 | -1) => {
+      if (selectedIncrement == null) return;
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      const current = parseFloat(targetInput) || 0;
+      const delta = selectedIncrement * 2 * dir;
+      const next = Math.max(barWeight, Math.round((current + delta) * 1000) / 1000);
+      setTargetInput(next.toString());
+    },
+    [selectedIncrement, targetInput, barWeight, setTargetInput]
+  );
 
   const handleInputChange = useCallback(
     (text: string) => {
@@ -218,13 +102,16 @@ export default function CalculatorScreen() {
     [setTargetInput]
   );
 
+  const TAB_BAR_HEIGHT = Platform.OS === "web" ? 84 : 49;
+  const footerPad = TAB_BAR_HEIGHT + insets.bottom;
+
   return (
     <View style={[styles.root, { backgroundColor: Colors.background }]}>
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={[
           styles.scroll,
-          { paddingTop: topPad + 20, paddingBottom: bottomPad },
+          { paddingTop: topPad + 20, paddingBottom: 20 },
         ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -268,31 +155,48 @@ export default function CalculatorScreen() {
 
         {/* Result */}
         <ResultCard />
+      </ScrollView>
 
-        {/* Target weight input */}
-        <View style={styles.section}>
-          <Text style={styles.label}>Target weight</Text>
-          <Pressable onPress={() => inputRef.current?.focus()}>
-            <View style={styles.bigInputWrap}>
-              <TextInput
-                ref={inputRef}
-                style={styles.bigInput}
-                value={targetInput}
-                onChangeText={handleInputChange}
-                keyboardType="decimal-pad"
-                placeholder="0"
-                placeholderTextColor={Colors.textTertiary}
-                returnKeyType="done"
-                onSubmitEditing={() => Keyboard.dismiss()}
-              />
+      {/* Target weight — sticky footer above nav bar */}
+      <View style={[styles.targetFooter, { paddingBottom: footerPad + 12 }]}>
+        <Text style={styles.targetFooterLabel}>Target weight</Text>
+        <View style={styles.targetInputRow}>
+          {selectedIncrement !== null && (
+            <Pressable
+              style={({ pressed }) => [styles.adjBtn, styles.adjBtnMinus, pressed && styles.adjBtnPressed]}
+              onPress={() => adjust(-1)}
+            >
+              <Ionicons name="remove" size={22} color={Colors.text} />
+              <Text style={styles.adjBtnLabelMinus}>{selectedIncrement * 2}</Text>
+            </Pressable>
+          )}
+          <Pressable style={styles.bigInputWrap} onPress={() => inputRef.current?.focus()}>
+            <TextInput
+              ref={inputRef}
+              style={styles.bigInput}
+              value={targetInput}
+              onChangeText={handleInputChange}
+              keyboardType="decimal-pad"
+              placeholder="0"
+              placeholderTextColor={Colors.textTertiary}
+              returnKeyType="done"
+              onSubmitEditing={() => Keyboard.dismiss()}
+            />
+            <View style={styles.bigInputUnitWrap} pointerEvents="none">
               <Text style={styles.bigInputUnit}>{unit}</Text>
             </View>
           </Pressable>
+          {selectedIncrement !== null && (
+            <Pressable
+              style={({ pressed }) => [styles.adjBtn, styles.adjBtnPlus, pressed && styles.adjBtnPressed]}
+              onPress={() => adjust(1)}
+            >
+              <Ionicons name="add" size={22} color="#fff" />
+              <Text style={styles.adjBtnLabel}>{selectedIncrement * 2}</Text>
+            </Pressable>
+          )}
         </View>
-
-        {/* Plate adjuster */}
-        <PlateAdjuster />
-      </ScrollView>
+      </View>
     </View>
   );
 }
@@ -311,8 +215,21 @@ const styles = StyleSheet.create({
     color: Colors.text,
     letterSpacing: 0.37,
   },
-  section: {
-    gap: 8,
+  targetFooter: {
+    backgroundColor: Colors.background,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: Colors.border,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    gap: 10,
+  },
+  targetFooterLabel: {
+    fontSize: 12,
+    fontFamily: "Inter_600SemiBold",
+    color: Colors.textSecondary,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+    textAlign: "center",
   },
   label: {
     fontSize: 12,
@@ -427,58 +344,40 @@ const styles = StyleSheet.create({
   },
 
   // Target input
+  targetInputRow: {
+    flexDirection: "row",
+    alignItems: "stretch",
+    gap: 10,
+  },
   bigInputWrap: {
+    flex: 2,
     backgroundColor: Colors.card,
     borderRadius: 14,
     paddingHorizontal: 18,
     paddingVertical: 14,
-    flexDirection: "row",
-    alignItems: "center",
+    justifyContent: "center",
   },
   bigInput: {
-    flex: 1,
     fontSize: 44,
     fontFamily: "Inter_700Bold",
     color: Colors.text,
     letterSpacing: -1,
+    textAlign: "center",
+    paddingVertical: 0,
+  },
+  bigInputUnitWrap: {
+    position: "absolute",
+    right: 18,
+    top: 0,
+    bottom: 0,
+    justifyContent: "center",
   },
   bigInputUnit: {
     fontSize: 22,
     fontFamily: "Inter_600SemiBold",
     color: Colors.textSecondary,
-    marginLeft: 8,
   },
 
-  // Plate adjuster
-  adjusterWrap: {
-    gap: 12,
-  },
-  incrementRow: {
-    gap: 8,
-    paddingBottom: 2,
-  },
-  incrementChip: {
-    backgroundColor: Colors.card,
-    borderRadius: 20,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-  },
-  incrementChipActive: {
-    backgroundColor: Colors.accentDim,
-  },
-  incrementChipText: {
-    fontSize: 14,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.textSecondary,
-  },
-  incrementChipTextActive: {
-    color: Colors.accent,
-  },
-  adjusterButtons: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
   adjBtn: {
     flex: 1,
     borderRadius: 14,
@@ -505,20 +404,5 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: "Inter_600SemiBold",
     color: Colors.textSecondary,
-  },
-  adjSelectedInfo: {
-    alignItems: "center",
-    minWidth: 60,
-  },
-  adjSelectedWeight: {
-    fontSize: 18,
-    fontFamily: "Inter_700Bold",
-    color: Colors.text,
-    letterSpacing: -0.3,
-  },
-  adjSelectedSub: {
-    fontSize: 11,
-    fontFamily: "Inter_400Regular",
-    color: Colors.textTertiary,
   },
 });

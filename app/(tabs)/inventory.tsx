@@ -195,9 +195,7 @@ export default function InventoryScreen() {
           <View style={styles.headerTop}>
             <View>
               <Text style={styles.heading}>Plates</Text>
-              <Text style={styles.subheading}>
-                {totalPlates} plates · {totalMass}{unit}
-              </Text>
+              <Text style={styles.subheading}>{totalPlates} plates</Text>
             </View>
             <Pressable
               style={styles.addButton}

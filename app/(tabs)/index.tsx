@@ -266,6 +266,9 @@ export default function CalculatorScreen() {
           </View>
         </View>
 
+        {/* Result */}
+        <ResultCard />
+
         {/* Target weight input */}
         <View style={styles.section}>
           <Text style={styles.label}>Target weight</Text>
@@ -286,9 +289,6 @@ export default function CalculatorScreen() {
             </View>
           </Pressable>
         </View>
-
-        {/* Result */}
-        <ResultCard />
 
         {/* Plate adjuster */}
         <PlateAdjuster />

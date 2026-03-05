@@ -1,4 +1,4 @@
-import React, { useRef, useState, useCallback } from "react";
+import React, { useRef, useCallback } from "react";
 import {
   View,
   Text,
@@ -13,10 +13,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withSpring,
-  withTiming,
   FadeIn,
   FadeInDown,
 } from "react-native-reanimated";
@@ -24,7 +20,6 @@ import Animated, {
 import { Colors } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { BarbellVisual } from "@/components/BarbellVisual";
-import { BAR_PRESETS_KG, BAR_PRESETS_LB } from "@/lib/calculator";
 
 function SegmentControl({
   options,
@@ -83,46 +78,18 @@ const seg = StyleSheet.create({
   },
 });
 
-function BarPresetRow() {
-  const { unit, barWeight, setBarWeight } = useCalculator();
-  const presets = unit === "kg" ? BAR_PRESETS_KG : BAR_PRESETS_LB;
-
-  return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
-      {presets.map((preset) => {
-        const active = barWeight === preset.weight;
-        return (
-          <Pressable
-            key={preset.name}
-            style={[styles.barChip, active && styles.barChipActive]}
-            onPress={() => {
-              Haptics.selectionAsync();
-              setBarWeight(preset.weight);
-            }}
-          >
-            <Text style={[styles.barChipLabel, active && styles.barChipLabelActive]}>
-              {preset.name}
-            </Text>
-            <Text style={[styles.barChipWeight, active && styles.barChipWeightActive]}>
-              {preset.weight}{unit}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </ScrollView>
-  );
-}
-
 function ResultCard() {
   const { result, unit, barWeight } = useCalculator();
 
   if (!result) return null;
 
-  const totalPerSide = result.perSideWeight;
   const plateCount = result.plates.reduce((acc, p) => acc + p.count, 0);
 
   return (
-    <Animated.View entering={FadeInDown.duration(300).springify()} style={[styles.resultCard, !result.success && styles.resultCardError]}>
+    <Animated.View
+      entering={FadeInDown.duration(300).springify()}
+      style={[styles.resultCard, !result.success && styles.resultCardError]}
+    >
       {result.success ? (
         <>
           <View style={styles.resultHeader}>
@@ -182,16 +149,19 @@ function ResultCard() {
 
 export default function CalculatorScreen() {
   const insets = useSafeAreaInsets();
-  const { unit, setUnit, inputMode, setInputMode, targetInput, setTargetInput, barWeight, setBarWeight } = useCalculator();
+  const { unit, setUnit, targetInput, setTargetInput, barWeight, setBarWeight } = useCalculator();
   const inputRef = useRef<TextInput>(null);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 84 + 34 : 90;
 
-  const handleInputChange = useCallback((text: string) => {
-    const clean = text.replace(/[^0-9.]/g, "");
-    setTargetInput(clean);
-  }, [setTargetInput]);
+  const handleInputChange = useCallback(
+    (text: string) => {
+      const clean = text.replace(/[^0-9.]/g, "");
+      setTargetInput(clean);
+    },
+    [setTargetInput]
+  );
 
   return (
     <View style={[styles.root, { backgroundColor: Colors.background }]}>
@@ -209,37 +179,46 @@ export default function CalculatorScreen() {
           <Text style={styles.subheading}>Barbell plate calculator</Text>
         </Animated.View>
 
+        {/* Unit toggle */}
         <View style={styles.section}>
-          <View style={styles.row}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.label}>Unit system</Text>
-              <SegmentControl
-                options={[
-                  { label: "kg", value: "kg" },
-                  { label: "lb", value: "lb" },
-                ]}
-                selected={unit}
-                onSelect={(v) => setUnit(v as "kg" | "lb")}
-              />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.label}>Input mode</Text>
-              <SegmentControl
-                options={[
-                  { label: "Total", value: "total" },
-                  { label: "Per side", value: "perside" },
-                ]}
-                selected={inputMode}
-                onSelect={(v) => setInputMode(v as "total" | "perside")}
-              />
-            </View>
+          <Text style={styles.label}>Unit system</Text>
+          <SegmentControl
+            options={[
+              { label: "kg", value: "kg" },
+              { label: "lb", value: "lb" },
+            ]}
+            selected={unit}
+            onSelect={(v) => setUnit(v as "kg" | "lb")}
+          />
+        </View>
+
+        {/* Bar weight — custom value only */}
+        <View style={styles.section}>
+          <Text style={styles.label}>Bar weight</Text>
+          <View style={styles.barInputRow}>
+            <Ionicons name="barbell-outline" size={20} color={Colors.textSecondary} />
+            <TextInput
+              style={styles.barInput}
+              value={barWeight.toString()}
+              onChangeText={(t) => {
+                const n = parseFloat(t);
+                if (!isNaN(n)) setBarWeight(n);
+              }}
+              keyboardType="decimal-pad"
+              returnKeyType="done"
+              onSubmitEditing={() => Keyboard.dismiss()}
+              selectTextOnFocus
+            />
+            <Text style={styles.barInputUnit}>{unit}</Text>
           </View>
         </View>
 
+        {/* Result */}
+        <ResultCard />
+
+        {/* Target weight — at the bottom */}
         <View style={styles.section}>
-          <Text style={styles.label}>
-            {inputMode === "total" ? "Total target weight" : "Per-side target weight"}
-          </Text>
+          <Text style={styles.label}>Total target weight</Text>
           <Pressable onPress={() => inputRef.current?.focus()}>
             <View style={styles.bigInputWrap}>
               <TextInput
@@ -257,28 +236,6 @@ export default function CalculatorScreen() {
             </View>
           </Pressable>
         </View>
-
-        <View style={styles.section}>
-          <Text style={styles.label}>Bar weight</Text>
-          <BarPresetRow />
-          <View style={styles.customBarRow}>
-            <Text style={styles.customBarLabel}>Custom</Text>
-            <TextInput
-              style={styles.customBarInput}
-              value={barWeight.toString()}
-              onChangeText={(t) => {
-                const n = parseFloat(t);
-                if (!isNaN(n)) setBarWeight(n);
-              }}
-              keyboardType="decimal-pad"
-              returnKeyType="done"
-              onSubmitEditing={() => Keyboard.dismiss()}
-            />
-            <Text style={styles.customBarUnit}>{unit}</Text>
-          </View>
-        </View>
-
-        <ResultCard />
       </ScrollView>
     </View>
   );
@@ -307,17 +264,34 @@ const styles = StyleSheet.create({
   section: {
     gap: 10,
   },
-  row: {
-    flexDirection: "row",
-    gap: 12,
-  },
   label: {
     fontSize: 12,
     fontFamily: "Inter_600SemiBold",
     color: Colors.textSecondary,
     textTransform: "uppercase",
     letterSpacing: 0.8,
-    marginBottom: 4,
+  },
+  barInputRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    backgroundColor: Colors.card,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  barInput: {
+    flex: 1,
+    fontSize: 20,
+    fontFamily: "Inter_600SemiBold",
+    color: Colors.text,
+  },
+  barInputUnit: {
+    fontSize: 16,
+    fontFamily: "Inter_500Medium",
+    color: Colors.textSecondary,
   },
   bigInputWrap: {
     backgroundColor: Colors.card,
@@ -341,67 +315,6 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_600SemiBold",
     color: Colors.textSecondary,
     marginLeft: 8,
-  },
-  barChip: {
-    backgroundColor: Colors.card,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    alignItems: "center",
-    minWidth: 70,
-  },
-  barChipActive: {
-    backgroundColor: Colors.accentDim,
-    borderColor: Colors.accent,
-  },
-  barChipLabel: {
-    fontSize: 12,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.textSecondary,
-  },
-  barChipLabelActive: {
-    color: Colors.accent,
-  },
-  barChipWeight: {
-    fontSize: 11,
-    fontFamily: "Inter_400Regular",
-    color: Colors.textTertiary,
-    marginTop: 1,
-  },
-  barChipWeightActive: {
-    color: Colors.accentLight,
-  },
-  customBarRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    backgroundColor: Colors.card,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    marginTop: 4,
-  },
-  customBarLabel: {
-    fontSize: 13,
-    fontFamily: "Inter_500Medium",
-    color: Colors.textSecondary,
-    flex: 1,
-  },
-  customBarInput: {
-    fontSize: 16,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.text,
-    minWidth: 60,
-    textAlign: "right",
-  },
-  customBarUnit: {
-    fontSize: 14,
-    fontFamily: "Inter_500Medium",
-    color: Colors.textSecondary,
   },
   resultCard: {
     backgroundColor: Colors.card,

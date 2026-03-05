@@ -20,16 +20,11 @@ function NativeTabLayout() {
         <Icon sf={{ default: "tray.2", selected: "tray.2.fill" }} />
         <Label>Plates</Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="presets">
-        <Icon sf={{ default: "bolt", selected: "bolt.fill" }} />
-        <Label>Presets</Label>
-      </NativeTabs.Trigger>
     </NativeTabs>
   );
 }
 
 function ClassicTabLayout() {
-  const insets = useSafeAreaInsets();
   const isWeb = Platform.OS === "web";
   const isIOS = Platform.OS === "ios";
 
@@ -70,15 +65,6 @@ function ClassicTabLayout() {
           title: "Plates",
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="layers-outline" size={size} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="presets"
-        options={{
-          title: "Presets",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="flash-outline" size={size} color={color} />
           ),
         }}
       />

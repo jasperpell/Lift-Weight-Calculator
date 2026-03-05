@@ -1,4 +1,4 @@
-import React, { useRef, useCallback, useState } from "react";
+import React, { useRef, useCallback } from "react";
 import {
   View,
   Text,
@@ -69,62 +69,19 @@ function ResultCard() {
   );
 }
 
-function PlateAdjuster({
-  increments,
-  selectedIdx,
-  unit,
-  onSelectIdx,
-}: {
-  increments: number[];
-  selectedIdx: number;
-  unit: string;
-  onSelectIdx: (i: number) => void;
-}) {
-  if (increments.length === 0) return null;
-
-  const safeIdx = Math.min(selectedIdx, increments.length - 1);
-
-  return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.incrementRow}
-    >
-      {increments.map((w, i) => (
-        <Pressable
-          key={w}
-          style={[styles.incrementChip, i === safeIdx && styles.incrementChipActive]}
-          onPress={() => {
-            Haptics.selectionAsync();
-            onSelectIdx(i);
-          }}
-        >
-          <Text style={[styles.incrementChipText, i === safeIdx && styles.incrementChipTextActive]}>
-            {w}{unit}
-          </Text>
-        </Pressable>
-      ))}
-    </ScrollView>
-  );
-}
-
 export default function CalculatorScreen() {
   const insets = useSafeAreaInsets();
   const { unit, setUnit, targetInput, setTargetInput, barWeight, setBarWeight, inventory } = useCalculator();
   const inputRef = useRef<TextInput>(null);
-  const [selectedPlateIdx, setSelectedPlateIdx] = useState(0);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 84 + 34 : 90;
 
-  const increments = inventory
-    .filter((p) => p.weight > 0)
-    .sort((a, b) => b.weight - a.weight)
-    .slice(0, 5)
-    .map((p) => p.weight);
-
-  const safeIdx = Math.min(selectedPlateIdx, Math.max(0, increments.length - 1));
-  const selectedIncrement = increments.length > 0 ? increments[safeIdx] : null;
+  // Always use the largest plate in inventory as the step increment
+  const selectedIncrement =
+    inventory
+      .filter((p) => p.weight > 0)
+      .sort((a, b) => b.weight - a.weight)[0]?.weight ?? null;
 
   const adjust = useCallback(
     (dir: 1 | -1) => {
@@ -200,12 +157,6 @@ export default function CalculatorScreen() {
         {/* Target weight input with flanking adjust buttons */}
         <View style={styles.section}>
           <Text style={styles.label}>Target weight</Text>
-          <PlateAdjuster
-            increments={increments}
-            selectedIdx={safeIdx}
-            unit={unit}
-            onSelectIdx={setSelectedPlateIdx}
-          />
           <View style={styles.targetInputRow}>
             {selectedIncrement !== null && (
               <Pressable
@@ -404,28 +355,6 @@ const styles = StyleSheet.create({
     marginLeft: 8,
   },
 
-  // Plate adjuster
-  incrementRow: {
-    gap: 8,
-    paddingBottom: 2,
-  },
-  incrementChip: {
-    backgroundColor: Colors.card,
-    borderRadius: 20,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-  },
-  incrementChipActive: {
-    backgroundColor: Colors.accentDim,
-  },
-  incrementChipText: {
-    fontSize: 14,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.textSecondary,
-  },
-  incrementChipTextActive: {
-    color: Colors.accent,
-  },
   adjBtn: {
     flex: 1,
     borderRadius: 14,

@@ -94,7 +94,7 @@ function PlateRow({
   );
 }
 
-const MODAL_TITLE = "Add Plate";
+const MODAL_TITLE = "Add a Plate";
 
 function validatePlateWeight(value: string): number | null {
   const n = parseFloat(value);
@@ -164,11 +164,12 @@ export default function InventoryScreen() {
     if (Platform.OS === "ios") {
       Alert.prompt(
         MODAL_TITLE,
-        `Enter weight (${unit})`,
+        undefined,
         [
           { text: "Cancel", style: "cancel" },
           {
             text: "Add",
+            style: "default",
             onPress: (value) => {
               const n = validatePlateWeight(value ?? "");
               if (n === null) {
@@ -444,6 +445,7 @@ const styles = StyleSheet.create({
   androidDialogTitle: {
     fontSize: 17,
     fontFamily: "Inter_700Bold",
+    fontWeight: "700",
     color: Colors.text,
   },
   androidDialogInput: {

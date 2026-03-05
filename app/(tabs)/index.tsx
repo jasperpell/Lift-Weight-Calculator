@@ -164,7 +164,7 @@ export default function CalculatorScreen() {
                 onPress={() => adjust(-1)}
               >
                 <Ionicons name="remove" size={22} color={Colors.text} />
-                <Text style={styles.adjBtnLabelMinus}>−{selectedIncrement * 2}{unit}</Text>
+                <Text style={styles.adjBtnLabelMinus}>{selectedIncrement * 2}</Text>
               </Pressable>
             )}
             <Pressable style={styles.bigInputWrap} onPress={() => inputRef.current?.focus()}>
@@ -187,7 +187,7 @@ export default function CalculatorScreen() {
                 onPress={() => adjust(1)}
               >
                 <Ionicons name="add" size={22} color="#fff" />
-                <Text style={styles.adjBtnLabel}>+{selectedIncrement * 2}{unit}</Text>
+                <Text style={styles.adjBtnLabel}>{selectedIncrement * 2}</Text>
               </Pressable>
             )}
           </View>

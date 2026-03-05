@@ -347,6 +347,7 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_700Bold",
     color: Colors.text,
     letterSpacing: -1,
+    textAlign: "center",
   },
   bigInputUnit: {
     fontSize: 22,

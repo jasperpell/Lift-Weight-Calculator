@@ -38,6 +38,7 @@ function PlateRow({
   isLast: boolean;
 }) {
   const color = getPlateColor(weight);
+  const shouldShowTrash = quantity <= 2;
 
   const decrement = () => {
     Haptics.selectionAsync();
@@ -64,11 +65,21 @@ function PlateRow({
 
         <View style={styles.quantityControl}>
           <Pressable
-            style={[styles.qBtn, quantity <= 0 && styles.qBtnDisabled]}
-            onPress={decrement}
-            disabled={quantity <= 0}
+            style={styles.qBtn}
+            onPress={() => {
+              if (shouldShowTrash) {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                onRemove();
+              } else {
+                decrement();
+              }
+            }}
           >
-            <Ionicons name="remove" size={16} color={quantity <= 0 ? Colors.textTertiary : Colors.text} />
+            <Ionicons
+              name={shouldShowTrash ? "trash-outline" : "remove"}
+              size={16}
+              color={shouldShowTrash ? Colors.textTertiary : Colors.text}
+            />
           </Pressable>
 
           <Text style={styles.qValue}>{quantity}</Text>
@@ -77,17 +88,6 @@ function PlateRow({
             <Ionicons name="add" size={16} color={Colors.accent} />
           </Pressable>
         </View>
-
-        <Pressable
-          style={styles.removeBtn}
-          onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-            onRemove();
-          }}
-          hitSlop={8}
-        >
-          <Ionicons name="trash-outline" size={15} color={Colors.textTertiary} />
-        </Pressable>
       </View>
       {!isLast && <View style={styles.separator} />}
     </Animated.View>
@@ -378,9 +378,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  qBtnDisabled: {
-    opacity: 0.35,
-  },
   qValue: {
     fontSize: 17,
     fontFamily: "Inter_600SemiBold",
@@ -388,11 +385,6 @@ const styles = StyleSheet.create({
     minWidth: 28,
     textAlign: "center",
   },
-  removeBtn: {
-    padding: 4,
-    marginLeft: 4,
-  },
-
   emptyState: {
     alignItems: "center",
     paddingVertical: 60,

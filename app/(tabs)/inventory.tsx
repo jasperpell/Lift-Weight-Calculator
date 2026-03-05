@@ -248,7 +248,7 @@ export default function InventoryScreen() {
         )}
 
         <Text style={styles.footnote}>
-          Set the number of plates available per side. The calculator uses this to find the best combination.
+          Set how many plates you have access to. The calculator uses this to find the best combination.
         </Text>
       </ScrollView>
 

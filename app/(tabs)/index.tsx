@@ -343,6 +343,7 @@ const styles = StyleSheet.create({
   },
   bigInput: {
     flex: 1,
+    minWidth: 0,
     fontSize: 44,
     fontFamily: "Inter_700Bold",
     color: Colors.text,

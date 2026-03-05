@@ -179,7 +179,9 @@ export default function CalculatorScreen() {
                 returnKeyType="done"
                 onSubmitEditing={() => Keyboard.dismiss()}
               />
-              <Text style={styles.bigInputUnit}>{unit}</Text>
+              <View style={styles.bigInputUnitWrap} pointerEvents="none">
+                <Text style={styles.bigInputUnit}>{unit}</Text>
+              </View>
             </Pressable>
             {selectedIncrement !== null && (
               <Pressable
@@ -338,23 +340,27 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     paddingHorizontal: 18,
     paddingVertical: 14,
-    flexDirection: "row",
-    alignItems: "center",
+    justifyContent: "center",
   },
   bigInput: {
-    flex: 1,
-    minWidth: 0,
     fontSize: 44,
     fontFamily: "Inter_700Bold",
     color: Colors.text,
     letterSpacing: -1,
     textAlign: "center",
+    paddingVertical: 0,
+  },
+  bigInputUnitWrap: {
+    position: "absolute",
+    right: 18,
+    top: 0,
+    bottom: 0,
+    justifyContent: "center",
   },
   bigInputUnit: {
     fontSize: 22,
     fontFamily: "Inter_600SemiBold",
     color: Colors.textSecondary,
-    marginLeft: 8,
   },
 
   adjBtn: {

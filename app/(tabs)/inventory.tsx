@@ -7,6 +7,7 @@ import {
   Pressable,
   TextInput,
   Alert,
+  Modal,
   Platform,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -93,7 +94,14 @@ function PlateRow({
   );
 }
 
-function AddPlateModal({
+const MODAL_TITLE = "Add Plate";
+
+function validatePlateWeight(value: string): number | null {
+  const n = parseFloat(value);
+  return !isNaN(n) && n > 0 ? n : null;
+}
+
+function AddPlateModalAndroid({
   unit,
   onAdd,
   onClose,
@@ -104,11 +112,9 @@ function AddPlateModal({
 }) {
   const [value, setValue] = useState("");
 
-  const STEP = 2.5;
-
   const handleAdd = () => {
-    const n = parseFloat(value);
-    if (isNaN(n) || n <= 0) {
+    const n = validatePlateWeight(value);
+    if (n === null) {
       Alert.alert("Invalid weight", "Please enter a valid weight greater than 0.");
       return;
     }
@@ -117,65 +123,71 @@ function AddPlateModal({
     onClose();
   };
 
-  const decrement = () => {
-    Haptics.selectionAsync();
-    const current = parseFloat(value) || 0;
-    const next = Math.max(0, Math.round((current - STEP) * 1000) / 1000);
-    setValue(next > 0 ? next.toString() : "");
-  };
-
-  const increment = () => {
-    Haptics.selectionAsync();
-    const current = parseFloat(value) || 0;
-    const next = Math.round((current + STEP) * 1000) / 1000;
-    setValue(next.toString());
-  };
-
   return (
-    <View style={styles.modalOverlay}>
-      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-      <Animated.View entering={FadeInDown.springify()} style={styles.modal}>
-        <View style={styles.modalHandle} />
-        <Text style={styles.modalTitle}>Add plate</Text>
-        <View style={styles.modalInputRow}>
-          <Pressable style={styles.stepBtn} onPress={decrement}>
-            <Ionicons name="remove" size={22} color={Colors.text} />
-          </Pressable>
-          <View style={styles.modalInputWrap}>
-            <TextInput
-              style={styles.modalInput}
-              value={value}
-              onChangeText={setValue}
-              keyboardType="decimal-pad"
-              placeholder="Weight"
-              placeholderTextColor={Colors.textTertiary}
-              autoFocus
-              returnKeyType="done"
-              onSubmitEditing={handleAdd}
-            />
-            <Text style={styles.modalUnit}>{unit}</Text>
+    <Modal transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable style={styles.modalOverlay} onPress={onClose}>
+        {/* Inner Pressable stops touch events from propagating to the overlay, preventing accidental dismissal */}
+        <Pressable style={styles.androidDialog} onPress={() => {}}>
+          <Text style={styles.androidDialogTitle}>{MODAL_TITLE}</Text>
+          <TextInput
+            style={styles.androidDialogInput}
+            value={value}
+            onChangeText={setValue}
+            keyboardType="decimal-pad"
+            placeholder={`Weight (${unit})`}
+            placeholderTextColor={Colors.textTertiary}
+            autoFocus
+            returnKeyType="done"
+            onSubmitEditing={handleAdd}
+          />
+          <View style={styles.androidDialogActions}>
+            <Pressable style={styles.androidDialogCancel} onPress={onClose}>
+              <Text style={styles.androidDialogCancelText}>Cancel</Text>
+            </Pressable>
+            <Pressable style={styles.androidDialogConfirm} onPress={handleAdd}>
+              <Text style={styles.androidDialogConfirmText}>Add</Text>
+            </Pressable>
           </View>
-          <Pressable style={styles.stepBtn} onPress={increment}>
-            <Ionicons name="add" size={22} color={Colors.accent} />
-          </Pressable>
-        </View>
-        <View style={styles.modalActions}>
-          <Pressable style={styles.modalCancel} onPress={onClose}>
-            <Text style={styles.modalCancelText}>Cancel</Text>
-          </Pressable>
-          <Pressable style={styles.modalConfirm} onPress={handleAdd}>
-            <Text style={styles.modalConfirmText}>Add</Text>
-          </Pressable>
-        </View>
-      </Animated.View>
-    </View>
+        </Pressable>
+      </Pressable>
+    </Modal>
   );
 }
 
 export default function InventoryScreen() {
   const insets = useSafeAreaInsets();
   const { unit, setUnit, inventory, updatePlateQuantity, addPlate, removePlate } = useCalculator();
-  const [showModal, setShowModal] = useState(false);
+  const [showAndroidModal, setShowAndroidModal] = useState(false);
+
+  const handleAddPlatePress = () => {
+    Haptics.selectionAsync();
+    if (Platform.OS === "ios") {
+      Alert.prompt(
+        MODAL_TITLE,
+        `Enter weight (${unit})`,
+        [
+          { text: "Cancel", style: "cancel" },
+          {
+            text: "Add",
+            onPress: (value) => {
+              const n = validatePlateWeight(value ?? "");
+              if (n === null) {
+                Alert.alert("Invalid weight", "Please enter a valid weight greater than 0.");
+                return;
+              }
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+              addPlate(n);
+            },
+          },
+        ],
+        "plain-text",
+        "",
+        "decimal-pad"
+      );
+    } else {
+      setShowAndroidModal(true);
+    }
+  };
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 84 + 34 : 90;
@@ -201,10 +213,7 @@ export default function InventoryScreen() {
             </View>
             <Pressable
               style={styles.addButton}
-              onPress={() => {
-                Haptics.selectionAsync();
-                setShowModal(true);
-              }}
+              onPress={handleAddPlatePress}
             >
               <Ionicons name="add" size={22} color="#fff" />
             </Pressable>
@@ -254,11 +263,11 @@ export default function InventoryScreen() {
         </Text>
       </ScrollView>
 
-      {showModal && (
-        <AddPlateModal
+      {showAndroidModal && (
+        <AddPlateModalAndroid
           unit={unit}
           onAdd={addPlate}
-          onClose={() => setShowModal(false)}
+          onClose={() => setShowAndroidModal(false)}
         />
       )}
     </View>
@@ -418,93 +427,56 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
 
-  // Modal / sheet
+  // Android fallback dialog
   modalOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.6)",
-    justifyContent: "flex-end",
-    zIndex: 100,
-  },
-  modal: {
-    backgroundColor: Colors.card,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    padding: 20,
-    paddingBottom: 40,
-    gap: 16,
-  },
-  modalHandle: {
-    width: 36,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: Colors.surfaceLight,
-    alignSelf: "center",
-    marginBottom: 4,
-  },
-  modalTitle: {
-    fontSize: 20,
-    fontFamily: "Inter_700Bold",
-    color: Colors.text,
-  },
-  modalInputRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  stepBtn: {
-    width: 48,
-    height: 48,
-    borderRadius: 8,
-    backgroundColor: Colors.surface,
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.5)",
     alignItems: "center",
     justifyContent: "center",
   },
-  modalInputWrap: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: Colors.surface,
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    gap: 8,
+  androidDialog: {
+    width: "80%",
+    backgroundColor: Colors.card,
+    borderRadius: 14,
+    padding: 20,
+    gap: 16,
   },
-  modalInput: {
-    flex: 1,
-    fontSize: 22,
+  androidDialogTitle: {
+    fontSize: 17,
+    fontFamily: "Inter_700Bold",
+    color: Colors.text,
+  },
+  androidDialogInput: {
+    backgroundColor: Colors.surface,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 18,
     fontFamily: "Inter_600SemiBold",
     color: Colors.text,
-    paddingVertical: 0,
   },
-  modalUnit: {
-    fontSize: 16,
-    fontFamily: "Inter_500Medium",
-    color: Colors.textSecondary,
-  },
-  modalActions: {
+  androidDialogActions: {
     flexDirection: "row",
-    gap: 10,
+    justifyContent: "flex-end",
+    gap: 8,
   },
-  modalCancel: {
-    flex: 1,
-    backgroundColor: Colors.surface,
-    borderRadius: 14,
-    paddingVertical: 15,
-    alignItems: "center",
+  androidDialogCancel: {
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 10,
   },
-  modalCancelText: {
+  androidDialogCancelText: {
     fontSize: 16,
     fontFamily: "Inter_600SemiBold",
     color: Colors.textSecondary,
   },
-  modalConfirm: {
-    flex: 1,
+  androidDialogConfirm: {
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 10,
     backgroundColor: Colors.accent,
-    borderRadius: 14,
-    paddingVertical: 15,
-    alignItems: "center",
   },
-  modalConfirmText: {
+  androidDialogConfirmText: {
     fontSize: 16,
     fontFamily: "Inter_600SemiBold",
     color: "#fff",

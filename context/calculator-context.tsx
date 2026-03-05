@@ -35,6 +35,7 @@ interface CalculatorContextValue {
   updatePlateQuantity: (weight: number, quantity: number) => void;
   addPlate: (weight: number) => void;
   removePlate: (weight: number) => void;
+  resetInventory: () => void;
   result: CalculationResult | null;
   effectiveTarget: number;
 }
@@ -132,6 +133,12 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
     });
   }, [persist]);
 
+  const resetInventory = useCallback(() => {
+    const defaultInv = unit === "kg" ? DEFAULT_KG_INVENTORY : DEFAULT_LB_INVENTORY;
+    setInventoryState(defaultInv);
+    persist({ inventory: defaultInv });
+  }, [unit, persist]);
+
   const effectiveTarget = useMemo(() => {
     const num = parseFloat(targetInput);
     if (isNaN(num) || num <= 0) return 0;
@@ -160,10 +167,11 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
       updatePlateQuantity,
       addPlate,
       removePlate,
+      resetInventory,
       result,
       effectiveTarget,
     }),
-    [unit, setUnit, inputMode, setInputMode, targetInput, setTargetInput, barWeight, setBarWeight, inventory, setInventory, updatePlateQuantity, addPlate, removePlate, result, effectiveTarget]
+    [unit, setUnit, inputMode, setInputMode, targetInput, setTargetInput, barWeight, setBarWeight, inventory, setInventory, updatePlateQuantity, addPlate, removePlate, resetInventory, result, effectiveTarget]
   );
 
   return (

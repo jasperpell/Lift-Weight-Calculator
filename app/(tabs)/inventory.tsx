@@ -156,8 +156,27 @@ function AddPlateModalAndroid({
 
 export default function InventoryScreen() {
   const insets = useSafeAreaInsets();
-  const { unit, setUnit, inventory, updatePlateQuantity, addPlate, removePlate } = useCalculator();
+  const { unit, setUnit, inventory, updatePlateQuantity, addPlate, removePlate, resetInventory } = useCalculator();
   const [showAndroidModal, setShowAndroidModal] = useState(false);
+
+  const handleResetPress = () => {
+    Haptics.selectionAsync();
+    Alert.alert(
+      "Reset to Default",
+      "This will restore the default plate inventory. Are you sure?",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Reset",
+          style: "destructive",
+          onPress: () => {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+            resetInventory();
+          },
+        },
+      ]
+    );
+  };
 
   const handleAddPlatePress = () => {
     Haptics.selectionAsync();
@@ -210,12 +229,24 @@ export default function InventoryScreen() {
               <Text style={styles.heading}>Plates</Text>
               <Text style={styles.subheading}>{totalPlates} plates</Text>
             </View>
-            <Pressable
-              style={styles.addButton}
-              onPress={handleAddPlatePress}
-            >
-              <Ionicons name="add" size={22} color="#fff" />
-            </Pressable>
+            <View style={styles.headerActions}>
+              <Pressable
+                style={styles.resetButton}
+                onPress={handleResetPress}
+                accessibilityLabel="Reset inventory to default"
+                accessibilityRole="button"
+              >
+                <Ionicons name="refresh-outline" size={18} color={Colors.textSecondary} />
+              </Pressable>
+              <Pressable
+                style={styles.addButton}
+                onPress={handleAddPlatePress}
+                accessibilityLabel="Add new plate"
+                accessibilityRole="button"
+              >
+                <Ionicons name="add" size={22} color="#fff" />
+              </Pressable>
+            </View>
           </View>
           <View style={styles.unitRow}>
             <Text style={styles.unitLabel}>Unit</Text>
@@ -290,6 +321,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
+  headerActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
   unitRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -322,6 +358,14 @@ const styles = StyleSheet.create({
     height: 36,
     borderRadius: 18,
     backgroundColor: Colors.accent,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  resetButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: Colors.surface,
     alignItems: "center",
     justifyContent: "center",
   },

@@ -102,7 +102,8 @@ export default function CalculatorScreen() {
     [setTargetInput]
   );
 
-  const footerPad = Platform.OS === "web" ? 34 : insets.bottom;
+  const TAB_BAR_HEIGHT = Platform.OS === "web" ? 84 : 49;
+  const footerPad = TAB_BAR_HEIGHT + insets.bottom;
 
   return (
     <View style={[styles.root, { backgroundColor: Colors.background }]}>

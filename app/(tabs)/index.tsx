@@ -233,8 +233,7 @@ export default function CalculatorScreen() {
         showsVerticalScrollIndicator={false}
       >
         <Animated.View entering={FadeIn.duration(400)}>
-          <Text style={styles.heading}>PlateCalc</Text>
-          <Text style={styles.subheading}>Barbell plate calculator</Text>
+          <Text style={styles.heading}>Calculator</Text>
         </Animated.View>
 
         {/* Unit + Bar weight on same row */}
@@ -314,12 +313,6 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_700Bold",
     color: Colors.text,
     letterSpacing: -0.5,
-  },
-  subheading: {
-    fontSize: 14,
-    fontFamily: "Inter_400Regular",
-    color: Colors.textSecondary,
-    marginTop: 2,
   },
   section: {
     gap: 10,

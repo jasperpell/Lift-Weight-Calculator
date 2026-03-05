@@ -1,4 +1,4 @@
-import React, { useRef, useCallback } from "react";
+import React, { useRef, useCallback, useState } from "react";
 import {
   View,
   Text,
@@ -16,6 +16,8 @@ import Animated, {
   FadeIn,
   FadeInDown,
 } from "react-native-reanimated";
+
+import { useFocusEffect } from "expo-router";
 
 import { Colors } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
@@ -74,6 +76,13 @@ export default function CalculatorScreen() {
   const { unit, setUnit, targetInput, setTargetInput, barWeight, setBarWeight, inventory } = useCalculator();
   const inputRef = useRef<TextInput>(null);
 
+  const [focusKey, setFocusKey] = useState(0);
+  useFocusEffect(
+    useCallback(() => {
+      setFocusKey(k => k + 1);
+    }, [])
+  );
+
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
   // Always use the largest plate in inventory as the step increment
@@ -116,7 +125,7 @@ export default function CalculatorScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <Animated.View entering={FadeIn.duration(400)}>
+        <Animated.View key={focusKey} entering={FadeIn.duration(400)}>
           <Text style={styles.heading}>Calculator</Text>
         </Animated.View>
 

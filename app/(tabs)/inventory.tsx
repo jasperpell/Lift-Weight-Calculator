@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useCallback } from "react";
 import {
   View,
   Text,
@@ -13,6 +13,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import Animated, { FadeInDown, FadeOutUp, Layout } from "react-native-reanimated";
+
+import { useFocusEffect } from "expo-router";
 
 import { Colors } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
@@ -177,6 +179,13 @@ export default function InventoryScreen() {
   const { unit, setUnit, inventory, updatePlateQuantity, addPlate, removePlate } = useCalculator();
   const [showModal, setShowModal] = useState(false);
 
+  const [focusKey, setFocusKey] = useState(0);
+  useFocusEffect(
+    useCallback(() => {
+      setFocusKey(k => k + 1);
+    }, [])
+  );
+
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 84 + 34 : 90;
 
@@ -236,7 +245,7 @@ export default function InventoryScreen() {
           <View style={styles.listCard}>
             {inventory.map((plate, i) => (
               <PlateRow
-                key={plate.weight}
+                key={`${plate.weight}-${focusKey}`}
                 weight={plate.weight}
                 quantity={plate.quantity}
                 unit={unit}

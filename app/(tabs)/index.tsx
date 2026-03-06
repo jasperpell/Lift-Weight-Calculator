@@ -1,4 +1,4 @@
-import React, { useRef, useCallback } from "react";
+import React, { useRef, useCallback, useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -124,6 +124,19 @@ export default function CalculatorScreen() {
   const TAB_BAR_HEIGHT = Platform.OS === "web" ? 84 : 49;
   const footerPad = TAB_BAR_HEIGHT + insets.bottom;
 
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+    const showEvent = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+    const hideEvent = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+    const showSub = Keyboard.addListener(showEvent, () => setKeyboardVisible(true));
+    const hideSub = Keyboard.addListener(hideEvent, () => setKeyboardVisible(false));
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
+
   return (
     <KeyboardAvoidingView
       style={styles.root}
@@ -186,7 +199,7 @@ export default function CalculatorScreen() {
       </ScrollView>
 
       {/* Target weight — sticky footer above nav bar */}
-      <View style={[styles.targetFooter, { paddingBottom: footerPad + 12 }]}>
+      <View style={[styles.targetFooter, { paddingBottom: keyboardVisible ? 12 : footerPad + 12 }]}>
         {Platform.OS === "ios" && (
           <BlurView
             intensity={80}

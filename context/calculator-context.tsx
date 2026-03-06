@@ -61,18 +61,27 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
           const saved = JSON.parse(raw);
           if (saved.unit) setUnitState(saved.unit);
           if (saved.inputMode) setInputModeState(saved.inputMode);
-          if (typeof saved.targetInputKg === "string") {
-            setTargetInputKgState(saved.targetInputKg);
-          } else if (saved.unit === "kg" && saved.targetInput) {
-            // migrate legacy single targetInput for kg
-            setTargetInputKgState(saved.targetInput);
+
+          // Migrate legacy single targetInput key to per-unit keys
+          if (typeof saved.targetInput === "string" &&
+              typeof saved.targetInputKg !== "string" &&
+              typeof saved.targetInputLb !== "string") {
+            const savedUnit: Unit = saved.unit === "lb" ? "lb" : "kg";
+            const migratedKg = savedUnit === "kg" ? saved.targetInput : "";
+            const migratedLb = savedUnit === "lb" ? saved.targetInput : "";
+            setTargetInputKgState(migratedKg);
+            setTargetInputLbState(migratedLb);
+            // Persist migrated values and remove the legacy key
+            const { targetInput: _deprecated, ...rest } = saved;
+            AsyncStorage.setItem(
+              STORAGE_KEY,
+              JSON.stringify({ ...rest, targetInputKg: migratedKg, targetInputLb: migratedLb })
+            );
+          } else {
+            if (typeof saved.targetInputKg === "string") setTargetInputKgState(saved.targetInputKg);
+            if (typeof saved.targetInputLb === "string") setTargetInputLbState(saved.targetInputLb);
           }
-          if (typeof saved.targetInputLb === "string") {
-            setTargetInputLbState(saved.targetInputLb);
-          } else if (saved.unit === "lb" && saved.targetInput) {
-            // migrate legacy single targetInput for lb
-            setTargetInputLbState(saved.targetInput);
-          }
+
           if (typeof saved.barWeight === "number") setBarWeightState(saved.barWeight);
           if (Array.isArray(saved.inventory)) setInventoryState(saved.inventory);
         } catch {}

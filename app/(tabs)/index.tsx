@@ -384,6 +384,7 @@ const styles = StyleSheet.create({
     flex: 1,
     borderRadius: 14,
     aspectRatio: 1,
+    alignSelf: "center",
     alignItems: "center",
     justifyContent: "center",
     gap: 3,

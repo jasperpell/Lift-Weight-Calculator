@@ -27,7 +27,13 @@ const GLASS_ENABLED = Platform.OS === "ios" && isLiquidGlassAvailable();
 export function LiquidGlassButton({ children, style, glassTintColor, ...props }: Props) {
   if (GLASS_ENABLED) {
     return (
-      <Pressable {...props} style={[{ overflow: "hidden" }, style]}>
+      <Pressable
+        {...props}
+        style={(state) => [
+          { overflow: "hidden" },
+          typeof style === "function" ? style(state) : style,
+        ]}
+      >
         {(state) => (
           <>
             <GlassView

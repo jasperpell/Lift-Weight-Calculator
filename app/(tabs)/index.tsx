@@ -22,6 +22,7 @@ import Animated, {
 import { Colors } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { SegmentControl } from "@/components/SegmentControl";
+import { BarbellVisual } from "@/components/BarbellVisual";
 
 function GlassCard({ children, style, error }: { children: React.ReactNode; style?: any; error?: boolean }) {
   return (
@@ -76,7 +77,7 @@ function ResultCard() {
 
 export default function CalculatorScreen() {
   const insets = useSafeAreaInsets();
-  const { unit, setUnit, targetInput, setTargetInput, barWeight, setBarWeight, inventory } = useCalculator();
+  const { unit, setUnit, targetInput, setTargetInput, barWeight, setBarWeight, inventory, result } = useCalculator();
   const inputRef = useRef<TextInput>(null);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
@@ -161,6 +162,10 @@ export default function CalculatorScreen() {
               <Text style={styles.barInputUnit}>{unit}</Text>
             </GlassCard>
           </View>
+        </View>
+
+        <View style={styles.barbellFullWidth}>
+          <BarbellVisual plates={result?.plates ?? []} />
         </View>
 
         {/* Result */}
@@ -301,6 +306,9 @@ const styles = StyleSheet.create({
   },
   topRowRight: {
     flex: 1,
+  },
+  barbellFullWidth: {
+    width: "100%",
   },
 
   // Result card content

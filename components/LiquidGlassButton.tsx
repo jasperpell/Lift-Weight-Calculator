@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, Platform, type PressableProps } from "react-native";
+import { Pressable, Platform, StyleSheet, type PressableProps } from "react-native";
 import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 
 type Props = PressableProps & {
@@ -19,22 +19,24 @@ const GLASS_ENABLED = Platform.OS === "ios" && isLiquidGlassAvailable();
  * `isLiquidGlassAvailable()` returns true) and falls back to a standard
  * `Pressable` on other platforms.
  *
- * On iOS the outer `Pressable` handles all touch events and callbacks while
- * the inner `GlassView` (with `isInteractive`) provides the native Liquid
- * Glass visual rendering.
+ * The outer `Pressable` receives the full `style` prop so layout (flex,
+ * borderRadius, etc.) is always correct. On iOS the inner `GlassView`
+ * (with `isInteractive`) is absolutely positioned to fill the Pressable
+ * and provides the native Liquid Glass visual rendering.
  */
 export function LiquidGlassButton({ children, style, glassTintColor, ...props }: Props) {
   if (GLASS_ENABLED) {
     return (
-      <Pressable {...props}>
+      <Pressable {...props} style={[{ overflow: "hidden" }, style]}>
         {(state) => (
-          <GlassView
-            isInteractive
-            tintColor={glassTintColor}
-            style={typeof style === "function" ? style(state) : style}
-          >
+          <>
+            <GlassView
+              isInteractive
+              tintColor={glassTintColor}
+              style={StyleSheet.absoluteFill}
+            />
             {typeof children === "function" ? children(state) : children}
-          </GlassView>
+          </>
         )}
       </Pressable>
     );

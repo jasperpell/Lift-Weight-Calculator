@@ -383,7 +383,7 @@ const styles = StyleSheet.create({
   adjBtn: {
     flex: 1,
     borderRadius: 14,
-    paddingVertical: 16,
+    aspectRatio: 1,
     alignItems: "center",
     justifyContent: "center",
     gap: 3,

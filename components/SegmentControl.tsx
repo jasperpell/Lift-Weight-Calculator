@@ -1,8 +1,7 @@
 import React from "react";
-import { View, Text, StyleSheet } from "react-native";
+import { View, Text, Pressable, StyleSheet } from "react-native";
 import * as Haptics from "expo-haptics";
 import { Colors } from "@/constants/colors";
-import { LiquidGlassButton } from "@/components/LiquidGlassButton";
 
 export function SegmentControl({
   options,
@@ -16,7 +15,7 @@ export function SegmentControl({
   return (
     <View style={styles.container}>
       {options.map((opt) => (
-        <LiquidGlassButton
+        <Pressable
           key={opt.value}
           style={[styles.item, selected === opt.value && styles.selected]}
           onPress={() => {
@@ -27,7 +26,7 @@ export function SegmentControl({
           <Text style={[styles.text, selected === opt.value && styles.selectedText]}>
             {opt.label}
           </Text>
-        </LiquidGlassButton>
+        </Pressable>
       ))}
     </View>
   );

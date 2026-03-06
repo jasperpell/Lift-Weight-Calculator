@@ -21,7 +21,6 @@ import Animated, {
 
 import { Colors } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
-import { BarbellVisual } from "@/components/BarbellVisual";
 import { SegmentControl } from "@/components/SegmentControl";
 
 function GlassCard({ children, style, error }: { children: React.ReactNode; style?: any; error?: boolean }) {
@@ -45,47 +44,34 @@ function ResultCard() {
 
   if (!result) return null;
 
-  return (
-    <Animated.View
-      entering={FadeInDown.duration(300).springify()}
-    >
-      <GlassCard error={!result.success}>
-        {result.success ? (
-          <>
-            {result.plates.length > 0 ? (
-              <View style={styles.barbellWrap}>
-                <BarbellVisual plates={result.plates} barWeight={barWeight} unit={unit} />
-              </View>
-            ) : (
-              <View style={styles.emptyBarWrap}>
-                <Text style={styles.emptyBarText}>Bar only — no plates needed</Text>
-              </View>
-            )}
-
-            {result.plates.length > 0 && (
-              <View style={styles.plateList}>
-                <Text style={styles.plateSectionTitle}>Plates per side</Text>
-                {result.plates.map((plate, i) => (
-                  <View key={i} style={styles.plateRow}>
-                    <View style={[styles.plateColorDot, { backgroundColor: plate.color }]} />
-                    <Text style={styles.plateWeightText}>{plate.weight}{unit}</Text>
-                    <Text style={styles.plateTotalText}>
-                      × {plate.count}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-            )}
-          </>
-        ) : (
+  if (!result.success) {
+    return (
+      <Animated.View entering={FadeInDown.duration(300).springify()}>
+        <GlassCard error>
           <View style={styles.errorState}>
             <Ionicons name="alert-circle" size={20} color={Colors.error} />
             <Text style={styles.errorText}>{result.errorMessage}</Text>
           </View>
-        )}
-      </GlassCard>
-    </Animated.View>
-  );
+        </GlassCard>
+      </Animated.View>
+    );
+  }
+
+  // Success with no plates: show the "Bar only" message.
+  if (result.plates.length === 0) {
+    return (
+      <Animated.View entering={FadeInDown.duration(300).springify()}>
+        <GlassCard>
+          <View style={styles.emptyBarWrap}>
+            <Text style={styles.emptyBarText}>Bar only — no plates needed</Text>
+          </View>
+        </GlassCard>
+      </Animated.View>
+    );
+  }
+
+  // Success with plates: nothing to show (barbell visual and plates list removed)
+  return null;
 }
 
 export default function CalculatorScreen() {

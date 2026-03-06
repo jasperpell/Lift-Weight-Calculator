@@ -46,10 +46,13 @@ const STORAGE_KEY = "platecalc_state_v1";
 export function CalculatorProvider({ children }: { children: ReactNode }) {
   const [unit, setUnitState] = useState<Unit>("kg");
   const [inputMode, setInputModeState] = useState<InputMode>("total");
-  const [targetInput, setTargetInputState] = useState<string>("100");
+  const [targetInputKg, setTargetInputKgState] = useState<string>("");
+  const [targetInputLb, setTargetInputLbState] = useState<string>("");
   const [barWeight, setBarWeightState] = useState<number>(20);
   const [inventory, setInventoryState] = useState<PlateEntry[]>(DEFAULT_KG_INVENTORY);
   const [loaded, setLoaded] = useState(false);
+
+  const targetInput = unit === "kg" ? targetInputKg : targetInputLb;
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY).then((raw) => {
@@ -58,7 +61,18 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
           const saved = JSON.parse(raw);
           if (saved.unit) setUnitState(saved.unit);
           if (saved.inputMode) setInputModeState(saved.inputMode);
-          if (saved.targetInput) setTargetInputState(saved.targetInput);
+          if (typeof saved.targetInputKg === "string") {
+            setTargetInputKgState(saved.targetInputKg);
+          } else if (saved.unit === "kg" && saved.targetInput) {
+            // migrate legacy single targetInput for kg
+            setTargetInputKgState(saved.targetInput);
+          }
+          if (typeof saved.targetInputLb === "string") {
+            setTargetInputLbState(saved.targetInputLb);
+          } else if (saved.unit === "lb" && saved.targetInput) {
+            // migrate legacy single targetInput for lb
+            setTargetInputLbState(saved.targetInput);
+          }
           if (typeof saved.barWeight === "number") setBarWeightState(saved.barWeight);
           if (Array.isArray(saved.inventory)) setInventoryState(saved.inventory);
         } catch {}
@@ -68,7 +82,7 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const persist = useCallback(
-    (patch: Partial<{ unit: Unit; inputMode: InputMode; targetInput: string; barWeight: number; inventory: PlateEntry[] }>) => {
+    (patch: Partial<{ unit: Unit; inputMode: InputMode; targetInputKg: string; targetInputLb: string; barWeight: number; inventory: PlateEntry[] }>) => {
       AsyncStorage.getItem(STORAGE_KEY).then((raw) => {
         const current = raw ? JSON.parse(raw) : {};
         AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ ...current, ...patch }));
@@ -83,8 +97,7 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
     setUnitState(u);
     setBarWeightState(defaultBar);
     setInventoryState(defaultInv);
-    setTargetInputState(u === "kg" ? "100" : "225");
-    persist({ unit: u, barWeight: defaultBar, inventory: defaultInv, targetInput: u === "kg" ? "100" : "225" });
+    persist({ unit: u, barWeight: defaultBar, inventory: defaultInv });
   }, [persist]);
 
   const setInputMode = useCallback((m: InputMode) => {
@@ -93,9 +106,14 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   }, [persist]);
 
   const setTargetInput = useCallback((v: string) => {
-    setTargetInputState(v);
-    persist({ targetInput: v });
-  }, [persist]);
+    if (unit === "kg") {
+      setTargetInputKgState(v);
+      persist({ targetInputKg: v });
+    } else {
+      setTargetInputLbState(v);
+      persist({ targetInputLb: v });
+    }
+  }, [unit, persist]);
 
   const setBarWeight = useCallback((w: number) => {
     setBarWeightState(w);

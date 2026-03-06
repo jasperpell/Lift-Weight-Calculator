@@ -42,13 +42,15 @@ interface CalculatorContextValue {
 const CalculatorContext = createContext<CalculatorContextValue | null>(null);
 
 const STORAGE_KEY = "platecalc_state_v1";
+const DEFAULT_BAR_WEIGHT_KG = 20;
+const DEFAULT_BAR_WEIGHT_LB = 45;
 
 export function CalculatorProvider({ children }: { children: ReactNode }) {
   const [unit, setUnitState] = useState<Unit>("kg");
   const [inputMode, setInputModeState] = useState<InputMode>("total");
-  const [targetInputKg, setTargetInputKgState] = useState<string>("");
-  const [targetInputLb, setTargetInputLbState] = useState<string>("");
-  const [barWeight, setBarWeightState] = useState<number>(20);
+  const [targetInputKg, setTargetInputKgState] = useState<string>(String(DEFAULT_BAR_WEIGHT_KG));
+  const [targetInputLb, setTargetInputLbState] = useState<string>(String(DEFAULT_BAR_WEIGHT_LB));
+  const [barWeight, setBarWeightState] = useState<number>(DEFAULT_BAR_WEIGHT_KG);
   const [inventory, setInventoryState] = useState<PlateEntry[]>(DEFAULT_KG_INVENTORY);
   const [loaded, setLoaded] = useState(false);
 
@@ -101,7 +103,7 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   );
 
   const setUnit = useCallback((u: Unit) => {
-    const defaultBar = u === "kg" ? 20 : 45;
+    const defaultBar = u === "kg" ? DEFAULT_BAR_WEIGHT_KG : DEFAULT_BAR_WEIGHT_LB;
     const defaultInv = u === "kg" ? DEFAULT_KG_INVENTORY : DEFAULT_LB_INVENTORY;
     setUnitState(u);
     setBarWeightState(defaultBar);

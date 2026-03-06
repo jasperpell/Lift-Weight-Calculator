@@ -3,7 +3,6 @@ import { reloadAppAsync } from "expo";
 import {
   StyleSheet,
   View,
-  Pressable,
   ScrollView,
   Text,
   Modal,
@@ -12,6 +11,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
+import { LiquidGlassButton } from "@/components/LiquidGlassButton";
 
 export type ErrorFallbackProps = {
   error: Error;
@@ -60,7 +60,7 @@ export function ErrorFallback({ error, resetError }: ErrorFallbackProps) {
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
       {__DEV__ ? (
-        <Pressable
+        <LiquidGlassButton
           onPress={() => setIsModalVisible(true)}
           accessibilityLabel="View error details"
           accessibilityRole="button"
@@ -74,7 +74,7 @@ export function ErrorFallback({ error, resetError }: ErrorFallbackProps) {
           ]}
         >
           <Feather name="alert-circle" size={20} color={theme.text} />
-        </Pressable>
+        </LiquidGlassButton>
       ) : null}
 
       <View style={styles.content}>
@@ -86,8 +86,9 @@ export function ErrorFallback({ error, resetError }: ErrorFallbackProps) {
           Please reload the app to continue.
         </Text>
 
-        <Pressable
+        <LiquidGlassButton
           onPress={handleRestart}
+          glassTintColor={theme.link}
           style={({ pressed }) => [
             styles.button,
             {
@@ -100,7 +101,7 @@ export function ErrorFallback({ error, resetError }: ErrorFallbackProps) {
           <Text style={[styles.buttonText, { color: theme.buttonText }]}>
             Try Again
           </Text>
-        </Pressable>
+        </LiquidGlassButton>
       </View>
 
       {__DEV__ ? (
@@ -130,7 +131,7 @@ export function ErrorFallback({ error, resetError }: ErrorFallbackProps) {
                 <Text style={[styles.modalTitle, { color: theme.text }]}>
                   Error Details
                 </Text>
-                <Pressable
+                <LiquidGlassButton
                   onPress={() => setIsModalVisible(false)}
                   accessibilityLabel="Close error details"
                   accessibilityRole="button"
@@ -140,7 +141,7 @@ export function ErrorFallback({ error, resetError }: ErrorFallbackProps) {
                   ]}
                 >
                   <Feather name="x" size={24} color={theme.text} />
-                </Pressable>
+                </LiquidGlassButton>
               </View>
 
               <ScrollView

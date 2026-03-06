@@ -20,6 +20,7 @@ import Animated, {
 import { Colors } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { BarbellVisual } from "@/components/BarbellVisual";
+import { LiquidGlassButton } from "@/components/LiquidGlassButton";
 import { SegmentControl } from "@/components/SegmentControl";
 
 function ResultCard() {
@@ -162,13 +163,13 @@ export default function CalculatorScreen() {
         <Text style={styles.targetFooterLabel}>Target weight</Text>
         <View style={styles.targetInputRow}>
           {selectedIncrement !== null && (
-            <Pressable
+            <LiquidGlassButton
               style={({ pressed }) => [styles.adjBtn, styles.adjBtnMinus, pressed && styles.adjBtnPressed]}
               onPress={() => adjust(-1)}
             >
               <Ionicons name="remove" size={22} color={Colors.text} />
               <Text style={styles.adjBtnLabelMinus}>{selectedIncrement * 2}</Text>
-            </Pressable>
+            </LiquidGlassButton>
           )}
           <Pressable style={styles.bigInputWrap} onPress={() => inputRef.current?.focus()}>
             <TextInput
@@ -187,13 +188,14 @@ export default function CalculatorScreen() {
             </View>
           </Pressable>
           {selectedIncrement !== null && (
-            <Pressable
+            <LiquidGlassButton
               style={({ pressed }) => [styles.adjBtn, styles.adjBtnPlus, pressed && styles.adjBtnPressed]}
               onPress={() => adjust(1)}
+              glassTintColor={Colors.accent}
             >
               <Ionicons name="add" size={22} color="#fff" />
               <Text style={styles.adjBtnLabel}>{selectedIncrement * 2}</Text>
-            </Pressable>
+            </LiquidGlassButton>
           )}
         </View>
       </View>

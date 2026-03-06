@@ -18,6 +18,7 @@ import Animated, { FadeInDown, FadeOutUp, Layout } from "react-native-reanimated
 import { Colors } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { getPlateColor } from "@/lib/calculator";
+import { LiquidGlassButton } from "@/components/LiquidGlassButton";
 import { SegmentControl } from "@/components/SegmentControl";
 
 function PlateRow({
@@ -64,7 +65,7 @@ function PlateRow({
         </View>
 
         <View style={styles.quantityControl}>
-          <Pressable
+          <LiquidGlassButton
             style={styles.qBtn}
             onPress={() => {
               if (shouldShowTrash) {
@@ -80,13 +81,13 @@ function PlateRow({
               size={16}
               color={shouldShowTrash ? Colors.textTertiary : Colors.text}
             />
-          </Pressable>
+          </LiquidGlassButton>
 
           <Text style={styles.qValue}>{quantity}</Text>
 
-          <Pressable style={styles.qBtn} onPress={increment}>
+          <LiquidGlassButton style={styles.qBtn} onPress={increment}>
             <Ionicons name="add" size={16} color={Colors.accent} />
-          </Pressable>
+          </LiquidGlassButton>
         </View>
       </View>
       {!isLast && <View style={styles.separator} />}
@@ -210,12 +211,13 @@ export default function InventoryScreen() {
               <Text style={styles.heading}>Plates</Text>
               <Text style={styles.subheading}>{totalPlates} plates</Text>
             </View>
-            <Pressable
+            <LiquidGlassButton
               style={styles.addButton}
               onPress={handleAddPlatePress}
+              glassTintColor={Colors.accent}
             >
               <Ionicons name="add" size={22} color="#fff" />
-            </Pressable>
+            </LiquidGlassButton>
           </View>
           <View style={styles.unitRow}>
             <Text style={styles.unitLabel}>Unit</Text>

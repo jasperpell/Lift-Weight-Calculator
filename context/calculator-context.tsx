@@ -44,6 +44,7 @@ interface CalculatorContextValue {
 const CalculatorContext = createContext<CalculatorContextValue | null>(null);
 
 const STORAGE_KEY = "platecalc_state_v2";
+const STORAGE_KEY_V1 = "platecalc_state_v1";
 
 export function CalculatorProvider({ children }: { children: ReactNode }) {
   const [unit, setUnitState] = useState<Unit>("kg");
@@ -57,7 +58,7 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   const inventory = unit === "kg" ? kgInventory : lbInventory;
 
   useEffect(() => {
-    AsyncStorage.getItem(STORAGE_KEY).then((raw) => {
+    AsyncStorage.getItem(STORAGE_KEY).then(async (raw) => {
       if (raw) {
         try {
           const saved = JSON.parse(raw);
@@ -68,6 +69,33 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
           if (Array.isArray(saved.kgInventory)) setKgInventoryState(saved.kgInventory);
           if (Array.isArray(saved.lbInventory)) setLbInventoryState(saved.lbInventory);
         } catch {}
+      } else {
+        // Migrate from v1: map the single inventory into the saved unit's slot
+        const rawV1 = await AsyncStorage.getItem(STORAGE_KEY_V1);
+        if (rawV1) {
+          try {
+            const v1 = JSON.parse(rawV1);
+            const migratedUnit: Unit = (v1.unit === "kg" || v1.unit === "lb") ? v1.unit : "kg";
+            const migratedKg = migratedUnit === "kg" && Array.isArray(v1.inventory) ? v1.inventory : DEFAULT_KG_INVENTORY;
+            const migratedLb = migratedUnit === "lb" && Array.isArray(v1.inventory) ? v1.inventory : DEFAULT_LB_INVENTORY;
+            const v2 = {
+              unit: migratedUnit,
+              inputMode: v1.inputMode ?? "total",
+              targetInput: v1.targetInput ?? (migratedUnit === "kg" ? "100" : "225"),
+              barWeight: typeof v1.barWeight === "number" ? v1.barWeight : (migratedUnit === "kg" ? 20 : 45),
+              kgInventory: migratedKg,
+              lbInventory: migratedLb,
+            };
+            await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(v2));
+            await AsyncStorage.removeItem(STORAGE_KEY_V1);
+            setUnitState(v2.unit);
+            setInputModeState(v2.inputMode as InputMode);
+            setTargetInputState(v2.targetInput);
+            setBarWeightState(v2.barWeight);
+            setKgInventoryState(v2.kgInventory);
+            setLbInventoryState(v2.lbInventory);
+          } catch {}
+        }
       }
       setLoaded(true);
     });
@@ -82,6 +110,17 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
     },
     []
   );
+
+  // Persist inventory changes after the initial load to avoid overwriting saved data
+  useEffect(() => {
+    if (!loaded) return;
+    persist({ kgInventory });
+  }, [kgInventory, loaded, persist]);
+
+  useEffect(() => {
+    if (!loaded) return;
+    persist({ lbInventory });
+  }, [lbInventory, loaded, persist]);
 
   const setUnit = useCallback((u: Unit) => {
     const defaultBar = u === "kg" ? 20 : 45;
@@ -108,19 +147,11 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
 
   const applyToUnitInventory = useCallback((updater: (prev: PlateEntry[]) => PlateEntry[]) => {
     if (unit === "kg") {
-      setKgInventoryState((prev) => {
-        const next = updater(prev);
-        persist({ kgInventory: next });
-        return next;
-      });
+      setKgInventoryState((prev) => updater(prev));
     } else {
-      setLbInventoryState((prev) => {
-        const next = updater(prev);
-        persist({ lbInventory: next });
-        return next;
-      });
+      setLbInventoryState((prev) => updater(prev));
     }
-  }, [persist, unit]);
+  }, [unit]);
 
   const setInventory = useCallback((inv: PlateEntry[]) => {
     applyToUnitInventory(() => inv);

@@ -37,19 +37,24 @@ interface CalculatorContextValue {
   removePlate: (weight: number) => void;
   result: CalculationResult | null;
   effectiveTarget: number;
+  kgInventory: PlateEntry[];
+  lbInventory: PlateEntry[];
 }
 
 const CalculatorContext = createContext<CalculatorContextValue | null>(null);
 
-const STORAGE_KEY = "platecalc_state_v1";
+const STORAGE_KEY = "platecalc_state_v2";
 
 export function CalculatorProvider({ children }: { children: ReactNode }) {
   const [unit, setUnitState] = useState<Unit>("kg");
   const [inputMode, setInputModeState] = useState<InputMode>("total");
   const [targetInput, setTargetInputState] = useState<string>("100");
   const [barWeight, setBarWeightState] = useState<number>(20);
-  const [inventory, setInventoryState] = useState<PlateEntry[]>(DEFAULT_KG_INVENTORY);
+  const [kgInventory, setKgInventoryState] = useState<PlateEntry[]>(DEFAULT_KG_INVENTORY);
+  const [lbInventory, setLbInventoryState] = useState<PlateEntry[]>(DEFAULT_LB_INVENTORY);
   const [loaded, setLoaded] = useState(false);
+
+  const inventory = unit === "kg" ? kgInventory : lbInventory;
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY).then((raw) => {
@@ -60,7 +65,8 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
           if (saved.inputMode) setInputModeState(saved.inputMode);
           if (saved.targetInput) setTargetInputState(saved.targetInput);
           if (typeof saved.barWeight === "number") setBarWeightState(saved.barWeight);
-          if (Array.isArray(saved.inventory)) setInventoryState(saved.inventory);
+          if (Array.isArray(saved.kgInventory)) setKgInventoryState(saved.kgInventory);
+          if (Array.isArray(saved.lbInventory)) setLbInventoryState(saved.lbInventory);
         } catch {}
       }
       setLoaded(true);
@@ -68,7 +74,7 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const persist = useCallback(
-    (patch: Partial<{ unit: Unit; inputMode: InputMode; targetInput: string; barWeight: number; inventory: PlateEntry[] }>) => {
+    (patch: Partial<{ unit: Unit; inputMode: InputMode; targetInput: string; barWeight: number; kgInventory: PlateEntry[]; lbInventory: PlateEntry[] }>) => {
       AsyncStorage.getItem(STORAGE_KEY).then((raw) => {
         const current = raw ? JSON.parse(raw) : {};
         AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ ...current, ...patch }));
@@ -79,12 +85,10 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
 
   const setUnit = useCallback((u: Unit) => {
     const defaultBar = u === "kg" ? 20 : 45;
-    const defaultInv = u === "kg" ? DEFAULT_KG_INVENTORY : DEFAULT_LB_INVENTORY;
     setUnitState(u);
     setBarWeightState(defaultBar);
-    setInventoryState(defaultInv);
     setTargetInputState(u === "kg" ? "100" : "225");
-    persist({ unit: u, barWeight: defaultBar, inventory: defaultInv, targetInput: u === "kg" ? "100" : "225" });
+    persist({ unit: u, barWeight: defaultBar, targetInput: u === "kg" ? "100" : "225" });
   }, [persist]);
 
   const setInputMode = useCallback((m: InputMode) => {
@@ -102,35 +106,40 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
     persist({ barWeight: w });
   }, [persist]);
 
+  const applyToUnitInventory = useCallback((updater: (prev: PlateEntry[]) => PlateEntry[]) => {
+    if (unit === "kg") {
+      setKgInventoryState((prev) => {
+        const next = updater(prev);
+        persist({ kgInventory: next });
+        return next;
+      });
+    } else {
+      setLbInventoryState((prev) => {
+        const next = updater(prev);
+        persist({ lbInventory: next });
+        return next;
+      });
+    }
+  }, [persist, unit]);
+
   const setInventory = useCallback((inv: PlateEntry[]) => {
-    setInventoryState(inv);
-    persist({ inventory: inv });
-  }, [persist]);
+    applyToUnitInventory(() => inv);
+  }, [applyToUnitInventory]);
 
   const updatePlateQuantity = useCallback((weight: number, quantity: number) => {
-    setInventoryState((prev) => {
-      const next = prev.map((p) => (p.weight === weight ? { ...p, quantity } : p));
-      persist({ inventory: next });
-      return next;
-    });
-  }, [persist]);
+    applyToUnitInventory((prev) => prev.map((p) => (p.weight === weight ? { ...p, quantity } : p)));
+  }, [applyToUnitInventory]);
 
   const addPlate = useCallback((weight: number) => {
-    setInventoryState((prev) => {
+    applyToUnitInventory((prev) => {
       if (prev.find((p) => p.weight === weight)) return prev;
-      const next = [...prev, { weight, quantity: 2 }].sort((a, b) => b.weight - a.weight);
-      persist({ inventory: next });
-      return next;
+      return [...prev, { weight, quantity: 2 }].sort((a, b) => b.weight - a.weight);
     });
-  }, [persist]);
+  }, [applyToUnitInventory]);
 
   const removePlate = useCallback((weight: number) => {
-    setInventoryState((prev) => {
-      const next = prev.filter((p) => p.weight !== weight);
-      persist({ inventory: next });
-      return next;
-    });
-  }, [persist]);
+    applyToUnitInventory((prev) => prev.filter((p) => p.weight !== weight));
+  }, [applyToUnitInventory]);
 
   const effectiveTarget = useMemo(() => {
     const num = parseFloat(targetInput);
@@ -162,8 +171,10 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
       removePlate,
       result,
       effectiveTarget,
+      kgInventory,
+      lbInventory,
     }),
-    [unit, setUnit, inputMode, setInputMode, targetInput, setTargetInput, barWeight, setBarWeight, inventory, setInventory, updatePlateQuantity, addPlate, removePlate, result, effectiveTarget]
+    [unit, setUnit, inputMode, setInputMode, targetInput, setTargetInput, barWeight, setBarWeight, inventory, setInventory, updatePlateQuantity, addPlate, removePlate, result, effectiveTarget, kgInventory, lbInventory]
   );
 
   return (

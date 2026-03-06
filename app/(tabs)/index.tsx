@@ -9,6 +9,8 @@ import {
   Platform,
   Keyboard,
 } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { BlurView } from "expo-blur";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
@@ -22,6 +24,22 @@ import { useCalculator } from "@/context/calculator-context";
 import { BarbellVisual } from "@/components/BarbellVisual";
 import { SegmentControl } from "@/components/SegmentControl";
 
+function GlassCard({ children, style, error }: { children: React.ReactNode; style?: any; error?: boolean }) {
+  return (
+    <View style={[styles.glassCard, error && styles.glassCardError, style]}>
+      {Platform.OS === "ios" && (
+        <BlurView
+          intensity={50}
+          tint="systemUltraThinMaterialDark"
+          style={StyleSheet.absoluteFill}
+        />
+      )}
+      <View style={[StyleSheet.absoluteFill, error ? styles.glassCardErrorOverlay : styles.glassCardOverlay]} />
+      {children}
+    </View>
+  );
+}
+
 function ResultCard() {
   const { result, unit, barWeight } = useCalculator();
 
@@ -30,41 +48,42 @@ function ResultCard() {
   return (
     <Animated.View
       entering={FadeInDown.duration(300).springify()}
-      style={[styles.resultCard, !result.success && styles.resultCardError]}
     >
-      {result.success ? (
-        <>
-          {result.plates.length > 0 ? (
-            <View style={styles.barbellWrap}>
-              <BarbellVisual plates={result.plates} barWeight={barWeight} unit={unit} />
-            </View>
-          ) : (
-            <View style={styles.emptyBarWrap}>
-              <Text style={styles.emptyBarText}>Bar only — no plates needed</Text>
-            </View>
-          )}
+      <GlassCard error={!result.success}>
+        {result.success ? (
+          <>
+            {result.plates.length > 0 ? (
+              <View style={styles.barbellWrap}>
+                <BarbellVisual plates={result.plates} barWeight={barWeight} unit={unit} />
+              </View>
+            ) : (
+              <View style={styles.emptyBarWrap}>
+                <Text style={styles.emptyBarText}>Bar only — no plates needed</Text>
+              </View>
+            )}
 
-          {result.plates.length > 0 && (
-            <View style={styles.plateList}>
-              <Text style={styles.plateSectionTitle}>Plates per side</Text>
-              {result.plates.map((plate, i) => (
-                <View key={i} style={styles.plateRow}>
-                  <View style={[styles.plateColorDot, { backgroundColor: plate.color }]} />
-                  <Text style={styles.plateWeightText}>{plate.weight}{unit}</Text>
-                  <Text style={styles.plateTotalText}>
-                    × {plate.count}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          )}
-        </>
-      ) : (
-        <View style={styles.errorState}>
-          <Ionicons name="alert-circle" size={20} color={Colors.error} />
-          <Text style={styles.errorText}>{result.errorMessage}</Text>
-        </View>
-      )}
+            {result.plates.length > 0 && (
+              <View style={styles.plateList}>
+                <Text style={styles.plateSectionTitle}>Plates per side</Text>
+                {result.plates.map((plate, i) => (
+                  <View key={i} style={styles.plateRow}>
+                    <View style={[styles.plateColorDot, { backgroundColor: plate.color }]} />
+                    <Text style={styles.plateWeightText}>{plate.weight}{unit}</Text>
+                    <Text style={styles.plateTotalText}>
+                      × {plate.count}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            )}
+          </>
+        ) : (
+          <View style={styles.errorState}>
+            <Ionicons name="alert-circle" size={20} color={Colors.error} />
+            <Text style={styles.errorText}>{result.errorMessage}</Text>
+          </View>
+        )}
+      </GlassCard>
     </Animated.View>
   );
 }
@@ -76,7 +95,6 @@ export default function CalculatorScreen() {
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
-  // Always use the largest plate in inventory as the step increment
   const selectedIncrement =
     inventory
       .filter((p) => p.weight > 0)
@@ -106,7 +124,13 @@ export default function CalculatorScreen() {
   const footerPad = TAB_BAR_HEIGHT + insets.bottom;
 
   return (
-    <View style={[styles.root, { backgroundColor: Colors.background }]}>
+    <View style={styles.root}>
+      <LinearGradient
+        colors={[Colors.gradientTop, Colors.gradientMid, Colors.gradientBottom]}
+        locations={[0, 0.5, 1]}
+        style={StyleSheet.absoluteFill}
+      />
+
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={[
@@ -135,7 +159,7 @@ export default function CalculatorScreen() {
           </View>
           <View style={styles.topRowRight}>
             <Text style={styles.label}>Bar weight</Text>
-            <View style={styles.barInputRow}>
+            <GlassCard style={styles.barInputCard}>
               <TextInput
                 style={styles.barInput}
                 value={barWeight.toString()}
@@ -149,7 +173,7 @@ export default function CalculatorScreen() {
                 selectTextOnFocus
               />
               <Text style={styles.barInputUnit}>{unit}</Text>
-            </View>
+            </GlassCard>
           </View>
         </View>
 
@@ -159,6 +183,15 @@ export default function CalculatorScreen() {
 
       {/* Target weight — sticky footer above nav bar */}
       <View style={[styles.targetFooter, { paddingBottom: footerPad + 12 }]}>
+        {Platform.OS === "ios" && (
+          <BlurView
+            intensity={80}
+            tint="systemUltraThinMaterialDark"
+            style={StyleSheet.absoluteFill}
+          />
+        )}
+        <View style={[StyleSheet.absoluteFill, styles.footerOverlay]} />
+        <View style={styles.footerBorderTop} />
         <Text style={styles.targetFooterLabel}>Target weight</Text>
         <View style={styles.targetInputRow}>
           {selectedIncrement !== null && (
@@ -166,11 +199,19 @@ export default function CalculatorScreen() {
               style={({ pressed }) => [styles.adjBtn, styles.adjBtnMinus, pressed && styles.adjBtnPressed]}
               onPress={() => adjust(-1)}
             >
+              {Platform.OS === "ios" && (
+                <BlurView intensity={40} tint="systemUltraThinMaterialDark" style={StyleSheet.absoluteFill} />
+              )}
+              <View style={[StyleSheet.absoluteFill, styles.glassCardOverlay, { borderRadius: 14 }]} />
               <Ionicons name="remove" size={22} color={Colors.text} />
               <Text style={styles.adjBtnLabelMinus}>{selectedIncrement * 2}</Text>
             </Pressable>
           )}
           <Pressable style={styles.bigInputWrap} onPress={() => inputRef.current?.focus()}>
+            {Platform.OS === "ios" && (
+              <BlurView intensity={40} tint="systemUltraThinMaterialDark" style={StyleSheet.absoluteFill} />
+            )}
+            <View style={[StyleSheet.absoluteFill, styles.glassCardOverlay, { borderRadius: 14 }]} />
             <TextInput
               ref={inputRef}
               style={styles.bigInput}
@@ -215,47 +256,31 @@ const styles = StyleSheet.create({
     color: Colors.text,
     letterSpacing: 0.37,
   },
-  targetFooter: {
-    backgroundColor: Colors.background,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: Colors.border,
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    gap: 10,
+
+  // Glass card
+  glassCard: {
+    borderRadius: 16,
+    overflow: "hidden",
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: Colors.glassBorder,
+    backgroundColor: Platform.OS !== "ios" ? Colors.glassBg : "transparent",
   },
-  targetFooterLabel: {
-    fontSize: 12,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.textSecondary,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-    textAlign: "center",
+  glassCardError: {
+    borderColor: "rgba(255,69,58,0.35)",
   },
-  label: {
-    fontSize: 12,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.textSecondary,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-    marginBottom: 6,
+  glassCardOverlay: {
+    backgroundColor: Colors.glassBg,
+    borderRadius: 16,
+  },
+  glassCardErrorOverlay: {
+    backgroundColor: Colors.errorGlass,
+    borderRadius: 16,
   },
 
-  // Unit + Bar row
-  topRow: {
-    flexDirection: "row",
-    gap: 14,
-  },
-  topRowLeft: {
-    flex: 1,
-  },
-  topRowRight: {
-    flex: 1,
-  },
-  barInputRow: {
+  // Bar input
+  barInputCard: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: Colors.card,
-    borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 10,
     gap: 6,
@@ -273,19 +298,30 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
   },
 
-  // Result card
-  resultCard: {
-    backgroundColor: Colors.card,
-    borderRadius: 16,
-    overflow: "hidden",
+  label: {
+    fontSize: 12,
+    fontFamily: "Inter_600SemiBold",
+    color: Colors.textSecondary,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+    marginBottom: 6,
   },
-  resultCardError: {
-    backgroundColor: Colors.errorDim,
+  topRow: {
+    flexDirection: "row",
+    gap: 14,
   },
+  topRowLeft: {
+    flex: 1,
+  },
+  topRowRight: {
+    flex: 1,
+  },
+
+  // Result card content
   barbellWrap: {
     padding: 20,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Colors.border,
+    borderBottomColor: Colors.glassSeparator,
   },
   emptyBarWrap: {
     padding: 20,
@@ -343,7 +379,32 @@ const styles = StyleSheet.create({
     color: Colors.error,
   },
 
-  // Target input
+  // Footer
+  targetFooter: {
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    gap: 10,
+    overflow: "hidden",
+  },
+  footerOverlay: {
+    backgroundColor: "rgba(10, 8, 24, 0.4)",
+  },
+  footerBorderTop: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: Colors.glassBorder,
+  },
+  targetFooterLabel: {
+    fontSize: 12,
+    fontFamily: "Inter_600SemiBold",
+    color: Colors.textSecondary,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+    textAlign: "center",
+  },
   targetInputRow: {
     flexDirection: "row",
     alignItems: "stretch",
@@ -351,11 +412,14 @@ const styles = StyleSheet.create({
   },
   bigInputWrap: {
     flex: 2,
-    backgroundColor: Colors.card,
     borderRadius: 14,
     paddingHorizontal: 18,
     paddingVertical: 14,
     justifyContent: "center",
+    overflow: "hidden",
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: Colors.glassBorder,
+    backgroundColor: Platform.OS !== "ios" ? Colors.glassBg : "transparent",
   },
   bigInput: {
     fontSize: 44,
@@ -377,7 +441,6 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_600SemiBold",
     color: Colors.textSecondary,
   },
-
   adjBtn: {
     flex: 1,
     borderRadius: 14,
@@ -385,9 +448,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 3,
+    overflow: "hidden",
   },
   adjBtnMinus: {
-    backgroundColor: Colors.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: Colors.glassBorder,
+    backgroundColor: Platform.OS !== "ios" ? Colors.glassBg : "transparent",
   },
   adjBtnPlus: {
     backgroundColor: Colors.accent,

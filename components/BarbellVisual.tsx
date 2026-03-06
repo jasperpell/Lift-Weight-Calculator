@@ -1,5 +1,6 @@
 import React from "react";
-import { View, Text, StyleSheet, ScrollView, Platform } from "react-native";
+import { View, Text, StyleSheet } from "react-native";
+import { BlurView } from "expo-blur";
 import { PlateResult } from "@/lib/calculator";
 import { Colors } from "@/constants/colors";
 
@@ -91,13 +92,13 @@ const styles = StyleSheet.create({
   collarLeft: {
     width: 10,
     height: 28,
-    backgroundColor: "#9CA3AF",
+    backgroundColor: "rgba(200,200,210,0.7)",
     borderRadius: 3,
   },
   collarRight: {
     width: 10,
     height: 28,
-    backgroundColor: "#9CA3AF",
+    backgroundColor: "rgba(200,200,210,0.7)",
     borderRadius: 3,
   },
   plateSection: {
@@ -108,15 +109,15 @@ const styles = StyleSheet.create({
   plate: {
     borderRadius: 4,
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.3,
-    shadowRadius: 2,
-    elevation: 2,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.5,
+    shadowRadius: 4,
+    elevation: 3,
   },
   barCenter: {
     width: 60,
     height: 10,
-    backgroundColor: "#9CA3AF",
+    backgroundColor: "rgba(180,180,195,0.75)",
     borderRadius: 5,
     alignItems: "center",
     justifyContent: "center",
@@ -141,21 +142,27 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 8,
     justifyContent: "center",
-    marginTop: 8,
+    marginTop: 4,
   },
   legendItem: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: 5,
+    backgroundColor: "rgba(255,255,255,0.06)",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 20,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "rgba(255,255,255,0.12)",
   },
   legendDot: {
-    width: 10,
-    height: 10,
+    width: 8,
+    height: 8,
     borderRadius: 2,
   },
   legendText: {
-    fontSize: 12,
+    fontSize: 11,
     color: Colors.textSecondary,
-    fontFamily: "Inter_400Regular",
+    fontFamily: "Inter_500Medium",
   },
 });

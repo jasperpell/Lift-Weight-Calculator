@@ -10,6 +10,8 @@ import {
   Modal,
   Platform,
 } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { BlurView } from "expo-blur";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
@@ -75,6 +77,10 @@ function PlateRow({
               }
             }}
           >
+            {Platform.OS === "ios" && (
+              <BlurView intensity={30} tint="systemUltraThinMaterialDark" style={StyleSheet.absoluteFill} />
+            )}
+            <View style={[StyleSheet.absoluteFill, styles.qBtnOverlay]} />
             <Ionicons
               name={shouldShowTrash ? "trash-outline" : "remove"}
               size={16}
@@ -85,6 +91,10 @@ function PlateRow({
           <Text style={styles.qValue}>{quantity}</Text>
 
           <Pressable style={styles.qBtn} onPress={increment}>
+            {Platform.OS === "ios" && (
+              <BlurView intensity={30} tint="systemUltraThinMaterialDark" style={StyleSheet.absoluteFill} />
+            )}
+            <View style={[StyleSheet.absoluteFill, styles.qBtnOverlay]} />
             <Ionicons name="add" size={16} color={Colors.accent} />
           </Pressable>
         </View>
@@ -126,7 +136,6 @@ function AddPlateModalAndroid({
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.modalOverlay} onPress={onClose}>
-        {/* Inner Pressable stops touch events from propagating to the overlay, preventing accidental dismissal */}
         <Pressable style={styles.androidDialog} onPress={() => {}}>
           <Text style={styles.androidDialogTitle}>{MODAL_TITLE}</Text>
           <TextInput
@@ -194,10 +203,15 @@ export default function InventoryScreen() {
   const bottomPad = Platform.OS === "web" ? 84 + 34 : 90;
 
   const totalPlates = inventory.reduce((acc, p) => acc + p.quantity, 0);
-  const totalMass = inventory.reduce((acc, p) => acc + p.weight * p.quantity, 0);
 
   return (
-    <View style={[styles.root, { backgroundColor: Colors.background }]}>
+    <View style={styles.root}>
+      <LinearGradient
+        colors={[Colors.gradientTop, Colors.gradientMid, Colors.gradientBottom]}
+        locations={[0, 0.5, 1]}
+        style={StyleSheet.absoluteFill}
+      />
+
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={[styles.scroll, { paddingTop: topPad + 20, paddingBottom: bottomPad }]}
@@ -211,7 +225,7 @@ export default function InventoryScreen() {
               <Text style={styles.subheading}>{totalPlates} plates</Text>
             </View>
             <Pressable
-              style={styles.addButton}
+              style={({ pressed }) => [styles.addButton, pressed && { opacity: 0.7 }]}
               onPress={handleAddPlatePress}
             >
               <Ionicons name="add" size={22} color="#fff" />
@@ -235,6 +249,10 @@ export default function InventoryScreen() {
         {inventory.length === 0 ? (
           <View style={styles.emptyState}>
             <View style={styles.emptyIcon}>
+              {Platform.OS === "ios" && (
+                <BlurView intensity={40} tint="systemUltraThinMaterialDark" style={StyleSheet.absoluteFill} />
+              )}
+              <View style={[StyleSheet.absoluteFill, styles.emptyIconOverlay]} />
               <Ionicons name="layers-outline" size={32} color={Colors.textTertiary} />
             </View>
             <Text style={styles.emptyTitle}>No plates</Text>
@@ -242,6 +260,14 @@ export default function InventoryScreen() {
           </View>
         ) : (
           <View style={styles.listCard}>
+            {Platform.OS === "ios" && (
+              <BlurView
+                intensity={50}
+                tint="systemUltraThinMaterialDark"
+                style={StyleSheet.absoluteFill}
+              />
+            )}
+            <View style={[StyleSheet.absoluteFill, styles.listCardOverlay]} />
             {inventory.map((plate, i) => (
               <PlateRow
                 key={plate.weight}
@@ -326,15 +352,21 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
 
-  // Inset grouped list
+  // Glass list card
   listCard: {
-    backgroundColor: Colors.card,
     borderRadius: 16,
     overflow: "hidden",
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: Colors.glassBorder,
+    backgroundColor: Platform.OS !== "ios" ? Colors.glassBg : "transparent",
+  },
+  listCardOverlay: {
+    backgroundColor: Colors.glassBg,
+    borderRadius: 16,
   },
   separator: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: Colors.border,
+    backgroundColor: Colors.glassSeparator,
     marginLeft: 52,
   },
   plateRow: {
@@ -374,9 +406,16 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: Colors.surface,
     alignItems: "center",
     justifyContent: "center",
+    overflow: "hidden",
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: Colors.glassBorder,
+    backgroundColor: Platform.OS !== "ios" ? Colors.glassBg : "transparent",
+  },
+  qBtnOverlay: {
+    backgroundColor: Colors.glassHighlight,
+    borderRadius: 14,
   },
   qValue: {
     fontSize: 17,
@@ -394,10 +433,17 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: Colors.card,
     alignItems: "center",
     justifyContent: "center",
+    overflow: "hidden",
     marginBottom: 4,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: Colors.glassBorder,
+    backgroundColor: Platform.OS !== "ios" ? Colors.glassBg : "transparent",
+  },
+  emptyIconOverlay: {
+    backgroundColor: Colors.glassBg,
+    borderRadius: 32,
   },
   emptyTitle: {
     fontSize: 17,
@@ -431,6 +477,8 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 20,
     gap: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: Colors.glassBorder,
   },
   androidDialogTitle: {
     fontSize: 17,

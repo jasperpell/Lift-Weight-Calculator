@@ -1,5 +1,6 @@
 import React from "react";
-import { View, Text, Pressable, StyleSheet } from "react-native";
+import { View, Text, Pressable, StyleSheet, Platform } from "react-native";
+import { BlurView } from "expo-blur";
 import * as Haptics from "expo-haptics";
 import { Colors } from "@/constants/colors";
 
@@ -13,45 +14,78 @@ export function SegmentControl({
   onSelect: (v: string) => void;
 }) {
   return (
-    <View style={styles.container}>
-      {options.map((opt) => (
-        <Pressable
-          key={opt.value}
-          style={[styles.item, selected === opt.value && styles.selected]}
-          onPress={() => {
-            Haptics.selectionAsync();
-            onSelect(opt.value);
-          }}
-        >
-          <Text style={[styles.text, selected === opt.value && styles.selectedText]}>
-            {opt.label}
-          </Text>
-        </Pressable>
-      ))}
+    <View style={styles.wrapper}>
+      {Platform.OS === "ios" && (
+        <BlurView
+          intensity={40}
+          tint="systemUltraThinMaterialDark"
+          style={StyleSheet.absoluteFill}
+        />
+      )}
+      <View style={styles.container}>
+        {options.map((opt) => {
+          const isSelected = selected === opt.value;
+          return (
+            <Pressable
+              key={opt.value}
+              style={[styles.item, isSelected && styles.selected]}
+              onPress={() => {
+                Haptics.selectionAsync();
+                onSelect(opt.value);
+              }}
+            >
+              {isSelected && Platform.OS === "ios" && (
+                <BlurView
+                  intensity={60}
+                  tint="systemThinMaterialDark"
+                  style={StyleSheet.absoluteFill}
+                />
+              )}
+              {isSelected && (
+                <View style={[StyleSheet.absoluteFill, styles.selectedOverlay]} />
+              )}
+              <Text style={[styles.text, isSelected && styles.selectedText]}>
+                {opt.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  wrapper: {
+    borderRadius: 10,
+    overflow: "hidden",
+    backgroundColor: Colors.glassBg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: Colors.glassBorder,
+  },
   container: {
     flexDirection: "row",
-    backgroundColor: "rgba(118, 118, 128, 0.24)",
-    borderRadius: 9,
-    padding: 2,
+    padding: 3,
   },
   item: {
     flex: 1,
     paddingVertical: 7,
     alignItems: "center",
-    borderRadius: 7,
+    borderRadius: 8,
+    overflow: "hidden",
   },
   selected: {
-    backgroundColor: Colors.surface,
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.25,
-    shadowRadius: 3,
-    elevation: 2,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 3,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: Colors.glassBorderStrong,
+  },
+  selectedOverlay: {
+    backgroundColor: Colors.glassHighlight,
+    borderRadius: 8,
   },
   text: {
     fontSize: 13,

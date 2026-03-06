@@ -1,27 +1,41 @@
-// Apple iOS dark mode system palette
-const accent = "#0A84FF"; // iOS blue (dark mode)
+// Apple iOS 26 liquid glass palette
+const accent = "#0A84FF";
 const accentLight = "#409CFF";
 
 export const Colors = {
-  background: "#000000",        // systemBackground (dark)
-  card: "#1C1C1E",              // secondarySystemBackground (dark)
-  surface: "#2C2C2E",           // tertiarySystemBackground (dark)
-  surfaceLight: "#3A3A3C",      // systemFill (dark)
-  border: "rgba(84, 84, 88, 0.65)",   // separator (dark)
+  background: "#000000",
+  gradientTop: "#0A0818",
+  gradientMid: "#06041A",
+  gradientBottom: "#000000",
+
+  card: "#1C1C1E",
+  surface: "#2C2C2E",
+  surfaceLight: "#3A3A3C",
+
+  // Glass surfaces
+  glassBg: "rgba(255, 255, 255, 0.07)",
+  glassBorder: "rgba(255, 255, 255, 0.18)",
+  glassBorderStrong: "rgba(255, 255, 255, 0.28)",
+  glassHighlight: "rgba(255, 255, 255, 0.12)",
+  glassSeparator: "rgba(255, 255, 255, 0.08)",
+
+  border: "rgba(84, 84, 88, 0.65)",
   borderLight: "rgba(84, 84, 88, 0.36)",
 
   accent,
   accentLight,
-  accentDim: "rgba(10, 132, 255, 0.12)",
+  accentDim: "rgba(10, 132, 255, 0.18)",
+  accentGlass: "rgba(10, 132, 255, 0.25)",
 
-  text: "#FFFFFF",                          // label (dark)
-  textSecondary: "rgba(235, 235, 245, 0.6)", // secondaryLabel (dark)
-  textTertiary: "rgba(235, 235, 245, 0.3)",  // tertiaryLabel (dark)
+  text: "#FFFFFF",
+  textSecondary: "rgba(235, 235, 245, 0.6)",
+  textTertiary: "rgba(235, 235, 245, 0.3)",
 
-  success: "#30D158",  // systemGreen (dark)
-  warning: "#FFD60A",  // systemYellow (dark)
-  error: "#FF453A",    // systemRed (dark)
+  success: "#30D158",
+  warning: "#FFD60A",
+  error: "#FF453A",
   errorDim: "rgba(255, 69, 58, 0.15)",
+  errorGlass: "rgba(255, 69, 58, 0.20)",
 
   plateColors: {
     45: "#FF453A",

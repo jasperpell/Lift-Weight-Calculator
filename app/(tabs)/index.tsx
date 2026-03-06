@@ -8,6 +8,7 @@ import {
   ScrollView,
   Platform,
   Keyboard,
+  KeyboardAvoidingView,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { BlurView } from "expo-blur";
@@ -124,7 +125,10 @@ export default function CalculatorScreen() {
   const footerPad = TAB_BAR_HEIGHT + insets.bottom;
 
   return (
-    <View style={styles.root}>
+    <KeyboardAvoidingView
+      style={styles.root}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    >
       <LinearGradient
         colors={[Colors.gradientTop, Colors.gradientMid, Colors.gradientBottom]}
         locations={[0, 0.5, 1]}
@@ -222,6 +226,7 @@ export default function CalculatorScreen() {
               placeholderTextColor={Colors.textTertiary}
               returnKeyType="done"
               onSubmitEditing={() => Keyboard.dismiss()}
+              selectTextOnFocus
             />
             <View style={styles.bigInputUnitWrap} pointerEvents="none">
               <Text style={styles.bigInputUnit}>{unit}</Text>
@@ -238,7 +243,7 @@ export default function CalculatorScreen() {
           )}
         </View>
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

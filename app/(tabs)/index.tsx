@@ -183,7 +183,7 @@ export default function CalculatorScreen() {
     if (Platform.OS === "ios") {
       Alert.prompt(
         "Target Weight",
-        `Enter target weight (${unit})`,
+        undefined,
         (text) => {
           if (text != null) {
             const clean = cleanWeightInput(text);
@@ -199,7 +199,7 @@ export default function CalculatorScreen() {
     } else {
       inputRef.current?.focus();
     }
-  }, [unit, targetInput, setTargetInput]);
+  }, [targetInput, setTargetInput]);
 
   const TAB_BAR_HEIGHT = Platform.OS === "web" ? 84 : 49;
   const footerPad = TAB_BAR_HEIGHT + insets.bottom;

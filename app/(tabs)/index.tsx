@@ -109,7 +109,9 @@ function TargetWeightAndroidModal({
 
   const handleConfirm = () => {
     const clean = cleanWeightInput(value);
-    if (!clean) {
+    const numericValue = parseFloat(clean);
+
+    if (!clean || Number.isNaN(numericValue) || numericValue <= 0) {
       Alert.alert("Invalid weight", "Please enter a valid weight greater than 0.");
       return;
     }
@@ -128,7 +130,7 @@ function TargetWeightAndroidModal({
             onChangeText={(t) => setValue(cleanWeightInput(t))}
             keyboardType="decimal-pad"
             placeholder={`Weight (${unit})`}
-            placeholderTextColor="rgba(255,255,255,0.4)"
+            placeholderTextColor={Colors.textTertiary}
             autoFocus
             returnKeyType="done"
             onSubmitEditing={handleConfirm}
@@ -187,7 +189,12 @@ export default function CalculatorScreen() {
         (text) => {
           if (text != null) {
             const clean = cleanWeightInput(text);
-            if (clean) setTargetInput(clean);
+            const numericValue = parseFloat(clean);
+            if (clean && !Number.isNaN(numericValue) && numericValue > 0) {
+              setTargetInput(clean);
+            } else {
+              Alert.alert("Invalid weight", "Please enter a number greater than zero.");
+            }
           }
         },
         "plain-text",
@@ -288,7 +295,14 @@ export default function CalculatorScreen() {
               <Text style={styles.adjBtnLabelMinus}>{selectedIncrement * 2}</Text>
             </Pressable>
           )}
-          <Pressable style={styles.bigInputWrap} onPress={handleTargetWeightPress}>
+          <Pressable
+            style={styles.bigInputWrap}
+            onPress={handleTargetWeightPress}
+            accessibilityRole="button"
+            accessibilityLabel="Target weight"
+            accessibilityHint="Tap to enter target weight"
+            accessibilityValue={{ text: targetInput ? `${targetInput} ${unit}` : "not set" }}
+          >
             {Platform.OS === "ios" && (
               <BlurView intensity={40} tint="systemUltraThinMaterialDark" style={StyleSheet.absoluteFill} />
             )}

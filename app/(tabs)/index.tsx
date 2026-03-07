@@ -304,6 +304,7 @@ export default function CalculatorScreen() {
                 placeholderTextColor={Colors.textTertiary}
                 returnKeyType="done"
                 onSubmitEditing={() => Keyboard.dismiss()}
+                selectTextOnFocus
               />
             ) : (
               <Text style={[styles.bigInput, !targetInput && { color: Colors.textTertiary }]}>

@@ -78,7 +78,7 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
             AsyncStorage.setItem(
               STORAGE_KEY,
               JSON.stringify({ ...rest, targetInputKg: migratedKg, targetInputLb: migratedLb })
-            );
+            ).catch(() => {});
           } else {
             if (typeof saved.targetInputKg === "string") setTargetInputKgState(saved.targetInputKg);
             if (typeof saved.targetInputLb === "string") setTargetInputLbState(saved.targetInputLb);
@@ -89,15 +89,15 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
         } catch {}
       }
       setLoaded(true);
-    });
+    }).catch(() => { setLoaded(true); });
   }, []);
 
   const persist = useCallback(
     (patch: Partial<{ unit: Unit; inputMode: InputMode; targetInputKg: string; targetInputLb: string; barWeight: number; inventory: PlateEntry[] }>) => {
       AsyncStorage.getItem(STORAGE_KEY).then((raw) => {
         const current = raw ? JSON.parse(raw) : {};
-        AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ ...current, ...patch }));
-      });
+        AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ ...current, ...patch })).catch(() => {});
+      }).catch(() => {});
     },
     []
   );

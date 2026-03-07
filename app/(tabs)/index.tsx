@@ -165,7 +165,7 @@ export default function CalculatorScreen() {
         </View>
 
         <View style={styles.barbellFullWidth}>
-          <BarbellVisual plates={result?.plates ?? []} />
+          <BarbellVisual plates={result?.plates ?? []} unit={unit} />
         </View>
 
         {/* Result */}

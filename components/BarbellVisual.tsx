@@ -1,9 +1,11 @@
 import React from "react";
-import { View, StyleSheet } from "react-native";
+import { View, StyleSheet, Text } from "react-native";
 import { PlateResult } from "@/lib/calculator";
+import { Colors } from "@/constants/colors";
 
 interface BarbellVisualProps {
   plates: PlateResult[];
+  unit: "kg" | "lb";
 }
 
 const BAR_THICKNESS = 16;
@@ -58,10 +60,11 @@ function PlateStack({ plates, align }: { plates: PlateResult[]; align: "left" | 
   );
 }
 
-export function BarbellVisual({ plates }: BarbellVisualProps) {
+export function BarbellVisual({ plates, unit }: BarbellVisualProps) {
   const expanded = expandPlates(plates);
   const leftPlates = [...expanded].reverse();
   const rightPlates = expanded;
+  const oneSideSummary = expandPlates(plates);
 
   return (
     <View style={styles.container}>
@@ -74,6 +77,18 @@ export function BarbellVisual({ plates }: BarbellVisualProps) {
           <PlateStack plates={rightPlates} align="right" />
         </View>
       </View>
+
+      {oneSideSummary.length > 0 && (
+        <View style={styles.summaryWrap}>
+          <Text style={styles.label}>Plates</Text>
+          {oneSideSummary.map((plate, index) => (
+            <View key={`summary-${plate.weight}-${index}`} style={styles.summaryRow}>
+              <View style={[styles.summaryDot, { backgroundColor: plate.color }]} />
+              <Text style={styles.summaryText}>{plate.weight} {unit}</Text>
+            </View>
+          ))}
+        </View>
+      )}
     </View>
   );
 }
@@ -117,5 +132,32 @@ const styles = StyleSheet.create({
   },
   plateStackRight: {
     justifyContent: "flex-end",
+  },
+  summaryWrap: {
+    marginTop: 14,
+    gap: 6,
+  },
+  label: {
+    fontSize: 12,
+    fontFamily: "Inter_600SemiBold",
+    color: Colors.textSecondary,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+    marginBottom: 6,
+  },
+  summaryRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  summaryDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
+  summaryText: {
+    fontSize: 17,
+    fontFamily: "Inter_600SemiBold",
+    color: Colors.text,
   },
 });

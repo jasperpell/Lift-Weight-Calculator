@@ -198,7 +198,7 @@ export default function CalculatorScreen() {
           }
         },
         "plain-text",
-        targetInput,
+        "",
         "decimal-pad"
       );
     } else if (Platform.OS === "android") {
@@ -206,7 +206,7 @@ export default function CalculatorScreen() {
     } else {
       inputRef.current?.focus();
     }
-  }, [targetInput, setTargetInput]);
+  }, [setTargetInput]);
 
   const TAB_BAR_HEIGHT = Platform.OS === "web" ? 84 : 49;
   const footerPad = TAB_BAR_HEIGHT + insets.bottom;
@@ -344,7 +344,7 @@ export default function CalculatorScreen() {
       {showAndroidPrompt && (
         <TargetWeightAndroidModal
           unit={unit}
-          initialValue={targetInput}
+          initialValue=""
           onConfirm={(v) => setTargetInput(v)}
           onClose={() => setShowAndroidPrompt(false)}
         />

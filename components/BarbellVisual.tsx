@@ -9,24 +9,30 @@ interface BarbellVisualProps {
   perSideWeight?: number;
   totalWeight?: number;
   barWeight?: number;
+  /** When true, renders the plate summary list below the barbell. Defaults to true. */
+  showSummary?: boolean;
+  /** Available height for the barbell row. When provided, plates are scaled to fit. */
+  maxHeight?: number;
 }
 
 const BAR_THICKNESS = 16;
-const PLATE_HEIGHT = BAR_THICKNESS * 16;
+const BASE_PLATE_HEIGHT = BAR_THICKNESS * 16;
+const MIN_PLATE_HEIGHT = 60;
+const CONTAINER_HEIGHT_SCALE = 0.9;
 const FIXED_PLATE_WIDTH = 18;
 const PLATE_SPACING = 2;
 
 const SIZE_LEVELS = [45, 35, 25, 20, 15, 10, 5];
 
-function plateHeightFromWeight(weight: number) {
+function plateHeightFromWeight(weight: number, plateHeight: number) {
   const idx = SIZE_LEVELS.indexOf(weight);
   if (idx !== -1) {
     const numerator = 7 - idx; // 45=>7, 35=>6, 25=>5 ...
-    return Math.round((numerator / 7) * PLATE_HEIGHT);
+    return Math.round((numerator / 7) * plateHeight);
   }
   // Fallback: proportion of 45, but don't go below 20% of full plate height
-  const proportional = Math.round((weight / 45) * PLATE_HEIGHT);
-  return Math.max(Math.round(PLATE_HEIGHT * 0.2), proportional);
+  const proportional = Math.round((weight / 45) * plateHeight);
+  return Math.max(Math.round(plateHeight * 0.2), proportional);
 }
 
 function expandPlates(plates: PlateResult[]) {
@@ -42,7 +48,7 @@ function expandPlates(plates: PlateResult[]) {
   return expanded;
 }
 
-function PlateStack({ plates, align }: { plates: PlateResult[]; align: "left" | "right" }) {
+function PlateStack({ plates, align, plateHeight }: { plates: PlateResult[]; align: "left" | "right"; plateHeight: number }) {
   return (
     <View style={[styles.plateStack, align === "right" ? styles.plateStackRight : styles.plateStackLeft]}>
       {plates.map((plate, index) => (
@@ -52,7 +58,7 @@ function PlateStack({ plates, align }: { plates: PlateResult[]; align: "left" | 
             styles.plate,
             {
               width: FIXED_PLATE_WIDTH,
-              height: plateHeightFromWeight(plate.weight),
+              height: plateHeightFromWeight(plate.weight, plateHeight),
               backgroundColor: plate.color,
               marginRight: index === plates.length - 1 ? 0 : PLATE_SPACING,
             },
@@ -63,7 +69,11 @@ function PlateStack({ plates, align }: { plates: PlateResult[]; align: "left" | 
   );
 }
 
-export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWeight }: BarbellVisualProps) {
+export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWeight, showSummary = true, maxHeight }: BarbellVisualProps) {
+  const effectivePlateHeight = maxHeight && maxHeight > 0
+    ? Math.min(BASE_PLATE_HEIGHT, Math.max(MIN_PLATE_HEIGHT, maxHeight * CONTAINER_HEIGHT_SCALE))
+    : BASE_PLATE_HEIGHT;
+
   const expanded = expandPlates(plates);
   const leftPlates = [...expanded].reverse();
   const rightPlates = expanded;
@@ -74,17 +84,17 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
 
   return (
     <View style={styles.container}>
-      <View style={styles.barbellRow}>
+      <View style={[styles.barbellRow, { height: effectivePlateHeight }]}>
         <View style={styles.barShaft} />
         <View style={styles.sideWrap}>
-          <PlateStack plates={leftPlates} align="left" />
+          <PlateStack plates={leftPlates} align="left" plateHeight={effectivePlateHeight} />
         </View>
         <View style={styles.sideWrap}>
-          <PlateStack plates={rightPlates} align="right" />
+          <PlateStack plates={rightPlates} align="right" plateHeight={effectivePlateHeight} />
         </View>
       </View>
 
-      {oneSideSummary.length > 0 && (
+      {showSummary && oneSideSummary.length > 0 && (
         <View style={styles.summaryWrap}>
           <Text style={styles.label}>Plates</Text>
           {oneSideSummary.map((plate, index) => (
@@ -117,14 +127,11 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
 const styles = StyleSheet.create({
   container: {
     width: "100%",
-    marginTop: 8,
-    marginBottom: 2,
   },
   barbellRow: {
     flexDirection: "row",
     alignItems: "center",
     width: "100%",
-    minHeight: PLATE_HEIGHT,
   },
   barShaft: {
     position: "absolute",
@@ -145,7 +152,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   plate: {
-    height: PLATE_HEIGHT,
     borderRadius: 3,
   },
   plateStackLeft: {

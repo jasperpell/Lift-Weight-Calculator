@@ -1,11 +1,10 @@
-import React, { useRef, useCallback } from "react";
+import React, { useRef, useCallback, useState } from "react";
 import {
   View,
   Text,
   StyleSheet,
   TextInput,
   Pressable,
-  ScrollView,
   Platform,
   Keyboard,
 } from "react-native";
@@ -23,6 +22,9 @@ import { Colors } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { SegmentControl } from "@/components/SegmentControl";
 import { BarbellVisual } from "@/components/BarbellVisual";
+
+/** Placeholder height used before the barbell section's first layout measurement. */
+const INITIAL_BARBELL_HEIGHT = 200;
 
 function GlassCard({ children, style, error }: { children: React.ReactNode; style?: any; error?: boolean }) {
   return (
@@ -71,14 +73,37 @@ function ResultCard() {
     );
   }
 
-  // Success with plates: nothing to show (barbell visual and plates list removed)
-  return null;
+  // Success with plates: show plate list and total calculation.
+  return (
+    <Animated.View entering={FadeInDown.duration(300).springify()}>
+      <GlassCard>
+        <View style={styles.plateList}>
+          <Text style={styles.plateSectionTitle}>Plates per side</Text>
+          {result.plates.map((plate, i) => (
+            <View key={i} style={styles.plateRow}>
+              <View style={[styles.plateColorDot, { backgroundColor: plate.color }]} />
+              <Text style={styles.plateWeightText}>{plate.weight} {unit}</Text>
+              <Text style={styles.plateTotalText}>×{plate.count}</Text>
+            </View>
+          ))}
+          <View style={styles.plateDivider} />
+          <View style={styles.plateRow}>
+            <Text style={styles.plateCheckmark}>✓</Text>
+            <Text style={styles.plateTotalText}>
+              {result.perSideWeight} {unit} × 2{barWeight ? ` + ${barWeight} ${unit}` : ""} = {result.totalWeight} {unit}
+            </Text>
+          </View>
+        </View>
+      </GlassCard>
+    </Animated.View>
+  );
 }
 
 export default function CalculatorScreen() {
   const insets = useSafeAreaInsets();
   const { unit, setUnit, targetInput, setTargetInput, barWeight, setBarWeight, inventory, result } = useCalculator();
   const inputRef = useRef<TextInput>(null);
+  const [barbellHeight, setBarbellHeight] = useState(INITIAL_BARBELL_HEIGHT);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
@@ -118,15 +143,8 @@ export default function CalculatorScreen() {
         style={StyleSheet.absoluteFill}
       />
 
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={[
-          styles.scroll,
-          { paddingTop: topPad + 20, paddingBottom: 20 },
-        ]}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
+      {/* Top controls */}
+      <View style={[styles.topSection, { paddingTop: topPad + 20 }]}>
         <Animated.View entering={FadeIn.duration(400)}>
           <Text style={styles.heading}>Calculator</Text>
         </Animated.View>
@@ -163,20 +181,28 @@ export default function CalculatorScreen() {
             </GlassCard>
           </View>
         </View>
+      </View>
 
-        <View style={styles.barbellFullWidth}>
-          <BarbellVisual
-            plates={result?.plates ?? []}
-            unit={unit}
-            perSideWeight={result?.perSideWeight}
-            totalWeight={result?.totalWeight}
-            barWeight={barWeight}
-          />
-        </View>
+      {/* Barbell visual — fills remaining space */}
+      <View
+        style={styles.barbellSection}
+        onLayout={(e) => setBarbellHeight(e.nativeEvent.layout.height)}
+      >
+        <BarbellVisual
+          plates={result?.plates ?? []}
+          unit={unit}
+          perSideWeight={result?.perSideWeight}
+          totalWeight={result?.totalWeight}
+          barWeight={barWeight}
+          showSummary={false}
+          maxHeight={barbellHeight}
+        />
+      </View>
 
-        {/* Result */}
+      {/* Plate list + calculation */}
+      <View style={styles.resultSection}>
         <ResultCard />
-      </ScrollView>
+      </View>
 
       {/* Target weight — sticky footer above nav bar */}
       <View style={[styles.targetFooter, { paddingBottom: footerPad + 12 }]}>
@@ -243,9 +269,20 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
   },
-  scroll: {
+  topSection: {
     paddingHorizontal: 20,
-    gap: 22,
+    paddingBottom: 10,
+    gap: 16,
+  },
+  barbellSection: {
+    flex: 1,
+    minHeight: 80,
+    paddingHorizontal: 20,
+    justifyContent: "center",
+  },
+  resultSection: {
+    paddingHorizontal: 20,
+    paddingBottom: 12,
   },
   heading: {
     fontSize: 34,
@@ -313,9 +350,6 @@ const styles = StyleSheet.create({
   topRowRight: {
     flex: 1,
   },
-  barbellFullWidth: {
-    width: "100%",
-  },
 
   // Result card content
   barbellWrap: {
@@ -365,6 +399,16 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: "Inter_400Regular",
     color: Colors.textSecondary,
+  },
+  plateDivider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: Colors.glassSeparator,
+    marginVertical: 4,
+  },
+  plateCheckmark: {
+    fontSize: 15,
+    fontFamily: "Inter_600SemiBold",
+    color: Colors.success,
   },
   errorState: {
     flexDirection: "row",

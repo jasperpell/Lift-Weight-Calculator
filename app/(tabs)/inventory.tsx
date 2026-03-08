@@ -297,7 +297,7 @@ export default function InventoryScreen() {
                   <BlurView intensity={30} tint="systemUltraThinMaterialDark" style={StyleSheet.absoluteFill} />
                 )}
                 <View style={[StyleSheet.absoluteFill, styles.glassButtonOverlay]} />
-                <Ionicons name="arrow-undo-outline" size={18} color={Colors.text} />
+                <Ionicons name="refresh-outline" size={18} color={Colors.text} />
               </Pressable>
               <Pressable
                 style={({ pressed }) => [styles.addButton, pressed && { opacity: 0.7 }]}

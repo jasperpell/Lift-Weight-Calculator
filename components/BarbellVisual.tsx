@@ -6,6 +6,9 @@ import { Colors } from "@/constants/colors";
 interface BarbellVisualProps {
   plates: PlateResult[];
   unit: "kg" | "lb";
+  perSideWeight?: number;
+  totalWeight?: number;
+  barWeight?: number;
 }
 
 const BAR_THICKNESS = 16;
@@ -60,11 +63,14 @@ function PlateStack({ plates, align }: { plates: PlateResult[]; align: "left" | 
   );
 }
 
-export function BarbellVisual({ plates, unit }: BarbellVisualProps) {
+export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWeight }: BarbellVisualProps) {
   const expanded = expandPlates(plates);
   const leftPlates = [...expanded].reverse();
   const rightPlates = expanded;
-  const oneSideSummary = expandPlates(plates);
+  const oneSideSummary = expanded;
+
+  const showTotals =
+    perSideWeight !== undefined && totalWeight !== undefined;
 
   return (
     <View style={styles.container}>
@@ -87,6 +93,21 @@ export function BarbellVisual({ plates, unit }: BarbellVisualProps) {
               <Text style={styles.summaryText}>{plate.weight} {unit}</Text>
             </View>
           ))}
+          {showTotals && (
+            <>
+              <View style={styles.divider} />
+              <View style={styles.summaryRow}>
+                <Text style={styles.checkmark}>✓</Text>
+                <Text style={styles.summaryText}>
+                  {perSideWeight} {unit}{" "}
+                  <Text style={styles.totalMath}>
+                    × 2{barWeight ? ` + ${barWeight} ${unit}` : ""} ={" "}
+                  </Text>
+                  {totalWeight} {unit}
+                </Text>
+              </View>
+            </>
+          )}
         </View>
       )}
     </View>
@@ -159,5 +180,21 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontFamily: "Inter_600SemiBold",
     color: Colors.text,
+  },
+  checkmark: {
+    fontSize: 14,
+    color: Colors.success,
+    width: 10,
+    textAlign: "center",
+  },
+  totalMath: {
+    fontSize: 17,
+    fontFamily: "Inter_600SemiBold",
+    color: Colors.textSecondary,
+  },
+  divider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: Colors.glassSeparator,
+    marginVertical: 10,
   },
 });

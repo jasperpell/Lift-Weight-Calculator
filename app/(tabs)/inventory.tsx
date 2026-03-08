@@ -111,6 +111,44 @@ function validatePlateWeight(value: string): number | null {
   return !isNaN(n) && n > 0 ? n : null;
 }
 
+function ResetConfirmModal({
+  unit,
+  onConfirm,
+  onClose,
+}: {
+  unit: string;
+  onConfirm: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <Modal transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable style={styles.modalOverlay} onPress={onClose}>
+        <Pressable style={styles.androidDialog} onPress={() => {}}>
+          <Text style={styles.androidDialogTitle}>Reset to default plates?</Text>
+          <Text style={styles.resetConfirmText}>
+            This will replace your current {unit} inventory with the default plates.
+          </Text>
+          <View style={styles.androidDialogActions}>
+            <Pressable style={styles.androidDialogCancel} onPress={onClose}>
+              <Text style={styles.androidDialogCancelText}>Cancel</Text>
+            </Pressable>
+            <Pressable
+              style={[styles.androidDialogConfirm, styles.androidDialogConfirmDestructive]}
+              onPress={() => {
+                Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                onConfirm();
+                onClose();
+              }}
+            >
+              <Text style={styles.androidDialogConfirmText}>Reset</Text>
+            </Pressable>
+          </View>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
 function AddPlateModalAndroid({
   unit,
   onAdd,
@@ -167,24 +205,29 @@ export default function InventoryScreen() {
   const insets = useSafeAreaInsets();
   const { unit, setUnit, inventory, updatePlateQuantity, addPlate, removePlate, resetInventory } = useCalculator();
   const [showAndroidModal, setShowAndroidModal] = useState(false);
+  const [showResetModal, setShowResetModal] = useState(false);
 
   const handleResetPress = () => {
     Haptics.selectionAsync();
-    Alert.alert(
-      "Reset to Default Plates?",
-      `This will replace your current ${unit} inventory with the default plates.`,
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Reset",
-          style: "destructive",
-          onPress: () => {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-            resetInventory();
+    if (Platform.OS === "ios") {
+      Alert.alert(
+        "Reset to default plates?",
+        `This will replace your current ${unit} inventory with the default plates.`,
+        [
+          { text: "Cancel", style: "cancel" },
+          {
+            text: "Reset",
+            style: "destructive",
+            onPress: () => {
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+              resetInventory();
+            },
           },
-        },
-      ]
-    );
+        ]
+      );
+    } else {
+      setShowResetModal(true);
+    }
   };
 
   const handleAddPlatePress = () => {
@@ -326,6 +369,14 @@ export default function InventoryScreen() {
           unit={unit}
           onAdd={addPlate}
           onClose={() => setShowAndroidModal(false)}
+        />
+      )}
+
+      {showResetModal && (
+        <ResetConfirmModal
+          unit={unit}
+          onConfirm={resetInventory}
+          onClose={() => setShowResetModal(false)}
         />
       )}
     </View>
@@ -569,9 +620,18 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: Colors.accent,
   },
+  androidDialogConfirmDestructive: {
+    backgroundColor: Colors.error,
+  },
   androidDialogConfirmText: {
     fontSize: 16,
     fontFamily: "Inter_600SemiBold",
     color: "#fff",
+  },
+  resetConfirmText: {
+    fontSize: 14,
+    fontFamily: "Inter_400Regular",
+    color: Colors.textSecondary,
+    lineHeight: 20,
   },
 });

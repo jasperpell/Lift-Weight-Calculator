@@ -168,8 +168,9 @@ export default function CalculatorScreen() {
           <BarbellVisual
             plates={result?.plates ?? []}
             unit={unit}
-            perSideWeight={result?.success ? result.perSideWeight : undefined}
-            totalWeight={result?.success ? result.totalWeight : undefined}
+            perSideWeight={result?.perSideWeight}
+            totalWeight={result?.totalWeight}
+            barWeight={barWeight}
           />
         </View>
 

@@ -8,6 +8,7 @@ interface BarbellVisualProps {
   unit: "kg" | "lb";
   perSideWeight?: number;
   totalWeight?: number;
+  barWeight?: number;
 }
 
 const BAR_THICKNESS = 16;
@@ -62,14 +63,14 @@ function PlateStack({ plates, align }: { plates: PlateResult[]; align: "left" | 
   );
 }
 
-export function BarbellVisual({ plates, unit, perSideWeight, totalWeight }: BarbellVisualProps) {
+export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWeight }: BarbellVisualProps) {
   const expanded = expandPlates(plates);
   const leftPlates = [...expanded].reverse();
   const rightPlates = expanded;
-  const oneSideSummary = expandPlates(plates);
+  const oneSideSummary = expanded;
 
   const showTotals =
-    perSideWeight !== undefined && totalWeight !== undefined && oneSideSummary.length > 0;
+    perSideWeight !== undefined && totalWeight !== undefined;
 
   return (
     <View style={styles.container}>
@@ -99,7 +100,9 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight }: Barb
                 <Text style={styles.checkmark}>✓</Text>
                 <Text style={styles.summaryText}>
                   {perSideWeight} {unit}{" "}
-                  <Text style={styles.totalMath}>× 2 = </Text>
+                  <Text style={styles.totalMath}>
+                    × 2{barWeight ? ` + ${barWeight} ${unit}` : ""} ={" "}
+                  </Text>
                   {totalWeight} {unit}
                 </Text>
               </View>

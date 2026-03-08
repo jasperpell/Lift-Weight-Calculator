@@ -6,6 +6,8 @@ import { Colors } from "@/constants/colors";
 interface BarbellVisualProps {
   plates: PlateResult[];
   unit: "kg" | "lb";
+  perSideWeight?: number;
+  totalWeight?: number;
 }
 
 const BAR_THICKNESS = 16;
@@ -60,11 +62,14 @@ function PlateStack({ plates, align }: { plates: PlateResult[]; align: "left" | 
   );
 }
 
-export function BarbellVisual({ plates, unit }: BarbellVisualProps) {
+export function BarbellVisual({ plates, unit, perSideWeight, totalWeight }: BarbellVisualProps) {
   const expanded = expandPlates(plates);
   const leftPlates = [...expanded].reverse();
   const rightPlates = expanded;
   const oneSideSummary = expandPlates(plates);
+
+  const showTotals =
+    perSideWeight !== undefined && totalWeight !== undefined && oneSideSummary.length > 0;
 
   return (
     <View style={styles.container}>
@@ -87,6 +92,14 @@ export function BarbellVisual({ plates, unit }: BarbellVisualProps) {
               <Text style={styles.summaryText}>{plate.weight} {unit}</Text>
             </View>
           ))}
+          {showTotals && (
+            <>
+              <View style={styles.divider} />
+              <Text style={styles.totalText}>
+                {perSideWeight} {unit} × 2 = {totalWeight} {unit}
+              </Text>
+            </>
+          )}
         </View>
       )}
     </View>
@@ -159,5 +172,15 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontFamily: "Inter_600SemiBold",
     color: Colors.text,
+  },
+  divider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: Colors.glassSeparator,
+    marginVertical: 10,
+  },
+  totalText: {
+    fontSize: 15,
+    fontFamily: "Inter_500Medium",
+    color: Colors.textSecondary,
   },
 });

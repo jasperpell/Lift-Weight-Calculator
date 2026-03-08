@@ -48,7 +48,11 @@ const STORAGE_KEY_V1 = "platecalc_state_v1";
 const DEFAULT_KG_BAR_WEIGHT = 20;
 const DEFAULT_LB_BAR_WEIGHT = 45;
 
-/** Initialise per-unit target inputs to their respective bar weights. */
+/**
+ * Seed per-unit target inputs on app load.
+ * The active unit's target is set to its saved bar weight; the inactive unit
+ * is seeded from its default bar weight (DEFAULT_KG_BAR_WEIGHT / DEFAULT_LB_BAR_WEIGHT).
+ */
 function initTargetInputs(
   activeUnit: Unit,
   activeBarWeight: number
@@ -80,7 +84,8 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
           const savedUnit: Unit = (saved.unit === "kg" || saved.unit === "lb") ? saved.unit : "kg";
           const savedBarWeight: number = typeof saved.barWeight === "number" ? saved.barWeight : (savedUnit === "kg" ? DEFAULT_KG_BAR_WEIGHT : DEFAULT_LB_BAR_WEIGHT);
           setUnitState(savedUnit);
-          if (saved.inputMode) setInputModeState(saved.inputMode);
+          const savedInputMode: InputMode = (saved.inputMode === "total" || saved.inputMode === "perside") ? saved.inputMode : "total";
+          setInputModeState(savedInputMode);
           setBarWeightState(savedBarWeight);
           // Target resets to bar weight on every reload, separately per unit
           const targets = initTargetInputs(savedUnit, savedBarWeight);

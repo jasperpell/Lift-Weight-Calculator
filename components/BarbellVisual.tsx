@@ -95,9 +95,12 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight }: Barb
           {showTotals && (
             <>
               <View style={styles.divider} />
-              <Text style={styles.totalText}>
-                {perSideWeight} {unit} × 2 = {totalWeight} {unit}
-              </Text>
+              <View style={styles.summaryRow}>
+                <View style={styles.summaryDot} />
+                <Text style={styles.summaryText}>
+                  {perSideWeight} {unit} × 2 = {totalWeight} {unit}
+                </Text>
+              </View>
             </>
           )}
         </View>
@@ -177,10 +180,5 @@ const styles = StyleSheet.create({
     height: StyleSheet.hairlineWidth,
     backgroundColor: Colors.glassSeparator,
     marginVertical: 10,
-  },
-  totalText: {
-    fontSize: 15,
-    fontFamily: "Inter_500Medium",
-    color: Colors.textSecondary,
   },
 });

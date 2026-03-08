@@ -35,6 +35,7 @@ interface CalculatorContextValue {
   updatePlateQuantity: (weight: number, quantity: number) => void;
   addPlate: (weight: number) => void;
   removePlate: (weight: number) => void;
+  resetInventory: () => void;
   result: CalculationResult | null;
   effectiveTarget: number;
   kgInventory: PlateEntry[];
@@ -202,6 +203,14 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
     applyToUnitInventory((prev) => prev.filter((p) => p.weight !== weight));
   }, [applyToUnitInventory]);
 
+  const resetInventory = useCallback(() => {
+    if (unit === "kg") {
+      setKgInventoryState(DEFAULT_KG_INVENTORY);
+    } else {
+      setLbInventoryState(DEFAULT_LB_INVENTORY);
+    }
+  }, [unit]);
+
   const effectiveTarget = useMemo(() => {
     const num = parseFloat(targetInput);
     if (isNaN(num) || num <= 0) return 0;
@@ -230,12 +239,13 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
       updatePlateQuantity,
       addPlate,
       removePlate,
+      resetInventory,
       result,
       effectiveTarget,
       kgInventory,
       lbInventory,
     }),
-    [unit, setUnit, inputMode, setInputMode, targetInput, setTargetInput, barWeight, setBarWeight, inventory, setInventory, updatePlateQuantity, addPlate, removePlate, result, effectiveTarget, kgInventory, lbInventory]
+    [unit, setUnit, inputMode, setInputMode, targetInput, setTargetInput, barWeight, setBarWeight, inventory, setInventory, updatePlateQuantity, addPlate, removePlate, resetInventory, result, effectiveTarget, kgInventory, lbInventory]
   );
 
   return (

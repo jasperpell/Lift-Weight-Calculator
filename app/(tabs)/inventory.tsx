@@ -165,8 +165,27 @@ function AddPlateModalAndroid({
 
 export default function InventoryScreen() {
   const insets = useSafeAreaInsets();
-  const { unit, setUnit, inventory, updatePlateQuantity, addPlate, removePlate } = useCalculator();
+  const { unit, setUnit, inventory, updatePlateQuantity, addPlate, removePlate, resetInventory } = useCalculator();
   const [showAndroidModal, setShowAndroidModal] = useState(false);
+
+  const handleResetPress = () => {
+    Haptics.selectionAsync();
+    Alert.alert(
+      "Reset to Default Plates?",
+      `This will replace your current ${unit} inventory with the default plates.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Reset",
+          style: "destructive",
+          onPress: () => {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+            resetInventory();
+          },
+        },
+      ]
+    );
+  };
 
   const handleAddPlatePress = () => {
     Haptics.selectionAsync();
@@ -224,12 +243,26 @@ export default function InventoryScreen() {
               <Text style={styles.heading}>Plates</Text>
               <Text style={styles.subheading}>{totalPlates} plates</Text>
             </View>
-            <Pressable
-              style={({ pressed }) => [styles.addButton, pressed && { opacity: 0.7 }]}
-              onPress={handleAddPlatePress}
-            >
-              <Ionicons name="add" size={22} color="#fff" />
-            </Pressable>
+            <View style={styles.headerActions}>
+              <Pressable
+                style={({ pressed }) => [styles.glassButton, pressed && { opacity: 0.7 }]}
+                onPress={handleResetPress}
+                accessibilityLabel="Reset inventory to defaults"
+                accessibilityHint="Resets the plate inventory to the default set of plates"
+              >
+                {Platform.OS === "ios" && (
+                  <BlurView intensity={30} tint="systemUltraThinMaterialDark" style={StyleSheet.absoluteFill} />
+                )}
+                <View style={[StyleSheet.absoluteFill, styles.glassButtonOverlay]} />
+                <Ionicons name="arrow-undo-outline" size={18} color={Colors.text} />
+              </Pressable>
+              <Pressable
+                style={({ pressed }) => [styles.addButton, pressed && { opacity: 0.7 }]}
+                onPress={handleAddPlatePress}
+              >
+                <Ionicons name="add" size={22} color="#fff" />
+              </Pressable>
+            </View>
           </View>
           <View style={styles.unitRow}>
             <Text style={styles.unitLabel}>Unit</Text>
@@ -350,6 +383,26 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.accent,
     alignItems: "center",
     justifyContent: "center",
+  },
+  headerActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  glassButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: Colors.glassBorder,
+    backgroundColor: Platform.OS !== "ios" ? Colors.glassBg : "transparent",
+  },
+  glassButtonOverlay: {
+    backgroundColor: Colors.glassHighlight,
+    borderRadius: 18,
   },
 
   // Glass list card

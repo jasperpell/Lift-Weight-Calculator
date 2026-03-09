@@ -311,50 +311,11 @@ const styles = StyleSheet.create({
   },
 
   // Result card content
-  barbellWrap: {
-    padding: 20,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Colors.glassSeparator,
-  },
   emptyBarWrap: {
     padding: 20,
     alignItems: "center",
   },
   emptyBarText: {
-    fontSize: 15,
-    fontFamily: "Inter_400Regular",
-    color: Colors.textSecondary,
-  },
-  plateList: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    gap: 12,
-  },
-  plateSectionTitle: {
-    fontSize: 11,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.textTertiary,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-    marginBottom: 2,
-  },
-  plateRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  plateColorDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-  },
-  plateWeightText: {
-    fontSize: 15,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.text,
-    flex: 1,
-  },
-  plateTotalText: {
     fontSize: 15,
     fontFamily: "Inter_400Regular",
     color: Colors.textSecondary,

@@ -74,7 +74,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
     perSideWeight !== undefined && totalWeight !== undefined;
 
   const effectivePlateHeight = rowHeight > 0
-    ? Math.max(40, rowHeight - 20) // leave a little breathing room; 40px minimum
+    ? Math.min(rowHeight, Math.max(40, rowHeight - 20)) // leave a little breathing room; 40px minimum, but never exceed available rowHeight
     : PLATE_HEIGHT;
 
   return (

@@ -12,7 +12,6 @@ interface BarbellVisualProps {
 }
 
 const BAR_THICKNESS = 16;
-const BAR_CENTER_WIDTH = 50;
 const PLATE_HEIGHT = BAR_THICKNESS * 16;
 const FIXED_PLATE_WIDTH = 18;
 const PLATE_SPACING = 2;
@@ -137,11 +136,10 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   sideWrap: {
-    flex: 1,
     justifyContent: "center",
   },
   barCenter: {
-    width: BAR_CENTER_WIDTH,
+    flex: 1,
     height: BAR_THICKNESS,
     backgroundColor: "#8E8E93",
     borderRadius: BAR_THICKNESS / 2,

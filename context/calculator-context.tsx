@@ -60,7 +60,10 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
           if (saved.inputMode) setInputModeState(saved.inputMode);
           if (saved.targetInput) setTargetInputState(saved.targetInput);
           if (typeof saved.barWeight === "number") setBarWeightState(saved.barWeight);
-          if (Array.isArray(saved.inventory)) setInventoryState(saved.inventory);
+          if (Array.isArray(saved.inventory)) {
+            const sortedInventory = [...saved.inventory].sort((a, b) => b.weight - a.weight);
+            setInventoryState(sortedInventory);
+          }
         } catch {}
       }
       setLoaded(true);

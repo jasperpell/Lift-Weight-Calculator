@@ -88,6 +88,8 @@ export function calculate(
 
   const leftover = Math.round(remaining * 1000) / 1000;
 
+  usedPlates.sort((a, b) => b.weight - a.weight);
+
   if (leftover > 0.001) {
     return {
       success: false,

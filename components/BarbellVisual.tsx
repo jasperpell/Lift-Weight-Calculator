@@ -86,7 +86,6 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
           if (Math.abs(h - rowHeight) > 1) setRowHeight(h);
         }}
       >
-        <View style={styles.barShaft} />
         <View style={styles.sideWrap}>
           <PlateStack plates={leftPlates} align="left" maxPlateHeight={effectivePlateHeight} />
         </View>
@@ -134,16 +133,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     width: "100%",
-  },
-  barShaft: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    top: "50%",
-    marginTop: -BAR_THICKNESS / 2,
-    height: BAR_THICKNESS,
-    borderRadius: BAR_THICKNESS / 2,
-    backgroundColor: "#8E8E93",
   },
   sideWrap: {
     flex: 1,

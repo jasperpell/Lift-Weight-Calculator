@@ -16,17 +16,17 @@ const PLATE_HEIGHT = BAR_THICKNESS * 16;
 const FIXED_PLATE_WIDTH = 18;
 const PLATE_SPACING = 2;
 
-const SIZE_LEVELS = [45, 35, 25, 20, 15, 10, 5];
+const SIZE_LEVELS = [45, 35, 25, 20, 15, 10, 5, 2.5, 1.25, 0.5, 0.25];
 
 function plateHeightFromWeight(weight: number, maxHeight: number) {
   const idx = SIZE_LEVELS.indexOf(weight);
   if (idx !== -1) {
-    const numerator = 7 - idx; // 45=>7, 35=>6, 25=>5 ...
-    return Math.round((numerator / 7) * maxHeight);
+    const numerator = SIZE_LEVELS.length - idx; // 45=>11, 35=>10, ... 5=>5, 2.5=>4, 1.25=>3, ...
+    return Math.round((numerator / SIZE_LEVELS.length) * maxHeight);
   }
-  // Fallback: proportion of 45, but don't go below 20% of full plate height
+  // Fallback for custom weights: proportional to 45, minimum 5% of plate height
   const proportional = Math.round((weight / 45) * maxHeight);
-  return Math.max(Math.round(maxHeight * 0.2), proportional);
+  return Math.max(Math.round(maxHeight * 0.05), proportional);
 }
 
 function expandPlates(plates: PlateResult[]) {

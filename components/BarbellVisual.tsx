@@ -12,6 +12,7 @@ interface BarbellVisualProps {
 }
 
 const BAR_THICKNESS = 16;
+const BAR_CENTER_WIDTH = 50;
 const PLATE_HEIGHT = BAR_THICKNESS * 16;
 const FIXED_PLATE_WIDTH = 18;
 const PLATE_SPACING = 2;
@@ -89,6 +90,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
         <View style={styles.sideWrap}>
           <PlateStack plates={leftPlates} align="left" maxPlateHeight={effectivePlateHeight} />
         </View>
+        <View style={styles.barCenter} />
         <View style={styles.sideWrap}>
           <PlateStack plates={rightPlates} align="right" maxPlateHeight={effectivePlateHeight} />
         </View>
@@ -137,6 +139,12 @@ const styles = StyleSheet.create({
   sideWrap: {
     flex: 1,
     justifyContent: "center",
+  },
+  barCenter: {
+    width: BAR_CENTER_WIDTH,
+    height: BAR_THICKNESS,
+    backgroundColor: "#8E8E93",
+    borderRadius: BAR_THICKNESS / 2,
   },
   plateStack: {
     flexDirection: "row",

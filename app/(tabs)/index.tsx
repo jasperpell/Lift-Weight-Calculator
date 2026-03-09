@@ -1,4 +1,4 @@
-import React, { useRef, useCallback, useState } from "react";
+import React, { useRef, useCallback } from "react";
 import {
   View,
   Text,
@@ -69,37 +69,14 @@ function ResultCard() {
     );
   }
 
-  return (
-    <Animated.View entering={FadeInDown.duration(300).springify()}>
-      <GlassCard>
-        <View style={styles.plateList}>
-          <Text style={styles.plateSectionTitle}>Plates per side</Text>
-          {result.plates.map((plate, i) => (
-            <View key={i} style={styles.plateRow}>
-              <View style={[styles.plateColorDot, { backgroundColor: plate.color }]} />
-              <Text style={styles.plateWeightText}>
-                {plate.count > 1 ? `${plate.count}× ` : ""}{plate.weight} {unit}
-              </Text>
-            </View>
-          ))}
-          <View style={styles.plateDivider} />
-          <Text
-            style={styles.plateTotalText}
-            accessibilityLabel={`${result.perSideWeight} ${unit} per side times 2${barWeight ? ` plus ${barWeight} ${unit} bar` : ""} equals ${result.totalWeight} ${unit}`}
-          >
-            {result.perSideWeight} {unit} × 2{barWeight ? ` + ${barWeight} ${unit}` : ""} = {result.totalWeight} {unit}
-          </Text>
-        </View>
-      </GlassCard>
-    </Animated.View>
-  );
+  // Success with plates: plate list and calculation are shown inside BarbellVisual
+  return null;
 }
 
 export default function CalculatorScreen() {
   const insets = useSafeAreaInsets();
   const { unit, setUnit, targetInput, setTargetInput, barWeight, setBarWeight, inventory, result } = useCalculator();
   const inputRef = useRef<TextInput>(null);
-  const [barbellContainerHeight, setBarbellContainerHeight] = useState(0);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
@@ -178,13 +155,13 @@ export default function CalculatorScreen() {
         </View>
 
         {/* Barbell — fills remaining space */}
-        <View
-          style={styles.barbellContainer}
-          onLayout={(e) => setBarbellContainerHeight(e.nativeEvent.layout.height)}
-        >
+        <View style={styles.barbellContainer}>
           <BarbellVisual
             plates={result?.plates ?? []}
-            availableHeight={barbellContainerHeight > 0 ? barbellContainerHeight : undefined}
+            unit={unit}
+            perSideWeight={result?.perSideWeight}
+            totalWeight={result?.totalWeight}
+            barWeight={barWeight}
           />
         </View>
 
@@ -381,11 +358,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: "Inter_400Regular",
     color: Colors.textSecondary,
-  },
-  plateDivider: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: Colors.glassSeparator,
-    marginVertical: 4,
   },
   errorState: {
     flexDirection: "row",

@@ -1,10 +1,14 @@
-import React from "react";
-import { View, StyleSheet } from "react-native";
+import React, { useState } from "react";
+import { View, StyleSheet, Text } from "react-native";
 import { PlateResult } from "@/lib/calculator";
+import { Colors } from "@/constants/colors";
 
 interface BarbellVisualProps {
   plates: PlateResult[];
-  availableHeight?: number;
+  unit: "kg" | "lb";
+  perSideWeight?: number;
+  totalWeight?: number;
+  barWeight?: number;
 }
 
 const BAR_THICKNESS = 16;
@@ -59,18 +63,29 @@ function PlateStack({ plates, align, maxPlateHeight }: { plates: PlateResult[]; 
   );
 }
 
-export function BarbellVisual({ plates, availableHeight }: BarbellVisualProps) {
+export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWeight }: BarbellVisualProps) {
+  const [rowHeight, setRowHeight] = useState(0);
   const expanded = expandPlates(plates);
   const leftPlates = [...expanded].reverse();
   const rightPlates = expanded;
+  const oneSideSummary = expanded;
 
-  const effectivePlateHeight = availableHeight
-    ? Math.max(40, availableHeight - 20) // 20px vertical padding; 40px minimum so plates remain visible
+  const showTotals =
+    perSideWeight !== undefined && totalWeight !== undefined;
+
+  const effectivePlateHeight = rowHeight > 0
+    ? Math.max(40, rowHeight - 20) // leave a little breathing room; 40px minimum
     : PLATE_HEIGHT;
 
   return (
-    <View style={[styles.container, availableHeight ? { height: availableHeight, justifyContent: "center" } : undefined]}>
-      <View style={[styles.barbellRow, { height: effectivePlateHeight }]}>
+    <View style={styles.container}>
+      <View
+        style={styles.barbellRow}
+        onLayout={(e) => {
+          const h = e.nativeEvent.layout.height;
+          if (Math.abs(h - rowHeight) > 1) setRowHeight(h);
+        }}
+      >
         <View style={styles.barShaft} />
         <View style={styles.sideWrap}>
           <PlateStack plates={leftPlates} align="left" maxPlateHeight={effectivePlateHeight} />
@@ -79,15 +94,43 @@ export function BarbellVisual({ plates, availableHeight }: BarbellVisualProps) {
           <PlateStack plates={rightPlates} align="right" maxPlateHeight={effectivePlateHeight} />
         </View>
       </View>
+
+      {oneSideSummary.length > 0 && (
+        <View style={styles.summaryWrap}>
+          <Text style={styles.label}>Plates</Text>
+          {oneSideSummary.map((plate, index) => (
+            <View key={`summary-${plate.weight}-${index}`} style={styles.summaryRow}>
+              <View style={[styles.summaryDot, { backgroundColor: plate.color }]} />
+              <Text style={styles.summaryText}>{plate.weight} {unit}</Text>
+            </View>
+          ))}
+          {showTotals && (
+            <>
+              <View style={styles.divider} />
+              <View style={styles.summaryRow}>
+                <Text style={styles.checkmark}>✓</Text>
+                <Text style={styles.summaryText}>
+                  {perSideWeight} {unit}{" "}
+                  <Text style={styles.totalMath}>
+                    × 2{barWeight ? ` + ${barWeight} ${unit}` : ""} ={" "}
+                  </Text>
+                  {totalWeight} {unit}
+                </Text>
+              </View>
+            </>
+          )}
+        </View>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    width: "100%",
+    flex: 1,
   },
   barbellRow: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     width: "100%",
@@ -118,5 +161,48 @@ const styles = StyleSheet.create({
   },
   plateStackRight: {
     justifyContent: "flex-end",
+  },
+  summaryWrap: {
+    marginTop: 14,
+    gap: 6,
+  },
+  label: {
+    fontSize: 12,
+    fontFamily: "Inter_600SemiBold",
+    color: Colors.textSecondary,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+    marginBottom: 6,
+  },
+  summaryRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  summaryDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
+  summaryText: {
+    fontSize: 17,
+    fontFamily: "Inter_600SemiBold",
+    color: Colors.text,
+  },
+  checkmark: {
+    fontSize: 14,
+    color: Colors.success,
+    width: 10,
+    textAlign: "center",
+  },
+  totalMath: {
+    fontSize: 17,
+    fontFamily: "Inter_600SemiBold",
+    color: Colors.textSecondary,
+  },
+  divider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: Colors.glassSeparator,
+    marginVertical: 10,
   },
 });

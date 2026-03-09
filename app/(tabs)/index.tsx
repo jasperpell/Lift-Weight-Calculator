@@ -5,7 +5,6 @@ import {
   StyleSheet,
   TextInput,
   Pressable,
-  ScrollView,
   Platform,
   Keyboard,
 } from "react-native";
@@ -58,7 +57,6 @@ function ResultCard() {
     );
   }
 
-  // Success with no plates: show the "Bar only" message.
   if (result.plates.length === 0) {
     return (
       <Animated.View entering={FadeInDown.duration(300).springify()}>
@@ -71,7 +69,7 @@ function ResultCard() {
     );
   }
 
-  // Success with plates: nothing to show (barbell visual and plates list removed)
+  // Success with plates: plate list and calculation are shown inside BarbellVisual
   return null;
 }
 
@@ -118,15 +116,7 @@ export default function CalculatorScreen() {
         style={StyleSheet.absoluteFill}
       />
 
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={[
-          styles.scroll,
-          { paddingTop: topPad + 20, paddingBottom: 20 },
-        ]}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
+      <View style={[styles.content, { paddingTop: topPad + 20 }]}>
         <Animated.View entering={FadeIn.duration(400)}>
           <Text style={styles.heading}>Calculator</Text>
         </Animated.View>
@@ -164,7 +154,8 @@ export default function CalculatorScreen() {
           </View>
         </View>
 
-        <View style={styles.barbellFullWidth}>
+        {/* Barbell — fills remaining space */}
+        <View style={styles.barbellContainer}>
           <BarbellVisual
             plates={result?.plates ?? []}
             unit={unit}
@@ -174,9 +165,9 @@ export default function CalculatorScreen() {
           />
         </View>
 
-        {/* Result */}
+        {/* Result: plate list, calculation, or status message */}
         <ResultCard />
-      </ScrollView>
+      </View>
 
       {/* Target weight — sticky footer above nav bar */}
       <View style={[styles.targetFooter, { paddingBottom: footerPad + 12 }]}>
@@ -243,9 +234,11 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
   },
-  scroll: {
+  content: {
+    flex: 1,
     paddingHorizontal: 20,
-    gap: 22,
+    paddingBottom: 12,
+    gap: 16,
   },
   heading: {
     fontSize: 34,
@@ -313,55 +306,16 @@ const styles = StyleSheet.create({
   topRowRight: {
     flex: 1,
   },
-  barbellFullWidth: {
-    width: "100%",
+  barbellContainer: {
+    flex: 1,
   },
 
   // Result card content
-  barbellWrap: {
-    padding: 20,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Colors.glassSeparator,
-  },
   emptyBarWrap: {
     padding: 20,
     alignItems: "center",
   },
   emptyBarText: {
-    fontSize: 15,
-    fontFamily: "Inter_400Regular",
-    color: Colors.textSecondary,
-  },
-  plateList: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    gap: 12,
-  },
-  plateSectionTitle: {
-    fontSize: 11,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.textTertiary,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-    marginBottom: 2,
-  },
-  plateRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  plateColorDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-  },
-  plateWeightText: {
-    fontSize: 15,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.text,
-    flex: 1,
-  },
-  plateTotalText: {
     fontSize: 15,
     fontFamily: "Inter_400Regular",
     color: Colors.textSecondary,

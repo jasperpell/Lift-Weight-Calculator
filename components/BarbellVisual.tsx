@@ -6,6 +6,7 @@ import Animated, {
   withTiming,
   withDelay,
   Easing,
+  runOnJS,
 } from "react-native-reanimated";
 import { PlateResult } from "@/lib/calculator";
 import { Colors } from "@/constants/colors";
@@ -282,6 +283,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
     return () => {
       if (animTimerRef.current !== null) clearTimeout(animTimerRef.current);
       if (settleTimerRef.current !== null) clearTimeout(settleTimerRef.current);
+      if (crossFadeTimerRef.current !== null) clearTimeout(crossFadeTimerRef.current);
     };
   }, []);
 
@@ -290,10 +292,61 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   const leftPlates = [...expanded].reverse();
   const rightPlates = expanded;
 
-  // Summary uses the `plates` prop directly so it updates immediately, independent of the animation.
-  const summaryPlates = expandPlates(plates);
+  // Cross-fade animation for the plate calculation summary text.
+  // `displayedSummaryPlates` / `displayedPerSideWeight` / `displayedTotalWeight` lag behind the
+  // incoming props so the old values are still visible while fading out, and the new values only
+  // appear after the fade-out completes (matching Apple's cross-dissolve style).
+  // Note: displayedSummaryPlates stores grouped PlateResult[] (same format as the `plates` prop);
+  // `summaryPlates` is the expanded (one-per-plate) form used only for rendering.
+  const summaryOpacity = useSharedValue(1);
+  const [displayedSummaryPlates, setDisplayedSummaryPlates] = useState<PlateResult[]>(plates);
+  const [displayedPerSideWeight, setDisplayedPerSideWeight] = useState<number | undefined>(perSideWeight);
+  const [displayedTotalWeight, setDisplayedTotalWeight] = useState<number | undefined>(totalWeight);
 
-  const showTotals = perSideWeight !== undefined && totalWeight !== undefined;
+  const crossFadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const summaryKey = `${platesKey(plates)}_${perSideWeight}_${totalWeight}`;
+  const prevSummaryKeyRef = useRef(summaryKey);
+
+  const applyNewSummary = useCallback(
+    (newPlates: PlateResult[], newPerSide: number | undefined, newTotal: number | undefined) => {
+      setDisplayedSummaryPlates(newPlates);
+      setDisplayedPerSideWeight(newPerSide);
+      setDisplayedTotalWeight(newTotal);
+    },
+    []
+  );
+
+  useEffect(() => {
+    if (prevSummaryKeyRef.current === summaryKey) return;
+    prevSummaryKeyRef.current = summaryKey;
+
+    const FADE_OUT_MS = 120;
+    const FADE_IN_MS = 220;
+
+    if (crossFadeTimerRef.current !== null) clearTimeout(crossFadeTimerRef.current);
+
+    // Snapshot the incoming values so the timeout closure captures the right data even
+    // if the props change again before it fires.
+    const snapshotPlates = plates;
+    const snapshotPerSide = perSideWeight;
+    const snapshotTotal = totalWeight;
+
+    summaryOpacity.value = withTiming(0, { duration: FADE_OUT_MS, easing: Easing.in(Easing.ease) });
+
+    crossFadeTimerRef.current = setTimeout(() => {
+      crossFadeTimerRef.current = null;
+      runOnJS(applyNewSummary)(snapshotPlates, snapshotPerSide, snapshotTotal);
+      summaryOpacity.value = withTiming(1, { duration: FADE_IN_MS, easing: Easing.out(Easing.ease) });
+    }, FADE_OUT_MS);
+    // `plates`, `perSideWeight`, and `totalWeight` are intentionally omitted from the deps array:
+    // they are captured as snapshots inside the closure. `summaryKey` already re-runs this effect
+    // whenever any of those values change.
+  }, [summaryKey, applyNewSummary]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const summaryAnimStyle = useAnimatedStyle(() => ({ opacity: summaryOpacity.value }));
+
+  const summaryPlates = expandPlates(displayedSummaryPlates);
+  const showTotals = displayedPerSideWeight !== undefined && displayedTotalWeight !== undefined;
 
   const effectivePlateHeight =
     rowHeight > 0
@@ -329,7 +382,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
       </View>
 
       {summaryPlates.length > 0 && (
-        <View style={styles.summaryWrap}>
+        <Animated.View style={[styles.summaryWrap, summaryAnimStyle]}>
           <Text style={styles.label}>Plates</Text>
           {summaryPlates.map((plate, index) => (
             <View key={`summary-${plate.weight}-${index}`} style={styles.summaryRow}>
@@ -343,16 +396,16 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
               <View style={styles.summaryRow}>
                 <Text style={styles.checkmark}>✓</Text>
                 <Text style={styles.summaryText}>
-                  {perSideWeight} {unit}{" "}
+                  {displayedPerSideWeight} {unit}{" "}
                   <Text style={styles.totalMath}>
                     × 2{barWeight ? ` + ${barWeight} ${unit}` : ""} ={" "}
                   </Text>
-                  {totalWeight} {unit}
+                  {displayedTotalWeight} {unit}
                 </Text>
               </View>
             </>
           )}
-        </View>
+        </Animated.View>
       )}
     </View>
   );

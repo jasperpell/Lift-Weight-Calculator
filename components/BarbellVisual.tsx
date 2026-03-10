@@ -6,6 +6,9 @@ import Animated, {
   withTiming,
   withDelay,
   Easing,
+  SlideInLeft,
+  SlideOutLeft,
+  LinearTransition,
 } from "react-native-reanimated";
 import { PlateResult } from "@/lib/calculator";
 import { Colors } from "@/constants/colors";
@@ -346,6 +349,17 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
 
   // Plates list uses the `plates` prop directly so it updates immediately without animation.
   const summaryPlates = expandPlates(plates);
+
+  // Build stable keys for each row: "{weight}-{occurrence}" so React can identify
+  // exactly which rows are new (entering) or removed (exiting) when plates change.
+  const plateListKeys: string[] = [];
+  const plateKeyCountMap = new Map<number, number>();
+  for (const plate of summaryPlates) {
+    const occ = plateKeyCountMap.get(plate.weight) ?? 0;
+    plateKeyCountMap.set(plate.weight, occ + 1);
+    plateListKeys.push(`${plate.weight}-${occ}`);
+  }
+
   const showTotals = displayedPerSideWeight !== undefined && displayedTotalWeight !== undefined;
 
   const effectivePlateHeight =
@@ -385,10 +399,16 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
         <View style={styles.summaryWrap}>
           <Text style={styles.label}>Plates</Text>
           {summaryPlates.map((plate, index) => (
-            <View key={`summary-${plate.weight}-${index}`} style={styles.summaryRow}>
+            <Animated.View
+              key={plateListKeys[index]}
+              entering={SlideInLeft.duration(220)}
+              exiting={SlideOutLeft.duration(180)}
+              layout={LinearTransition.duration(220)}
+              style={styles.summaryRow}
+            >
               <View style={[styles.summaryDot, { backgroundColor: plate.color }]} />
               <Text style={styles.summaryText}>{plate.weight} {unit}</Text>
-            </View>
+            </Animated.View>
           ))}
           {showTotals && (
             <>

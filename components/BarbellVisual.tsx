@@ -1,5 +1,13 @@
 import React, { useState } from "react";
 import { View, StyleSheet, Text } from "react-native";
+import Animated, {
+  FadeIn,
+  FadeInDown,
+  FadeInLeft,
+  FadeInRight,
+  FadeOut,
+  Layout,
+} from "react-native-reanimated";
 import { PlateResult } from "@/lib/calculator";
 import { Colors } from "@/constants/colors";
 
@@ -17,6 +25,12 @@ const FIXED_PLATE_WIDTH = 18;
 const PLATE_SPACING = 2;
 
 const SIZE_LEVELS = [45, 35, 25, 20, 15, 10, 5, 2.5, 1.25, 0.5, 0.25];
+
+// Animation timing constants (Apple HIG spring-based pacing)
+const PLATE_STAGGER_MS = 20;       // stagger between consecutive plate chips
+const SUMMARY_BASE_DELAY_MS = 130; // delay before first summary row appears
+const SUMMARY_STAGGER_MS = 45;     // stagger between consecutive summary rows
+const TOTAL_ROW_EXTRA_MS = 50;     // extra offset so the total row lands after the divider
 
 function plateHeightFromWeight(weight: number, maxHeight: number) {
   const idx = SIZE_LEVELS.indexOf(weight);
@@ -45,20 +59,33 @@ function expandPlates(plates: PlateResult[]) {
 function PlateStack({ plates, align, maxPlateHeight }: { plates: PlateResult[]; align: "left" | "right"; maxPlateHeight: number }) {
   return (
     <View style={[styles.plateStack, align === "right" ? styles.plateStackRight : styles.plateStackLeft]}>
-      {plates.map((plate, index) => (
-        <View
-          key={`${plate.weight}-${index}`}
-          style={[
-            styles.plate,
-            {
-              width: FIXED_PLATE_WIDTH,
-              height: plateHeightFromWeight(plate.weight, maxPlateHeight),
-              backgroundColor: plate.color,
-              marginRight: index === plates.length - 1 ? 0 : PLATE_SPACING,
-            },
-          ]}
-        />
-      ))}
+      {plates.map((plate, index) => {
+        // Left stack: outermost plate is index 0 — animate from the left edge inward.
+        // Right stack: innermost plate (closest to bar) is index 0 — stagger from bar outward.
+        const delay = align === "left"
+          ? index * PLATE_STAGGER_MS
+          : (plates.length - 1 - index) * PLATE_STAGGER_MS;
+        const entering = align === "left"
+          ? FadeInLeft.delay(delay).springify()
+          : FadeInRight.delay(delay).springify();
+        return (
+          <Animated.View
+            key={`${plate.weight}-${index}`}
+            entering={entering}
+            exiting={FadeOut.duration(150)}
+            layout={Layout.springify()}
+            style={[
+              styles.plate,
+              {
+                width: FIXED_PLATE_WIDTH,
+                height: plateHeightFromWeight(plate.weight, maxPlateHeight),
+                backgroundColor: plate.color,
+                marginRight: index === plates.length - 1 ? 0 : PLATE_SPACING,
+              },
+            ]}
+          />
+        );
+      })}
     </View>
   );
 }
@@ -96,18 +123,34 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
       </View>
 
       {oneSideSummary.length > 0 && (
-        <View style={styles.summaryWrap}>
+        <Animated.View
+          entering={FadeInDown.delay(80).springify()}
+          exiting={FadeOut.duration(150)}
+          style={styles.summaryWrap}
+        >
           <Text style={styles.label}>Plates</Text>
           {oneSideSummary.map((plate, index) => (
-            <View key={`summary-${plate.weight}-${index}`} style={styles.summaryRow}>
+            <Animated.View
+              key={`summary-${plate.weight}-${index}`}
+              entering={FadeInDown.delay(SUMMARY_BASE_DELAY_MS + index * SUMMARY_STAGGER_MS).springify()}
+              exiting={FadeOut.duration(120)}
+              layout={Layout.springify()}
+              style={styles.summaryRow}
+            >
               <View style={[styles.summaryDot, { backgroundColor: plate.color }]} />
               <Text style={styles.summaryText}>{plate.weight} {unit}</Text>
-            </View>
+            </Animated.View>
           ))}
           {showTotals && (
             <>
-              <View style={styles.divider} />
-              <View style={styles.summaryRow}>
+              <Animated.View
+                entering={FadeIn.delay(SUMMARY_BASE_DELAY_MS + oneSideSummary.length * SUMMARY_STAGGER_MS).springify()}
+                style={styles.divider}
+              />
+              <Animated.View
+                entering={FadeInDown.delay(SUMMARY_BASE_DELAY_MS + oneSideSummary.length * SUMMARY_STAGGER_MS + TOTAL_ROW_EXTRA_MS).springify()}
+                style={styles.summaryRow}
+              >
                 <Text style={styles.checkmark}>✓</Text>
                 <Text style={styles.summaryText}>
                   {perSideWeight} {unit}{" "}
@@ -116,10 +159,10 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
                   </Text>
                   {totalWeight} {unit}
                 </Text>
-              </View>
+              </Animated.View>
             </>
           )}
-        </View>
+        </Animated.View>
       )}
     </View>
   );

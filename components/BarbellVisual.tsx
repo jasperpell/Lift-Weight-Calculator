@@ -1,7 +1,38 @@
 import React, { useState } from "react";
 import { View, StyleSheet, Text } from "react-native";
+import Animated, {
+  Easing,
+  Keyframe,
+  LinearTransition,
+} from "react-native-reanimated";
 import { PlateResult } from "@/lib/calculator";
 import { Colors } from "@/constants/colors";
+
+const BLUR_SCALE = 0.96;
+
+const BlurIn = new Keyframe({
+  0: {
+    opacity: 0,
+    transform: [{ scale: BLUR_SCALE }],
+  },
+  100: {
+    opacity: 1,
+    transform: [{ scale: 1 }],
+    easing: Easing.out(Easing.cubic),
+  },
+});
+
+const BlurOut = new Keyframe({
+  0: {
+    opacity: 1,
+    transform: [{ scale: 1 }],
+  },
+  100: {
+    opacity: 0,
+    transform: [{ scale: BLUR_SCALE }],
+    easing: Easing.in(Easing.cubic),
+  },
+});
 
 interface BarbellVisualProps {
   plates: PlateResult[];
@@ -99,15 +130,27 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
         <View style={styles.summaryWrap}>
           <Text style={styles.label}>Plates</Text>
           {oneSideSummary.map((plate, index) => (
-            <View key={`summary-${plate.weight}-${index}`} style={styles.summaryRow}>
+            <Animated.View
+              key={`summary-${plate.weight}-${index}`}
+              entering={BlurIn.duration(280)}
+              exiting={BlurOut.duration(180)}
+              layout={LinearTransition.springify().damping(20).stiffness(200)}
+              style={styles.summaryRow}
+            >
               <View style={[styles.summaryDot, { backgroundColor: plate.color }]} />
               <Text style={styles.summaryText}>{plate.weight} {unit}</Text>
-            </View>
+            </Animated.View>
           ))}
           {showTotals && (
             <>
               <View style={styles.divider} />
-              <View style={styles.summaryRow}>
+              <Animated.View
+                key={`summary-totals-${perSideWeight}-${totalWeight}`}
+                entering={BlurIn.duration(280)}
+                exiting={BlurOut.duration(180)}
+                layout={LinearTransition.springify().damping(20).stiffness(200)}
+                style={styles.summaryRow}
+              >
                 <Text style={styles.checkmark}>✓</Text>
                 <Text style={styles.summaryText}>
                   {perSideWeight} {unit}{" "}
@@ -116,7 +159,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
                   </Text>
                   {totalWeight} {unit}
                 </Text>
-              </View>
+              </Animated.View>
             </>
           )}
         </View>

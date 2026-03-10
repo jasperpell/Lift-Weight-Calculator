@@ -345,6 +345,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
 
   const summaryAnimStyle = useAnimatedStyle(() => ({
     filter: [{ blur: summaryBlur.value }],
+    backgroundColor: "transparent",
   }));
 
   // Plates list uses the `plates` prop directly so it updates immediately without animation.
@@ -478,6 +479,7 @@ const styles = StyleSheet.create({
   summaryWrap: {
     marginTop: 14,
     gap: 6,
+    backgroundColor: "transparent",
   },
   label: {
     fontSize: 12,

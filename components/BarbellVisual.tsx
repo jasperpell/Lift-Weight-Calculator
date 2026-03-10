@@ -6,7 +6,6 @@ import Animated, {
   withTiming,
   withDelay,
   Easing,
-  runOnJS,
 } from "react-native-reanimated";
 import { PlateResult } from "@/lib/calculator";
 import { Colors } from "@/constants/colors";
@@ -189,6 +188,9 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   const hasSettledRef = useRef(true);
   const enterReadyRef = useRef(false); // exit done; waiting for settle before entering
 
+  // Timer ref for the blur transition on the summary totals row.
+  const blurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   // startExitRef breaks the circular dep between tryEnter (which calls startExit after enter completes)
   // and startExit (which depends on tryEnter).
   const startExitRef = useRef<(() => void) | null>(null);
@@ -283,7 +285,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
     return () => {
       if (animTimerRef.current !== null) clearTimeout(animTimerRef.current);
       if (settleTimerRef.current !== null) clearTimeout(settleTimerRef.current);
-      if (crossFadeTimerRef.current !== null) clearTimeout(crossFadeTimerRef.current);
+      if (blurTimerRef.current !== null) clearTimeout(blurTimerRef.current);
     };
   }, []);
 
@@ -292,15 +294,15 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   const leftPlates = [...expanded].reverse();
   const rightPlates = expanded;
 
-  // Cross-fade animation for the plate calculation summary text (totals row only).
+  // Blur transition for the plate calculation summary text (totals row only).
   // `displayedPerSideWeight` / `displayedTotalWeight` lag behind the incoming props so the old
-  // values remain visible while fading out; new values appear after the fade-out completes,
-  // matching Apple's cross-dissolve style. The plates list updates immediately without animation.
-  const summaryOpacity = useSharedValue(1);
+  // values remain visible while blurring out; new values appear after the blur peaks,
+  // then sharpen in. The plates list updates immediately without animation.
+  const SUMMARY_BLUR_MAX = 14;
+  const summaryBlur = useSharedValue(0);
   const [displayedPerSideWeight, setDisplayedPerSideWeight] = useState<number | undefined>(perSideWeight);
   const [displayedTotalWeight, setDisplayedTotalWeight] = useState<number | undefined>(totalWeight);
 
-  const crossFadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const summaryKey = `${perSideWeight}_${totalWeight}`;
   const prevSummaryKeyRef = useRef(summaryKey);
 
@@ -316,29 +318,31 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
     if (prevSummaryKeyRef.current === summaryKey) return;
     prevSummaryKeyRef.current = summaryKey;
 
-    const FADE_OUT_MS = 120;
-    const FADE_IN_MS = 220;
+    const BLUR_OUT_MS = 140;
+    const BLUR_IN_MS = 260;
 
-    if (crossFadeTimerRef.current !== null) clearTimeout(crossFadeTimerRef.current);
+    if (blurTimerRef.current !== null) clearTimeout(blurTimerRef.current);
 
     // Snapshot the incoming values so the timeout closure captures the right data even
     // if the props change again before it fires.
     const snapshotPerSide = perSideWeight;
     const snapshotTotal = totalWeight;
 
-    summaryOpacity.value = withTiming(0, { duration: FADE_OUT_MS, easing: Easing.in(Easing.ease) });
+    summaryBlur.value = withTiming(SUMMARY_BLUR_MAX, { duration: BLUR_OUT_MS, easing: Easing.in(Easing.ease) });
 
-    crossFadeTimerRef.current = setTimeout(() => {
-      crossFadeTimerRef.current = null;
-      runOnJS(applyNewSummary)(snapshotPerSide, snapshotTotal);
-      summaryOpacity.value = withTiming(1, { duration: FADE_IN_MS, easing: Easing.out(Easing.ease) });
-    }, FADE_OUT_MS);
+    blurTimerRef.current = setTimeout(() => {
+      blurTimerRef.current = null;
+      applyNewSummary(snapshotPerSide, snapshotTotal);
+      summaryBlur.value = withTiming(0, { duration: BLUR_IN_MS, easing: Easing.out(Easing.ease) });
+    }, BLUR_OUT_MS);
     // `perSideWeight` and `totalWeight` are intentionally omitted from the deps array:
     // they are captured as snapshots inside the closure. `summaryKey` already re-runs this effect
     // whenever either value changes.
   }, [summaryKey, applyNewSummary]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const summaryAnimStyle = useAnimatedStyle(() => ({ opacity: summaryOpacity.value }));
+  const summaryAnimStyle = useAnimatedStyle(() => ({
+    filter: [{ blur: summaryBlur.value }],
+  }));
 
   // Plates list uses the `plates` prop directly so it updates immediately without animation.
   const summaryPlates = expandPlates(plates);

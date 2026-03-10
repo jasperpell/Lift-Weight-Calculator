@@ -21,7 +21,6 @@ import Animated, {
 import { Colors } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { SegmentControl } from "@/components/SegmentControl";
-import { BarbellVisual } from "@/components/BarbellVisual";
 
 function GlassCard({ children, style, error }: { children: React.ReactNode; style?: any; error?: boolean }) {
   return (
@@ -69,13 +68,32 @@ function ResultCard() {
     );
   }
 
-  // Success with plates: plate list and calculation are shown inside BarbellVisual
-  return null;
+  return (
+    <Animated.View entering={FadeInDown.duration(300).springify()}>
+      <GlassCard>
+        <View style={styles.plateList}>
+          <Text style={styles.plateSectionTitle}>Plates per side</Text>
+          {result.plates.map((plate, i) => (
+            <View key={i} style={styles.plateRow}>
+              <View style={[styles.plateDot, { backgroundColor: plate.color }]} />
+              <Text style={styles.plateWeight}>{plate.weight} {unit}</Text>
+              <Text style={styles.plateCount}>× {plate.count}</Text>
+            </View>
+          ))}
+          <View style={styles.plateDivider} />
+          <Text style={styles.plateTotalLine}>
+            {result.perSideWeight} {unit} × 2 + {barWeight} {unit} ={" "}
+            <Text style={styles.plateTotalHighlight}>{result.totalWeight} {unit}</Text>
+          </Text>
+        </View>
+      </GlassCard>
+    </Animated.View>
+  );
 }
 
 export default function CalculatorScreen() {
   const insets = useSafeAreaInsets();
-  const { unit, setUnit, targetInput, setTargetInput, barWeight, setBarWeight, inventory, result } = useCalculator();
+  const { unit, setUnit, targetInput, setTargetInput, barWeight, setBarWeight, inventory } = useCalculator();
   const inputRef = useRef<TextInput>(null);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
@@ -152,17 +170,6 @@ export default function CalculatorScreen() {
               <Text style={styles.barInputUnit}>{unit}</Text>
             </GlassCard>
           </View>
-        </View>
-
-        {/* Barbell — fills remaining space */}
-        <View style={styles.barbellContainer}>
-          <BarbellVisual
-            plates={result?.plates ?? []}
-            unit={unit}
-            perSideWeight={result?.perSideWeight}
-            totalWeight={result?.totalWeight}
-            barWeight={barWeight}
-          />
         </View>
 
         {/* Result: plate list, calculation, or status message */}
@@ -306,9 +313,6 @@ const styles = StyleSheet.create({
   topRowRight: {
     flex: 1,
   },
-  barbellContainer: {
-    flex: 1,
-  },
 
   // Result card content
   emptyBarWrap: {
@@ -331,6 +335,57 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: "Inter_500Medium",
     color: Colors.error,
+  },
+
+  // Plate list
+  plateList: {
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    gap: 10,
+  },
+  plateSectionTitle: {
+    fontSize: 11,
+    fontFamily: "Inter_600SemiBold",
+    color: Colors.textTertiary,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+    marginBottom: 4,
+  },
+  plateRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  plateDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
+  plateWeight: {
+    flex: 1,
+    fontSize: 16,
+    fontFamily: "Inter_600SemiBold",
+    color: Colors.text,
+  },
+  plateCount: {
+    fontSize: 15,
+    fontFamily: "Inter_500Medium",
+    color: Colors.textSecondary,
+  },
+  plateDivider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: Colors.glassSeparator,
+    marginVertical: 4,
+  },
+  plateTotalLine: {
+    fontSize: 14,
+    fontFamily: "Inter_500Medium",
+    color: Colors.textSecondary,
+  },
+  plateTotalHighlight: {
+    fontSize: 14,
+    fontFamily: "Inter_700Bold",
+    color: Colors.text,
   },
 
   // Footer

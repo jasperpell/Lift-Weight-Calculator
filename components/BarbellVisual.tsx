@@ -6,6 +6,8 @@ import Animated, {
   withTiming,
   withDelay,
   Easing,
+  SlideInLeft,
+  SlideOutLeft,
 } from "react-native-reanimated";
 import { PlateResult } from "@/lib/calculator";
 import { Colors } from "@/constants/colors";
@@ -35,6 +37,11 @@ const OFF_SCREEN_DIST = 500;
 const ANIMATION_BUFFER_MS = 80;
 /** Debounce (ms): after plates change, wait this long before sliding new plates on */
 const SETTLE_DEBOUNCE_MS = 300;
+
+/** Entering animation for summary plate rows: slides in from left with a spring jiggle */
+const SUMMARY_ROW_ENTER = SlideInLeft.duration(350).springify().damping(12).stiffness(120);
+/** Exiting animation for summary plate rows: slides out to the left */
+const SUMMARY_ROW_EXIT = SlideOutLeft.duration(200);
 
 const SIZE_LEVELS = [45, 35, 25, 20, 15, 10, 5, 2.5, 1.25, 0.5, 0.25];
 
@@ -385,10 +392,15 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
         <View style={styles.summaryWrap}>
           <Text style={styles.label}>Plates</Text>
           {summaryPlates.map((plate, index) => (
-            <View key={`summary-${plate.weight}-${index}`} style={styles.summaryRow}>
+            <Animated.View
+              key={`summary-${plate.weight}-${index}`}
+              entering={SUMMARY_ROW_ENTER}
+              exiting={SUMMARY_ROW_EXIT}
+              style={styles.summaryRow}
+            >
               <View style={[styles.summaryDot, { backgroundColor: plate.color }]} />
               <Text style={styles.summaryText}>{plate.weight} {unit}</Text>
-            </View>
+            </Animated.View>
           ))}
           {showTotals && (
             <>

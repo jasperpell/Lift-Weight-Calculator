@@ -112,9 +112,7 @@ function AnimatedPlate({ plate, side, index, total, phase, maxPlateHeight, margi
     } else {
       tx.value = 0;
     }
-  // tx is a stable SharedValue ref — adding it to deps would cause spurious re-runs
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, side, index, total]);
+  }, [tx, phase, side, index, total]);
 
   const animStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: tx.value }],

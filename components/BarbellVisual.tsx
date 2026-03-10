@@ -399,8 +399,14 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
           ))}
           {showTotals && (
             <>
-              <View style={styles.divider} />
-              <Animated.View style={[styles.summaryRow, summaryAnimStyle]}>
+              <Animated.View
+                style={styles.divider}
+                entering={FadeInDown.delay(summaryPlates.length * 40 + 20).duration(300).springify()}
+              />
+              <Animated.View
+                style={[styles.summaryRow, summaryAnimStyle]}
+                entering={FadeInDown.delay(summaryPlates.length * 40 + 40).duration(300).springify()}
+              >
                 <Text style={styles.checkmark}>✓</Text>
                 <Text style={styles.summaryText}>
                   {displayedPerSideWeight} {unit}{" "}

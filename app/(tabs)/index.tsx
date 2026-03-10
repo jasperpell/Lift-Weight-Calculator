@@ -40,7 +40,7 @@ function GlassCard({ children, style, error }: { children: React.ReactNode; styl
 }
 
 function ResultCard() {
-  const { result, unit, barWeight } = useCalculator();
+  const { result } = useCalculator();
 
   if (!result) return null;
 
@@ -165,7 +165,7 @@ export default function CalculatorScreen() {
           />
         </View>
 
-        {/* Result: plate list, calculation, or status message */}
+        {/* Result: status message (error or empty bar) */}
         <ResultCard />
       </View>
 

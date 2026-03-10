@@ -307,7 +307,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   barbellContainer: {
-    flex: 1,
+    marginVertical: 4,
   },
 
   // Result card content

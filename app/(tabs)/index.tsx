@@ -1,4 +1,4 @@
-import React, { useRef, useCallback, useState } from "react";
+import React, { useRef, useCallback, useState, useMemo } from "react";
 import {
   View,
   Text,
@@ -19,6 +19,7 @@ import * as Haptics from "expo-haptics";
 import Animated, {
   FadeIn,
   FadeInDown,
+  FadeOut,
 } from "react-native-reanimated";
 
 import { Colors } from "@/constants/colors";
@@ -45,6 +46,13 @@ function GlassCard({ children, style, error }: { children: React.ReactNode; styl
 function ResultCard() {
   const { result, unit, barWeight } = useCalculator();
 
+  const contentKey = useMemo(() => {
+    if (!result) return "";
+    return result.success
+      ? result.plates.map((p) => `${p.weight}x${p.count}`).join(",") || "empty"
+      : `error:${result.errorMessage}`;
+  }, [result]);
+
   if (!result) return null;
 
   return (
@@ -54,18 +62,29 @@ function ResultCard() {
       <GlassCard error={!result.success}>
         {result.success ? (
           <>
-            {result.plates.length > 0 ? (
-              <View style={styles.barbellWrap}>
-                <BarbellVisual plates={result.plates} barWeight={barWeight} unit={unit} />
-              </View>
-            ) : (
-              <View style={styles.emptyBarWrap}>
-                <Text style={styles.emptyBarText}>Bar only — no plates needed</Text>
-              </View>
-            )}
+            <Animated.View
+              key={`barbell-${contentKey}`}
+              entering={FadeIn.duration(200)}
+              exiting={FadeOut.duration(200)}
+            >
+              {result.plates.length > 0 ? (
+                <View style={styles.barbellWrap}>
+                  <BarbellVisual plates={result.plates} barWeight={barWeight} unit={unit} />
+                </View>
+              ) : (
+                <View style={styles.emptyBarWrap}>
+                  <Text style={styles.emptyBarText}>Bar only — no plates needed</Text>
+                </View>
+              )}
+            </Animated.View>
 
             {result.plates.length > 0 && (
-              <View style={styles.plateList}>
+              <Animated.View
+                key={`plates-${contentKey}`}
+                entering={FadeIn.duration(200)}
+                exiting={FadeOut.duration(200)}
+                style={styles.plateList}
+              >
                 <Text style={styles.plateSectionTitle}>Plates per side</Text>
                 {result.plates.map((plate, i) => (
                   <View key={i} style={styles.plateRow}>
@@ -76,14 +95,19 @@ function ResultCard() {
                     </Text>
                   </View>
                 ))}
-              </View>
+              </Animated.View>
             )}
           </>
         ) : (
-          <View style={styles.errorState}>
+          <Animated.View
+            key={`error-${contentKey}`}
+            entering={FadeIn.duration(200)}
+            exiting={FadeOut.duration(200)}
+            style={styles.errorState}
+          >
             <Ionicons name="alert-circle" size={20} color={Colors.error} />
             <Text style={styles.errorText}>{result.errorMessage}</Text>
-          </View>
+          </Animated.View>
         )}
       </GlassCard>
     </Animated.View>

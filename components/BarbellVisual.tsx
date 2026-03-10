@@ -7,6 +7,7 @@ import Animated, {
   withDelay,
   Easing,
 } from "react-native-reanimated";
+import { Ionicons } from "@expo/vector-icons";
 import { PlateResult } from "@/lib/calculator";
 import { Colors } from "@/constants/colors";
 
@@ -393,7 +394,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
             <>
               <View style={styles.divider} />
               <Animated.View style={[styles.summaryRow, summaryAnimStyle]}>
-                <Text style={styles.checkmark}>✓</Text>
+                <Ionicons name="checkmark" size={14} color={Colors.success} />
                 <Text style={styles.summaryText}>
                   {displayedPerSideWeight} {unit}{" "}
                   <Text style={styles.totalMath}>
@@ -480,12 +481,6 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontFamily: "Inter_600SemiBold",
     color: Colors.text,
-  },
-  checkmark: {
-    fontSize: 14,
-    color: Colors.success,
-    width: 10,
-    textAlign: "center",
   },
   totalMath: {
     fontSize: 17,

@@ -188,6 +188,9 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   const hasSettledRef = useRef(true);
   const enterReadyRef = useRef(false); // exit done; waiting for settle before entering
 
+  // Timer ref for the blur transition on the summary totals row.
+  const blurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   // startExitRef breaks the circular dep between tryEnter (which calls startExit after enter completes)
   // and startExit (which depends on tryEnter).
   const startExitRef = useRef<(() => void) | null>(null);
@@ -282,6 +285,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
     return () => {
       if (animTimerRef.current !== null) clearTimeout(animTimerRef.current);
       if (settleTimerRef.current !== null) clearTimeout(settleTimerRef.current);
+      if (blurTimerRef.current !== null) clearTimeout(blurTimerRef.current);
     };
   }, []);
 
@@ -290,10 +294,59 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   const leftPlates = [...expanded].reverse();
   const rightPlates = expanded;
 
-  // Summary uses the `plates` prop directly so it updates immediately, independent of the animation.
-  const summaryPlates = expandPlates(plates);
+  // Blur transition for the plate calculation summary text (totals row only).
+  // `displayedPerSideWeight` / `displayedTotalWeight` lag behind the incoming props so the old
+  // values remain visible while blurring out; new values appear after the blur peaks,
+  // then sharpen in. The plates list updates immediately without animation.
+  const SUMMARY_BLUR_MAX = 14;
+  const summaryBlur = useSharedValue(0);
+  const [displayedPerSideWeight, setDisplayedPerSideWeight] = useState<number | undefined>(perSideWeight);
+  const [displayedTotalWeight, setDisplayedTotalWeight] = useState<number | undefined>(totalWeight);
 
-  const showTotals = perSideWeight !== undefined && totalWeight !== undefined;
+  const summaryKey = `${perSideWeight}_${totalWeight}`;
+  const prevSummaryKeyRef = useRef(summaryKey);
+
+  const applyNewSummary = useCallback(
+    (newPerSide: number | undefined, newTotal: number | undefined) => {
+      setDisplayedPerSideWeight(newPerSide);
+      setDisplayedTotalWeight(newTotal);
+    },
+    []
+  );
+
+  useEffect(() => {
+    if (prevSummaryKeyRef.current === summaryKey) return;
+    prevSummaryKeyRef.current = summaryKey;
+
+    const BLUR_OUT_MS = 140;
+    const BLUR_IN_MS = 260;
+
+    if (blurTimerRef.current !== null) clearTimeout(blurTimerRef.current);
+
+    // Snapshot the incoming values so the timeout closure captures the right data even
+    // if the props change again before it fires.
+    const snapshotPerSide = perSideWeight;
+    const snapshotTotal = totalWeight;
+
+    summaryBlur.value = withTiming(SUMMARY_BLUR_MAX, { duration: BLUR_OUT_MS, easing: Easing.in(Easing.ease) });
+
+    blurTimerRef.current = setTimeout(() => {
+      blurTimerRef.current = null;
+      applyNewSummary(snapshotPerSide, snapshotTotal);
+      summaryBlur.value = withTiming(0, { duration: BLUR_IN_MS, easing: Easing.out(Easing.ease) });
+    }, BLUR_OUT_MS);
+    // `perSideWeight` and `totalWeight` are intentionally omitted from the deps array:
+    // they are captured as snapshots inside the closure. `summaryKey` already re-runs this effect
+    // whenever either value changes.
+  }, [summaryKey, applyNewSummary]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const summaryAnimStyle = useAnimatedStyle(() => ({
+    filter: [{ blur: summaryBlur.value }],
+  }));
+
+  // Plates list uses the `plates` prop directly so it updates immediately without animation.
+  const summaryPlates = expandPlates(plates);
+  const showTotals = displayedPerSideWeight !== undefined && displayedTotalWeight !== undefined;
 
   const effectivePlateHeight =
     rowHeight > 0
@@ -340,16 +393,16 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
           {showTotals && (
             <>
               <View style={styles.divider} />
-              <View style={styles.summaryRow}>
+              <Animated.View style={[styles.summaryRow, summaryAnimStyle]}>
                 <Text style={styles.checkmark}>✓</Text>
                 <Text style={styles.summaryText}>
-                  {perSideWeight} {unit}{" "}
+                  {displayedPerSideWeight} {unit}{" "}
                   <Text style={styles.totalMath}>
                     × 2{barWeight ? ` + ${barWeight} ${unit}` : ""} ={" "}
                   </Text>
-                  {totalWeight} {unit}
+                  {displayedTotalWeight} {unit}
                 </Text>
-              </View>
+              </Animated.View>
             </>
           )}
         </View>

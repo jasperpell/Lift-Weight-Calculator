@@ -394,7 +394,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
             <>
               <View style={styles.divider} />
               <Animated.View style={[styles.summaryRow, summaryAnimStyle]}>
-                <Ionicons name="checkmark-bold" size={20} color={Colors.success} />
+                <Ionicons name="checkmark" size={14} color={Colors.success} />
                 <Text style={styles.summaryText}>
                   {displayedPerSideWeight} {unit}{" "}
                   <Text style={styles.totalMath}>

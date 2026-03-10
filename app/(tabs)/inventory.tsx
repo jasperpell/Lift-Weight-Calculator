@@ -15,7 +15,7 @@ import { BlurView } from "expo-blur";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import Animated, { FadeInDown, FadeOutUp, Layout } from "react-native-reanimated";
+import Animated, { SlideInLeft, SlideOutLeft, Layout } from "react-native-reanimated";
 
 import { Colors } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
@@ -54,9 +54,9 @@ function PlateRow({
 
   return (
     <Animated.View
-      entering={FadeInDown.delay(index * 40).duration(300).springify()}
+      entering={SlideInLeft.delay(index * 40).springify()}
       layout={Layout.springify()}
-      exiting={FadeOutUp.duration(200)}
+      exiting={SlideOutLeft.duration(250)}
     >
       <View style={styles.plateRow}>
         <View style={[styles.colorDot, { backgroundColor: color }]} />

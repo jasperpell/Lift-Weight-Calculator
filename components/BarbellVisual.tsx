@@ -6,6 +6,7 @@ import Animated, {
   withTiming,
   withDelay,
   Easing,
+  FadeInDown,
 } from "react-native-reanimated";
 import { PlateResult } from "@/lib/calculator";
 import { Colors } from "@/constants/colors";
@@ -344,8 +345,10 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
     filter: [{ blur: summaryBlur.value }],
   }));
 
-  // Plates list uses the `plates` prop directly so it updates immediately without animation.
+  // Plates list uses the `plates` prop directly so it reflects the latest result.
   const summaryPlates = expandPlates(plates);
+  // Key used to force re-mount of plate rows (and re-trigger enter animations) when the list changes.
+  const summaryListKey = platesKey(plates);
   const showTotals = displayedPerSideWeight !== undefined && displayedTotalWeight !== undefined;
 
   const effectivePlateHeight =
@@ -385,10 +388,14 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
         <View style={styles.summaryWrap}>
           <Text style={styles.label}>Plates</Text>
           {summaryPlates.map((plate, index) => (
-            <View key={`summary-${plate.weight}-${index}`} style={styles.summaryRow}>
+            <Animated.View
+              key={`summary-${plate.weight}-${index}-${summaryListKey}`}
+              entering={FadeInDown.delay(index * 40).duration(300).springify()}
+              style={styles.summaryRow}
+            >
               <View style={[styles.summaryDot, { backgroundColor: plate.color }]} />
               <Text style={styles.summaryText}>{plate.weight} {unit}</Text>
-            </View>
+            </Animated.View>
           ))}
           {showTotals && (
             <>

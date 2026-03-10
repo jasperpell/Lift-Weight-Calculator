@@ -1,5 +1,12 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { View, StyleSheet, Text } from "react-native";
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+  withDelay,
+  Easing,
+} from "react-native-reanimated";
 import { PlateResult } from "@/lib/calculator";
 import { Colors } from "@/constants/colors";
 
@@ -15,6 +22,19 @@ const BAR_THICKNESS = 16;
 const PLATE_HEIGHT = BAR_THICKNESS * 16;
 const FIXED_PLATE_WIDTH = 18;
 const PLATE_SPACING = 2;
+
+/** Milliseconds between successive plates starting their slide */
+const PLATE_STAGGER_MS = 55;
+/** Duration for a single plate to slide off the bar */
+const PLATE_EXIT_DURATION_MS = 160;
+/** Duration for a single plate to slide onto the bar */
+const PLATE_ENTER_DURATION_MS = 180;
+/** Distance (px) a plate travels when sliding on or off */
+const OFF_SCREEN_DIST = 500;
+/** Extra buffer (ms) added after the last plate's animation completes before advancing the phase */
+const ANIMATION_BUFFER_MS = 80;
+/** Debounce (ms): after plates change, wait this long before sliding new plates on */
+const SETTLE_DEBOUNCE_MS = 300;
 
 const SIZE_LEVELS = [45, 35, 25, 20, 15, 10, 5, 2.5, 1.25, 0.5, 0.25];
 
@@ -42,21 +62,107 @@ function expandPlates(plates: PlateResult[]) {
   return expanded;
 }
 
-function PlateStack({ plates, align, maxPlateHeight }: { plates: PlateResult[]; align: "left" | "right"; maxPlateHeight: number }) {
+function platesKey(plates: PlateResult[]): string {
+  return plates.map((p) => `${p.weight}:${p.count}`).join(",");
+}
+
+type AnimPhase = "idle" | "exiting" | "entering";
+
+interface AnimatedPlateProps {
+  plate: PlateResult;
+  side: "left" | "right";
+  index: number;
+  total: number;
+  phase: AnimPhase;
+  maxPlateHeight: number;
+  marginRight: number;
+}
+
+function AnimatedPlate({ plate, side, index, total, phase, maxPlateHeight, marginRight }: AnimatedPlateProps) {
+  // When mounting during the entering phase, start off-screen immediately to avoid a visible flash.
+  const initialX = phase === "entering" ? (side === "left" ? -OFF_SCREEN_DIST : OFF_SCREEN_DIST) : 0;
+  const tx = useSharedValue(initialX);
+
+  useEffect(() => {
+    if (phase === "exiting") {
+      // Outermost plate exits first.
+      // Left side: index 0 is outermost; right side: index total-1 is outermost.
+      const delay =
+        side === "left"
+          ? index * PLATE_STAGGER_MS
+          : (total - 1 - index) * PLATE_STAGGER_MS;
+      const dest = side === "left" ? -OFF_SCREEN_DIST : OFF_SCREEN_DIST;
+      tx.value = withDelay(
+        delay,
+        withTiming(dest, { duration: PLATE_EXIT_DURATION_MS, easing: Easing.in(Easing.quad) })
+      );
+    } else if (phase === "entering") {
+      // Innermost plate (closest to bar) enters first — reverse of exit order.
+      // Left side: index total-1 is innermost; right side: index 0 is innermost.
+      const delay =
+        side === "left"
+          ? (total - 1 - index) * PLATE_STAGGER_MS
+          : index * PLATE_STAGGER_MS;
+      const src = side === "left" ? -OFF_SCREEN_DIST : OFF_SCREEN_DIST;
+      tx.value = src;
+      tx.value = withDelay(
+        delay,
+        withTiming(0, { duration: PLATE_ENTER_DURATION_MS, easing: Easing.out(Easing.quad) })
+      );
+    } else {
+      tx.value = 0;
+    }
+  }, [tx, phase, side, index, total]);
+
+  const animStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: tx.value }],
+  }));
+
+  const height = plateHeightFromWeight(plate.weight, maxPlateHeight);
   return (
-    <View style={[styles.plateStack, align === "right" ? styles.plateStackRight : styles.plateStackLeft]}>
+    <Animated.View style={[animStyle, { marginRight }]}>
+      <View
+        style={[
+          styles.plate,
+          {
+            width: FIXED_PLATE_WIDTH,
+            height,
+            backgroundColor: plate.color,
+          },
+        ]}
+      />
+    </Animated.View>
+  );
+}
+
+function AnimatedPlateStack({
+  plates,
+  align,
+  maxPlateHeight,
+  phase,
+}: {
+  plates: PlateResult[];
+  align: "left" | "right";
+  maxPlateHeight: number;
+  phase: AnimPhase;
+}) {
+  return (
+    <View
+      style={[
+        styles.plateStack,
+        align === "right" ? styles.plateStackRight : styles.plateStackLeft,
+      ]}
+    >
       {plates.map((plate, index) => (
-        <View
+        <AnimatedPlate
           key={`${plate.weight}-${index}`}
-          style={[
-            styles.plate,
-            {
-              width: FIXED_PLATE_WIDTH,
-              height: plateHeightFromWeight(plate.weight, maxPlateHeight),
-              backgroundColor: plate.color,
-              marginRight: index === plates.length - 1 ? 0 : PLATE_SPACING,
-            },
-          ]}
+          plate={plate}
+          side={align}
+          index={index}
+          total={plates.length}
+          phase={phase}
+          maxPlateHeight={maxPlateHeight}
+          marginRight={index === plates.length - 1 ? 0 : PLATE_SPACING}
         />
       ))}
     </View>
@@ -65,17 +171,134 @@ function PlateStack({ plates, align, maxPlateHeight }: { plates: PlateResult[]; 
 
 export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWeight }: BarbellVisualProps) {
   const [rowHeight, setRowHeight] = useState(0);
-  const expanded = expandPlates(plates);
+
+  // Plates currently rendered in the barbell visual (lags behind `plates` prop during animation).
+  const [displayedPlates, setDisplayedPlates] = useState<PlateResult[]>(plates);
+  const displayedPlatesRef = useRef<PlateResult[]>(plates);
+
+  const [animPhase, setAnimPhase] = useState<AnimPhase>("idle");
+
+  // Latest desired plates — may be ahead of displayedPlates during animation.
+  const pendingRef = useRef<PlateResult[]>(plates);
+  const isAnimatingRef = useRef(false);
+  const animTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Settle-debounce state: enter animation only fires after plates have been stable for SETTLE_DEBOUNCE_MS.
+  const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hasSettledRef = useRef(true);
+  const enterReadyRef = useRef(false); // exit done; waiting for settle before entering
+
+  // startExitRef breaks the circular dep between tryEnter (which calls startExit after enter completes)
+  // and startExit (which depends on tryEnter).
+  const startExitRef = useRef<(() => void) | null>(null);
+
+  const updateDisplayedPlates = useCallback((p: PlateResult[]) => {
+    displayedPlatesRef.current = p;
+    setDisplayedPlates(p);
+  }, []);
+
+  // Start the enter animation if both exit is done AND plates have settled.
+  const tryEnter = useCallback(() => {
+    if (!enterReadyRef.current || !hasSettledRef.current || isAnimatingRef.current) return;
+
+    enterReadyRef.current = false;
+    const enterPlates = pendingRef.current;
+    const enterExpanded = expandPlates(enterPlates);
+
+    updateDisplayedPlates(enterPlates);
+
+    if (enterExpanded.length === 0) {
+      setAnimPhase("idle");
+      return;
+    }
+
+    isAnimatingRef.current = true;
+    setAnimPhase("entering");
+    const enterMs = (enterExpanded.length - 1) * PLATE_STAGGER_MS + PLATE_ENTER_DURATION_MS + ANIMATION_BUFFER_MS;
+    animTimerRef.current = setTimeout(() => {
+      setAnimPhase("idle");
+      isAnimatingRef.current = false;
+      // If pending changed while we were entering, kick off another exit immediately.
+      if (platesKey(pendingRef.current) !== platesKey(enterPlates)) {
+        startExitRef.current?.();
+      }
+    }, enterMs);
+  }, [updateDisplayedPlates]);
+
+  // Start the exit animation immediately; after it completes, mark enterReady and let tryEnter take over.
+  const startExit = useCallback(() => {
+    if (isAnimatingRef.current) return;
+
+    const currentPlates = displayedPlatesRef.current;
+    if (platesKey(currentPlates) === platesKey(pendingRef.current)) return;
+
+    const currentExpanded = expandPlates(currentPlates);
+
+    if (currentExpanded.length === 0) {
+      // Nothing to exit — mark ready, tryEnter will start when settled.
+      enterReadyRef.current = true;
+      tryEnter();
+      return;
+    }
+
+    isAnimatingRef.current = true;
+    enterReadyRef.current = false;
+    setAnimPhase("exiting");
+    const exitMs = (currentExpanded.length - 1) * PLATE_STAGGER_MS + PLATE_EXIT_DURATION_MS + ANIMATION_BUFFER_MS;
+    animTimerRef.current = setTimeout(() => {
+      updateDisplayedPlates([]);
+      setAnimPhase("idle");
+      isAnimatingRef.current = false;
+      enterReadyRef.current = true;
+      tryEnter();
+    }, exitMs);
+  }, [updateDisplayedPlates, tryEnter]);
+
+  // Keep startExitRef current so tryEnter's timeout can reference it without a circular dep.
+  useEffect(() => {
+    startExitRef.current = startExit;
+  }, [startExit]);
+
+  useEffect(() => {
+    pendingRef.current = plates;
+
+    // Reset the settle debounce on every plates change.
+    hasSettledRef.current = false;
+    if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
+    settleTimerRef.current = setTimeout(() => {
+      settleTimerRef.current = null;
+      hasSettledRef.current = true;
+      tryEnter();
+    }, SETTLE_DEBOUNCE_MS);
+
+    // Exit fires immediately; enter waits for the settle timer above.
+    if (!isAnimatingRef.current) {
+      startExit();
+    }
+  }, [plates, startExit, tryEnter]);
+
+  // Cancel any pending timers on unmount.
+  useEffect(() => {
+    return () => {
+      if (animTimerRef.current !== null) clearTimeout(animTimerRef.current);
+      if (settleTimerRef.current !== null) clearTimeout(settleTimerRef.current);
+    };
+  }, []);
+
+  // Barbell visual uses the animated (lagged) plates.
+  const expanded = expandPlates(displayedPlates);
   const leftPlates = [...expanded].reverse();
   const rightPlates = expanded;
-  const oneSideSummary = expanded;
 
-  const showTotals =
-    perSideWeight !== undefined && totalWeight !== undefined;
+  // Summary uses the `plates` prop directly so it updates immediately, independent of the animation.
+  const summaryPlates = expandPlates(plates);
 
-  const effectivePlateHeight = rowHeight > 0
-    ? Math.min(rowHeight, Math.max(40, rowHeight - 20)) // leave a little breathing room; 40px minimum, but never exceed available rowHeight
-    : PLATE_HEIGHT;
+  const showTotals = perSideWeight !== undefined && totalWeight !== undefined;
+
+  const effectivePlateHeight =
+    rowHeight > 0
+      ? Math.min(rowHeight, Math.max(40, rowHeight - 20))
+      : PLATE_HEIGHT;
 
   return (
     <View style={styles.container}>
@@ -87,18 +310,28 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
         }}
       >
         <View style={styles.barShaft} />
-        <View style={styles.sideWrap}>
-          <PlateStack plates={leftPlates} align="left" maxPlateHeight={effectivePlateHeight} />
+        <View style={[styles.sideWrap, styles.sideWrapLeft]}>
+          <AnimatedPlateStack
+            plates={leftPlates}
+            align="left"
+            maxPlateHeight={effectivePlateHeight}
+            phase={animPhase}
+          />
         </View>
-        <View style={styles.sideWrap}>
-          <PlateStack plates={rightPlates} align="right" maxPlateHeight={effectivePlateHeight} />
+        <View style={[styles.sideWrap, styles.sideWrapRight]}>
+          <AnimatedPlateStack
+            plates={rightPlates}
+            align="right"
+            maxPlateHeight={effectivePlateHeight}
+            phase={animPhase}
+          />
         </View>
       </View>
 
-      {oneSideSummary.length > 0 && (
+      {summaryPlates.length > 0 && (
         <View style={styles.summaryWrap}>
           <Text style={styles.label}>Plates</Text>
-          {oneSideSummary.map((plate, index) => (
+          {summaryPlates.map((plate, index) => (
             <View key={`summary-${plate.weight}-${index}`} style={styles.summaryRow}>
               <View style={[styles.summaryDot, { backgroundColor: plate.color }]} />
               <Text style={styles.summaryText}>{plate.weight} {unit}</Text>
@@ -148,6 +381,13 @@ const styles = StyleSheet.create({
   sideWrap: {
     flex: 1,
     justifyContent: "center",
+    overflow: "hidden",
+  },
+  sideWrapLeft: {
+    alignItems: "flex-start",
+  },
+  sideWrapRight: {
+    alignItems: "flex-end",
   },
   plateStack: {
     flexDirection: "row",

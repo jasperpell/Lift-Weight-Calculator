@@ -33,6 +33,8 @@ const PLATE_ENTER_DURATION_MS = 180;
 const OFF_SCREEN_DIST = 500;
 /** Extra buffer (ms) added after the last plate's animation completes before advancing the phase */
 const ANIMATION_BUFFER_MS = 80;
+/** Debounce (ms): after plates change, wait this long before sliding new plates on */
+const SETTLE_DEBOUNCE_MS = 300;
 
 const SIZE_LEVELS = [45, 35, 25, 20, 15, 10, 5, 2.5, 1.25, 0.5, 0.25];
 
@@ -172,88 +174,126 @@ function AnimatedPlateStack({
 export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWeight }: BarbellVisualProps) {
   const [rowHeight, setRowHeight] = useState(0);
 
-  // The plates currently being rendered (may lag behind the `plates` prop during animation).
+  // Plates currently rendered in the barbell visual (lags behind `plates` prop during animation).
   const [displayedPlates, setDisplayedPlates] = useState<PlateResult[]>(plates);
   const displayedPlatesRef = useRef<PlateResult[]>(plates);
 
   const [animPhase, setAnimPhase] = useState<AnimPhase>("idle");
 
-  // Always holds the latest desired plates so rapid changes don't get lost.
+  // Latest desired plates — may be ahead of displayedPlates during animation.
   const pendingRef = useRef<PlateResult[]>(plates);
   const isAnimatingRef = useRef(false);
   const animTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Settle-debounce state: enter animation only fires after plates have been stable for SETTLE_DEBOUNCE_MS.
+  const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hasSettledRef = useRef(true);
+  const enterReadyRef = useRef(false); // exit done; waiting for settle before entering
+
+  // startExitRef breaks the circular dep between tryEnter (which calls startExit after enter completes)
+  // and startExit (which depends on tryEnter).
+  const startExitRef = useRef<(() => void) | null>(null);
 
   const updateDisplayedPlates = useCallback((p: PlateResult[]) => {
     displayedPlatesRef.current = p;
     setDisplayedPlates(p);
   }, []);
 
-  const runAnimationCycle = useCallback(() => {
-    const nextPlates = pendingRef.current;
-    const currentPlates = displayedPlatesRef.current;
+  // Start the enter animation if both exit is done AND plates have settled.
+  const tryEnter = useCallback(() => {
+    if (!enterReadyRef.current || !hasSettledRef.current || isAnimatingRef.current) return;
 
-    if (platesKey(currentPlates) === platesKey(nextPlates)) {
-      isAnimatingRef.current = false;
+    enterReadyRef.current = false;
+    const enterPlates = pendingRef.current;
+    const enterExpanded = expandPlates(enterPlates);
+
+    updateDisplayedPlates(enterPlates);
+
+    if (enterExpanded.length === 0) {
+      setAnimPhase("idle");
       return;
     }
 
     isAnimatingRef.current = true;
+    setAnimPhase("entering");
+    const enterMs = (enterExpanded.length - 1) * PLATE_STAGGER_MS + PLATE_ENTER_DURATION_MS + ANIMATION_BUFFER_MS;
+    animTimerRef.current = setTimeout(() => {
+      setAnimPhase("idle");
+      isAnimatingRef.current = false;
+      // If pending changed while we were entering, kick off another exit immediately.
+      if (platesKey(pendingRef.current) !== platesKey(enterPlates)) {
+        startExitRef.current?.();
+      }
+    }, enterMs);
+  }, [updateDisplayedPlates]);
+
+  // Start the exit animation immediately; after it completes, mark enterReady and let tryEnter take over.
+  const startExit = useCallback(() => {
+    if (isAnimatingRef.current) return;
+
+    const currentPlates = displayedPlatesRef.current;
+    if (platesKey(currentPlates) === platesKey(pendingRef.current)) return;
 
     const currentExpanded = expandPlates(currentPlates);
 
-    const startEnter = (enterPlates: PlateResult[]) => {
-      updateDisplayedPlates(enterPlates);
-      const enterExpanded = expandPlates(enterPlates);
-      if (enterExpanded.length === 0) {
-        setAnimPhase("idle");
-        isAnimatingRef.current = false;
-        if (platesKey(pendingRef.current) !== platesKey(enterPlates)) {
-          runAnimationCycle();
-        }
-        return;
-      }
-      setAnimPhase("entering");
-      const enterMs = (enterExpanded.length - 1) * PLATE_STAGGER_MS + PLATE_ENTER_DURATION_MS + ANIMATION_BUFFER_MS;
-      animTimerRef.current = setTimeout(() => {
-        setAnimPhase("idle");
-        isAnimatingRef.current = false;
-        if (platesKey(pendingRef.current) !== platesKey(enterPlates)) {
-          runAnimationCycle();
-        }
-      }, enterMs);
-    };
-
     if (currentExpanded.length === 0) {
-      // Nothing to exit — slide new plates straight in.
-      startEnter(nextPlates);
+      // Nothing to exit — mark ready, tryEnter will start when settled.
+      enterReadyRef.current = true;
+      tryEnter();
       return;
     }
 
+    isAnimatingRef.current = true;
+    enterReadyRef.current = false;
     setAnimPhase("exiting");
     const exitMs = (currentExpanded.length - 1) * PLATE_STAGGER_MS + PLATE_EXIT_DURATION_MS + ANIMATION_BUFFER_MS;
     animTimerRef.current = setTimeout(() => {
-      startEnter(pendingRef.current);
+      updateDisplayedPlates([]);
+      setAnimPhase("idle");
+      isAnimatingRef.current = false;
+      enterReadyRef.current = true;
+      tryEnter();
     }, exitMs);
-  }, [updateDisplayedPlates]);
+  }, [updateDisplayedPlates, tryEnter]);
+
+  // Keep startExitRef current so tryEnter's timeout can reference it without a circular dep.
+  useEffect(() => {
+    startExitRef.current = startExit;
+  }, [startExit]);
 
   useEffect(() => {
     pendingRef.current = plates;
+
+    // Reset the settle debounce on every plates change.
+    hasSettledRef.current = false;
+    if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
+    settleTimerRef.current = setTimeout(() => {
+      settleTimerRef.current = null;
+      hasSettledRef.current = true;
+      tryEnter();
+    }, SETTLE_DEBOUNCE_MS);
+
+    // Exit fires immediately; enter waits for the settle timer above.
     if (!isAnimatingRef.current) {
-      runAnimationCycle();
+      startExit();
     }
-  }, [plates, runAnimationCycle]);
+  }, [plates, startExit, tryEnter]);
 
   // Cancel any pending timers on unmount.
   useEffect(() => {
     return () => {
       if (animTimerRef.current !== null) clearTimeout(animTimerRef.current);
+      if (settleTimerRef.current !== null) clearTimeout(settleTimerRef.current);
     };
   }, []);
 
+  // Barbell visual uses the animated (lagged) plates.
   const expanded = expandPlates(displayedPlates);
   const leftPlates = [...expanded].reverse();
   const rightPlates = expanded;
-  const oneSideSummary = expanded;
+
+  // Summary uses the `plates` prop directly so it updates immediately, independent of the animation.
+  const summaryPlates = expandPlates(plates);
 
   const showTotals = perSideWeight !== undefined && totalWeight !== undefined;
 
@@ -290,10 +330,10 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
         </View>
       </View>
 
-      {oneSideSummary.length > 0 && (
+      {summaryPlates.length > 0 && (
         <View style={styles.summaryWrap}>
           <Text style={styles.label}>Plates</Text>
-          {oneSideSummary.map((plate, index) => (
+          {summaryPlates.map((plate, index) => (
             <View key={`summary-${plate.weight}-${index}`} style={styles.summaryRow}>
               <View style={[styles.summaryDot, { backgroundColor: plate.color }]} />
               <Text style={styles.summaryText}>{plate.weight} {unit}</Text>

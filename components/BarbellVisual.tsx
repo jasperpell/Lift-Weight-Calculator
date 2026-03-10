@@ -66,6 +66,10 @@ function platesKey(plates: PlateResult[]): string {
   return plates.map((p) => `${p.weight}:${p.count}`).join(",");
 }
 
+function formatWeight(n: number): string {
+  return parseFloat(n.toFixed(3)).toString();
+}
+
 type AnimPhase = "idle" | "exiting" | "entering";
 
 interface AnimatedPlateProps {
@@ -344,7 +348,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   }));
 
   // Plates list uses the `plates` prop directly so it updates immediately without animation.
-  const summaryPlates = expandPlates(plates);
+  const summaryPlates = plates;
   const showTotals = displayedPerSideWeight !== undefined && displayedTotalWeight !== undefined;
 
   const effectivePlateHeight =
@@ -370,6 +374,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
             phase={animPhase}
           />
         </View>
+        <View style={styles.barCenter} />
         <View style={[styles.sideWrap, styles.sideWrapRight]}>
           <AnimatedPlateStack
             plates={rightPlates}
@@ -382,11 +387,16 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
 
       {summaryPlates.length > 0 && (
         <View style={styles.summaryWrap}>
-          <Text style={styles.label}>Plates</Text>
+          <Text style={styles.label}>Per side</Text>
           {summaryPlates.map((plate, index) => (
             <View key={`summary-${plate.weight}-${index}`} style={styles.summaryRow}>
               <View style={[styles.summaryDot, { backgroundColor: plate.color }]} />
-              <Text style={styles.summaryText}>{plate.weight} {unit}</Text>
+              <Text style={styles.summaryText}>
+                {formatWeight(plate.weight)} {unit}
+                {plate.count > 1 && (
+                  <Text style={styles.plateCount}> × {plate.count}</Text>
+                )}
+              </Text>
             </View>
           ))}
           {showTotals && (
@@ -395,11 +405,11 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
               <Animated.View style={[styles.summaryRow, summaryAnimStyle]}>
                 <Text style={styles.checkmark}>✓</Text>
                 <Text style={styles.summaryText}>
-                  {displayedPerSideWeight} {unit}{" "}
+                  {formatWeight(displayedPerSideWeight as number)} {unit}{" "}
                   <Text style={styles.totalMath}>
-                    × 2{barWeight ? ` + ${barWeight} ${unit}` : ""} ={" "}
+                    × 2{barWeight ? ` + ${formatWeight(barWeight)} ${unit}` : ""} ={" "}
                   </Text>
-                  {displayedTotalWeight} {unit}
+                  {formatWeight(displayedTotalWeight as number)} {unit}
                 </Text>
               </Animated.View>
             </>
@@ -440,6 +450,13 @@ const styles = StyleSheet.create({
   },
   sideWrapRight: {
     alignItems: "flex-end",
+  },
+  barCenter: {
+    width: 20,
+    height: BAR_THICKNESS + 12,
+    backgroundColor: "#9E9E9E",
+    borderRadius: 4,
+    zIndex: 2,
   },
   plateStack: {
     flexDirection: "row",
@@ -490,6 +507,11 @@ const styles = StyleSheet.create({
   totalMath: {
     fontSize: 17,
     fontFamily: "Inter_600SemiBold",
+    color: Colors.textSecondary,
+  },
+  plateCount: {
+    fontSize: 17,
+    fontFamily: "Inter_400Regular",
     color: Colors.textSecondary,
   },
   divider: {

@@ -188,8 +188,8 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   const hasSettledRef = useRef(true);
   const enterReadyRef = useRef(false); // exit done; waiting for settle before entering
 
-  // Timer ref for the blur transition on the summary totals row.
-  const blurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Timer ref for the fade transition on the summary totals row.
+  const fadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // startExitRef breaks the circular dep between tryEnter (which calls startExit after enter completes)
   // and startExit (which depends on tryEnter).
@@ -285,7 +285,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
     return () => {
       if (animTimerRef.current !== null) clearTimeout(animTimerRef.current);
       if (settleTimerRef.current !== null) clearTimeout(settleTimerRef.current);
-      if (blurTimerRef.current !== null) clearTimeout(blurTimerRef.current);
+      if (fadeTimerRef.current !== null) clearTimeout(fadeTimerRef.current);
     };
   }, []);
 
@@ -294,12 +294,11 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   const leftPlates = [...expanded].reverse();
   const rightPlates = expanded;
 
-  // Blur transition for the plate calculation summary text (totals row only).
+  // Fade transition for the plate calculation summary text (totals row only).
   // `displayedPerSideWeight` / `displayedTotalWeight` lag behind the incoming props so the old
-  // values remain visible while blurring out; new values appear after the blur peaks,
-  // then sharpen in. The plates list updates immediately without animation.
-  const SUMMARY_BLUR_MAX = 14;
-  const summaryBlur = useSharedValue(0);
+  // values remain visible while fading out; new values appear after the fade peaks,
+  // then fade back in. The plates list updates immediately without animation.
+  const summaryOpacity = useSharedValue(1);
   const [displayedPerSideWeight, setDisplayedPerSideWeight] = useState<number | undefined>(perSideWeight);
   const [displayedTotalWeight, setDisplayedTotalWeight] = useState<number | undefined>(totalWeight);
 
@@ -318,30 +317,30 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
     if (prevSummaryKeyRef.current === summaryKey) return;
     prevSummaryKeyRef.current = summaryKey;
 
-    const BLUR_OUT_MS = 140;
-    const BLUR_IN_MS = 260;
+    const FADE_OUT_MS = 140;
+    const FADE_IN_MS = 260;
 
-    if (blurTimerRef.current !== null) clearTimeout(blurTimerRef.current);
+    if (fadeTimerRef.current !== null) clearTimeout(fadeTimerRef.current);
 
     // Snapshot the incoming values so the timeout closure captures the right data even
     // if the props change again before it fires.
     const snapshotPerSide = perSideWeight;
     const snapshotTotal = totalWeight;
 
-    summaryBlur.value = withTiming(SUMMARY_BLUR_MAX, { duration: BLUR_OUT_MS, easing: Easing.in(Easing.ease) });
+    summaryOpacity.value = withTiming(0, { duration: FADE_OUT_MS, easing: Easing.in(Easing.ease) });
 
-    blurTimerRef.current = setTimeout(() => {
-      blurTimerRef.current = null;
+    fadeTimerRef.current = setTimeout(() => {
+      fadeTimerRef.current = null;
       applyNewSummary(snapshotPerSide, snapshotTotal);
-      summaryBlur.value = withTiming(0, { duration: BLUR_IN_MS, easing: Easing.out(Easing.ease) });
-    }, BLUR_OUT_MS);
+      summaryOpacity.value = withTiming(1, { duration: FADE_IN_MS, easing: Easing.out(Easing.ease) });
+    }, FADE_OUT_MS);
     // `perSideWeight` and `totalWeight` are intentionally omitted from the deps array:
     // they are captured as snapshots inside the closure. `summaryKey` already re-runs this effect
     // whenever either value changes.
   }, [summaryKey, applyNewSummary]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const summaryAnimStyle = useAnimatedStyle(() => ({
-    filter: [{ blur: summaryBlur.value }],
+    opacity: summaryOpacity.value,
   }));
 
   // Plates list uses the `plates` prop directly so it updates immediately without animation.

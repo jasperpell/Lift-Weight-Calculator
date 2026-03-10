@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { View, StyleSheet, Text } from "react-native";
+import Animated, { FadeIn, FadeInDown, Layout } from "react-native-reanimated";
 import { PlateResult } from "@/lib/calculator";
 import { Colors } from "@/constants/colors";
 
@@ -46,8 +47,10 @@ function PlateStack({ plates, align, maxPlateHeight }: { plates: PlateResult[]; 
   return (
     <View style={[styles.plateStack, align === "right" ? styles.plateStackRight : styles.plateStackLeft]}>
       {plates.map((plate, index) => (
-        <View
+        <Animated.View
           key={`${plate.weight}-${index}`}
+          entering={FadeIn.delay(index * 30).duration(250)}
+          layout={Layout.springify()}
           style={[
             styles.plate,
             {
@@ -96,16 +99,22 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
       </View>
 
       {oneSideSummary.length > 0 && (
-        <View style={styles.summaryWrap}>
+        <Animated.View entering={FadeIn.duration(300)} style={styles.summaryWrap}>
           <Text style={styles.label}>Plates</Text>
           {oneSideSummary.map((plate, index) => (
-            <View key={`summary-${plate.weight}-${index}`} style={styles.summaryRow}>
+            <Animated.View
+              key={`summary-${plate.weight}-${index}`}
+              entering={FadeInDown.delay(index * 40).duration(300).springify()}
+              style={styles.summaryRow}
+            >
               <View style={[styles.summaryDot, { backgroundColor: plate.color }]} />
               <Text style={styles.summaryText}>{plate.weight} {unit}</Text>
-            </View>
+            </Animated.View>
           ))}
           {showTotals && (
-            <>
+            <Animated.View
+              entering={FadeInDown.delay(oneSideSummary.length * 40).duration(300).springify()}
+            >
               <View style={styles.divider} />
               <View style={styles.summaryRow}>
                 <Text style={styles.checkmark}>✓</Text>
@@ -117,9 +126,9 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
                   {totalWeight} {unit}
                 </Text>
               </View>
-            </>
+            </Animated.View>
           )}
-        </View>
+        </Animated.View>
       )}
     </View>
   );

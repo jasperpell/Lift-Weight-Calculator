@@ -43,29 +43,30 @@ const ANIMATION_BUFFER_MS = 80;
 const SETTLE_DEBOUNCE_MS = 300;
 
 /**
- * Returns the rendered height for a plate given the full sorted-descending list of distinct
- * weights currently on the bar. The heaviest plate (rank 0) gets `maxHeight`; each subsequent
- * rank gets `(N - rank) / N × maxHeight`, so N distinct weights produce N evenly-spaced sizes.
+ * Returns a scaled dimension (height or width) for a plate given the full sorted-descending list
+ * of distinct weights currently on the bar. The heaviest plate (rank 0) gets `maxDimension`; each
+ * subsequent rank gets `(N - rank) / N × maxDimension`, so N distinct weights produce N
+ * evenly-spaced sizes.
  */
-function plateHeightFromWeight(weight: number, maxHeight: number, sortedDistinctWeights: number[]) {
+function plateDimensionFromWeight(weight: number, maxDimension: number, sortedDistinctWeights: number[]) {
   const n = sortedDistinctWeights.length;
   // n === 0 is unreachable in practice: this function is only called while rendering a plate
   // from a non-empty displayedPlates, so there is always at least one distinct weight.
-  if (n === 0) return maxHeight;
+  if (n === 0) return maxDimension;
   const rank = sortedDistinctWeights.indexOf(weight);
   if (rank !== -1) {
-    // rank 0 (heaviest) → (n/n) × maxHeight = maxHeight
-    // rank n-1 (lightest) → (1/n) × maxHeight
-    return Math.round(((n - rank) / n) * maxHeight);
+    // rank 0 (heaviest) → (n/n) × maxDimension = maxDimension
+    // rank n-1 (lightest) → (1/n) × maxDimension
+    return Math.max(1, Math.round(((n - rank) / n) * maxDimension));
   }
   // Fallback for a custom weight not already in the list.
   // sortedDistinctWeights is descending, so findIndex(w => w < weight) returns the index
   // where this custom weight would be inserted:
-  //   - returns 0 if heavier than all known plates → effectiveRank 0 → ≈ maxHeight
-  //   - returns -1 if lighter than all known plates → effectiveRank n → ≈ 1/(n+1) × maxHeight
+  //   - returns 0 if heavier than all known plates → effectiveRank 0 → ≈ maxDimension
+  //   - returns -1 if lighter than all known plates → effectiveRank n → ≈ 1/(n+1) × maxDimension
   const insertRank = sortedDistinctWeights.findIndex((w) => w < weight);
   const effectiveRank = insertRank === -1 ? n : insertRank;
-  return Math.round(((n - effectiveRank + 1) / (n + 1)) * maxHeight);
+  return Math.max(1, Math.round(((n - effectiveRank + 1) / (n + 1)) * maxDimension));
 }
 
 function expandPlates(plates: PlateResult[]) {
@@ -139,14 +140,15 @@ function AnimatedPlate({ plate, side, index, total, phase, maxPlateHeight, plate
     transform: [{ translateX: tx.value }],
   }));
 
-  const height = plateHeightFromWeight(plate.weight, maxPlateHeight, sortedDistinctWeights);
+  const height = plateDimensionFromWeight(plate.weight, maxPlateHeight, sortedDistinctWeights);
+  const width = plateDimensionFromWeight(plate.weight, plateWidth, sortedDistinctWeights);
   return (
     <Animated.View style={[animStyle, { marginRight }]}>
       <View
         style={[
           styles.plate,
           {
-            width: plateWidth,
+            width,
             height,
             backgroundColor: plate.color,
           },

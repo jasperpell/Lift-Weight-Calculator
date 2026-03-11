@@ -178,8 +178,20 @@ function AnimatedPlateStack({
   );
 }
 
+/** Estimated pixel height of the "Plates" label (fontSize 12 + marginBottom 6) */
+const SUMMARY_LABEL_HEIGHT = 20;
+/** Estimated pixel height of a single plate row including the gap below it */
+const SUMMARY_ROW_HEIGHT = 28;
+/** Estimated pixel height of the divider (marginVertical 10 each side + hairline) */
+const SUMMARY_DIVIDER_HEIGHT = 21;
+/** Estimated pixel height of the totals row (no trailing gap) */
+const SUMMARY_TOTALS_HEIGHT = 22;
+/** Top margin of the summary section */
+const SUMMARY_MARGIN_TOP = 14;
+
 export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWeight }: BarbellVisualProps) {
   const [rowWidth, setRowWidth] = useState(0);
+  const [containerHeight, setContainerHeight] = useState(0);
 
   // Plates currently rendered in the barbell visual (lags behind `plates` prop during animation).
   const [displayedPlates, setDisplayedPlates] = useState<PlateResult[]>(plates);
@@ -362,8 +374,36 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   const plateMaxHeight = rowWidth > 0 ? rowWidth * PLATE_HEIGHT_RATIO : 80;
   const plateWidth = rowWidth > 0 ? rowWidth * PLATE_WIDTH_RATIO : 16;
 
+  // Calculate how many columns the plates list needs based on available vertical space.
+  // If all plate rows fit in a single column, numColumns stays 1; otherwise each additional
+  // column is as wide as the others (flex: 1) and takes the overflow rows.
+  // columnCount stays 1 until the first layout event fires (containerHeight === 0).
+  const plateRowsAvailable =
+    containerHeight > 0
+      ? containerHeight -
+        plateMaxHeight -
+        SUMMARY_MARGIN_TOP -
+        SUMMARY_LABEL_HEIGHT -
+        (showTotals ? SUMMARY_DIVIDER_HEIGHT + SUMMARY_TOTALS_HEIGHT : 0)
+      : 0;
+  const rowsPerCol =
+    plateRowsAvailable > 0
+      ? Math.max(1, Math.floor(plateRowsAvailable / SUMMARY_ROW_HEIGHT))
+      : summaryPlates.length;
+  const numColumns = Math.max(1, Math.ceil(summaryPlates.length / rowsPerCol));
+  const columnChunks: PlateResult[][] = Array.from({ length: numColumns }, (_, c) =>
+    summaryPlates.slice(c * rowsPerCol, (c + 1) * rowsPerCol)
+  );
+
   return (
-    <View style={styles.container}>
+    <View
+      style={styles.container}
+      onLayout={(e) => {
+        const h = e.nativeEvent.layout.height;
+        // Guard against sub-pixel layout rounding causing unnecessary re-renders.
+        if (Math.abs(h - containerHeight) > 1) setContainerHeight(h);
+      }}
+    >
       <View
         style={[styles.barbellRow, { height: plateMaxHeight }]}
         onLayout={(e) => {
@@ -399,12 +439,18 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
       {summaryPlates.length > 0 && (
         <View style={styles.summaryWrap}>
           <Text style={styles.label}>Plates</Text>
-          {summaryPlates.map((plate, index) => (
-            <View key={`summary-${plate.weight}-${index}`} style={styles.summaryRow}>
-              <View style={[styles.summaryDot, { backgroundColor: plate.color }]} />
-              <Text style={styles.summaryText}>{plate.weight} {unit}</Text>
-            </View>
-          ))}
+          <View style={styles.summaryColumns}>
+            {columnChunks.map((chunk, colIdx) => (
+              <View key={colIdx} style={styles.summaryColumn}>
+                {chunk.map((plate, index) => (
+                  <View key={`summary-${plate.weight}-${colIdx}-${index}`} style={styles.summaryRow}>
+                    <View style={[styles.summaryDot, { backgroundColor: plate.color }]} />
+                    <Text style={styles.summaryText}>{plate.weight} {unit}</Text>
+                  </View>
+                ))}
+              </View>
+            ))}
+          </View>
           {showTotals && (
             <>
               <View style={styles.divider} />
@@ -471,6 +517,14 @@ const styles = StyleSheet.create({
   },
   summaryWrap: {
     marginTop: 14,
+    gap: 6,
+  },
+  summaryColumns: {
+    flexDirection: "row",
+    gap: 12,
+  },
+  summaryColumn: {
+    flex: 1,
     gap: 6,
   },
   label: {

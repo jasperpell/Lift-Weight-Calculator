@@ -37,11 +37,27 @@ export function getPlateColor(weight: number): string {
   return PLATE_COLORS[key] ?? "#64748B";
 }
 
+export const MAX_WEIGHT_KG = 1000;
+export const MAX_WEIGHT_LB = 2200;
+export const MAX_PLATES_PER_SIDE = 10;
+
 export function calculate(
   targetTotal: number,
   barWeight: number,
-  inventory: PlateEntry[]
+  inventory: PlateEntry[],
+  maxTotalWeight?: number
 ): CalculationResult {
+  if (maxTotalWeight !== undefined && targetTotal > maxTotalWeight) {
+    return {
+      success: false,
+      perSideWeight: 0,
+      totalWeight: targetTotal,
+      plates: [],
+      leftover: 0,
+      errorMessage: `Target exceeds the maximum supported weight of ${maxTotalWeight}`,
+    };
+  }
+
   if (targetTotal < barWeight) {
     return {
       success: false,
@@ -98,6 +114,18 @@ export function calculate(
       plates: usedPlates,
       leftover,
       errorMessage: `Cannot reach ${targetTotal} — ${leftover * 2} short. Closest: ${targetTotal - leftover * 2}`,
+    };
+  }
+
+  const totalPlatesPerSide = usedPlates.reduce((sum, p) => sum + p.count, 0);
+  if (totalPlatesPerSide > MAX_PLATES_PER_SIDE) {
+    return {
+      success: false,
+      perSideWeight: perSide,
+      totalWeight: targetTotal,
+      plates: usedPlates,
+      leftover: 0,
+      errorMessage: `Too many plates: ${totalPlatesPerSide} per side exceeds the maximum of ${MAX_PLATES_PER_SIDE}`,
     };
   }
 

@@ -20,6 +20,7 @@ import Animated, {
 
 import { Colors } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
+import { calculate, MAX_WEIGHT_KG, MAX_WEIGHT_LB } from "@/lib/calculator";
 import { SegmentControl } from "@/components/SegmentControl";
 import { BarbellVisual } from "@/components/BarbellVisual";
 
@@ -88,13 +89,19 @@ export default function CalculatorScreen() {
   const adjust = useCallback(
     (dir: 1 | -1) => {
       if (selectedIncrement == null) return;
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       const current = parseFloat(targetInput) || 0;
       const delta = selectedIncrement * 2 * dir;
-      const next = Math.max(barWeight, Math.round((current + delta) * 1000) / 1000);
+      const maxWeight = unit === "kg" ? MAX_WEIGHT_KG : MAX_WEIGHT_LB;
+      const next = Math.max(barWeight, Math.min(maxWeight, Math.round((current + delta) * 1000) / 1000));
+      if (next === current) return;
+      if (dir === 1) {
+        const trial = calculate(next, barWeight, inventory, maxWeight);
+        if (!trial.success) return;
+      }
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       setTargetInput(next.toString());
     },
-    [selectedIncrement, targetInput, barWeight, setTargetInput]
+    [selectedIncrement, targetInput, barWeight, setTargetInput, unit, inventory]
   );
 
   const handleInputChange = useCallback(

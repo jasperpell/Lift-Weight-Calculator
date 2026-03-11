@@ -536,11 +536,15 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
               <View style={styles.divider} />
               <Animated.View style={[styles.summaryRow, summaryAnimStyle]}>
                 <View style={{ width: 10, alignItems: "center" }}>
-                  <Ionicons name="checkmark" size={14} color={Colors.success} />
+                  <Ionicons
+                    name={errorMessage ? "close-circle" : "checkmark"}
+                    size={14}
+                    color={errorMessage ? Colors.error : Colors.success}
+                  />
                 </View>
-                <Text style={styles.summaryText}>
+                <Text style={[styles.summaryText, errorMessage ? styles.summaryTextError : undefined]}>
                   {displayedPerSideWeight} {unit}{" "}
-                  <Text style={styles.totalMath}>
+                  <Text style={errorMessage ? styles.summaryTextError : styles.totalMath}>
                     × 2{barWeight ? ` + ${barWeight} ${unit}` : ""} ={" "}
                   </Text>
                   {displayedTotalWeight} {unit}
@@ -650,6 +654,9 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontFamily: "Inter_600SemiBold",
     color: Colors.text,
+  },
+  summaryTextError: {
+    color: Colors.error,
   },
   totalMath: {
     fontSize: 17,

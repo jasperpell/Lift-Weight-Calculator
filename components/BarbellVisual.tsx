@@ -365,7 +365,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   return (
     <View style={styles.container}>
       <View
-        style={styles.barbellRow}
+        style={[styles.barbellRow, { height: plateMaxHeight }]}
         onLayout={(e) => {
           const w = e.nativeEvent.layout.width;
           if (Math.abs(w - rowWidth) > 1) setRowWidth(w);
@@ -433,7 +433,6 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   barbellRow: {
-    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     width: "100%",

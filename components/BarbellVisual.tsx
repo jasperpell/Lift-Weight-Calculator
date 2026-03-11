@@ -57,7 +57,7 @@ function plateDimensionFromWeight(weight: number, maxDimension: number, sortedDi
   if (rank !== -1) {
     // rank 0 (heaviest) → (n/n) × maxDimension = maxDimension
     // rank n-1 (lightest) → (1/n) × maxDimension
-    return Math.round(((n - rank) / n) * maxDimension);
+    return Math.max(1, Math.round(((n - rank) / n) * maxDimension));
   }
   // Fallback for a custom weight not already in the list.
   // sortedDistinctWeights is descending, so findIndex(w => w < weight) returns the index
@@ -66,7 +66,7 @@ function plateDimensionFromWeight(weight: number, maxDimension: number, sortedDi
   //   - returns -1 if lighter than all known plates → effectiveRank n → ≈ 1/(n+1) × maxDimension
   const insertRank = sortedDistinctWeights.findIndex((w) => w < weight);
   const effectiveRank = insertRank === -1 ? n : insertRank;
-  return Math.round(((n - effectiveRank + 1) / (n + 1)) * maxDimension);
+  return Math.max(1, Math.round(((n - effectiveRank + 1) / (n + 1)) * maxDimension));
 }
 
 function expandPlates(plates: PlateResult[]) {

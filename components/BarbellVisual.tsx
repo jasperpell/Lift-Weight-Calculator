@@ -195,20 +195,28 @@ function AnimatedPlateStack({
   );
 }
 
-/** Estimated pixel height of the "Plates" label (fontSize 12 + marginBottom 6) */
-const SUMMARY_LABEL_HEIGHT = 20;
-/** Estimated pixel height of a single plate row including the gap below it */
-const SUMMARY_ROW_HEIGHT = 28;
-/** Estimated pixel height of the divider (marginVertical 10 each side + hairline) */
-const SUMMARY_DIVIDER_HEIGHT = 21;
-/** Estimated pixel height of the totals row (no trailing gap) */
-const SUMMARY_TOTALS_HEIGHT = 22;
-/** Top margin of the summary section */
+/** Top margin of the summary wrap (mirrors summaryWrap.marginTop style) */
 const SUMMARY_MARGIN_TOP = 14;
+/** Gap between direct children of summaryWrap (mirrors summaryWrap.gap style) */
+const SUMMARY_WRAP_GAP = 6;
+/** Extra bottom margin on the label, in addition to the wrap gap (mirrors label.marginBottom style) */
+const SUMMARY_LABEL_MARGIN_BOTTOM = 6;
+/** Gap between rows within a column (mirrors summaryColumn.gap style) */
+const SUMMARY_COLUMN_GAP = 6;
+/** Fallback label text height used before the first onLayout measurement fires */
+const FALLBACK_LABEL_HEIGHT = 14;
+/** Fallback plate-row content height used before the first onLayout measurement fires */
+const FALLBACK_ROW_HEIGHT = 22;
+/** Fallback footer height (divider + internal gap + totals row) used before the first onLayout measurement fires */
+const FALLBACK_FOOTER_HEIGHT = 48;
 
 export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWeight }: BarbellVisualProps) {
   const [rowWidth, setRowWidth] = useState(0);
   const [containerHeight, setContainerHeight] = useState(0);
+  // Heights measured via onLayout; 0 means "not yet measured" (fallbacks are used instead).
+  const [measuredLabelHeight, setMeasuredLabelHeight] = useState(0);
+  const [measuredRowHeight, setMeasuredRowHeight] = useState(0);
+  const [measuredFooterHeight, setMeasuredFooterHeight] = useState(0);
 
   // Plates currently rendered in the barbell visual (lags behind `plates` prop during animation).
   const [displayedPlates, setDisplayedPlates] = useState<PlateResult[]>(plates);
@@ -397,26 +405,39 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   const plateMaxHeight = rowWidth > 0 ? rowWidth * PLATE_HEIGHT_RATIO : 80;
   const plateWidth = rowWidth > 0 ? rowWidth * PLATE_WIDTH_RATIO : 16;
 
+  // Use onLayout-measured heights; fall back to estimates before the first layout fires.
+  const effectiveLabelHeight = measuredLabelHeight > 0 ? measuredLabelHeight : FALLBACK_LABEL_HEIGHT;
+  const effectiveRowHeight = measuredRowHeight > 0 ? measuredRowHeight : FALLBACK_ROW_HEIGHT;
+  const effectiveFooterHeight = measuredFooterHeight > 0 ? measuredFooterHeight : FALLBACK_FOOTER_HEIGHT;
+
   // Calculate how many columns the plates list needs based on available vertical space.
-  // If all plate rows fit in a single column, numColumns stays 1; otherwise each additional
-  // column is as wide as the others (flex: 1) and takes the overflow rows.
-  // columnCount stays 1 until the first layout event fires (containerHeight === 0).
+  // summaryHeaderOverhead: label text + label.marginBottom + summaryWrap gap before columns.
+  // summaryFooterOverhead: summaryWrap gap before footer + footer height (when totals visible).
+  const summaryHeaderOverhead = effectiveLabelHeight + SUMMARY_LABEL_MARGIN_BOTTOM + SUMMARY_WRAP_GAP;
+  const summaryFooterOverhead = showTotals ? SUMMARY_WRAP_GAP + effectiveFooterHeight : 0;
   const plateRowsAvailable =
     containerHeight > 0
-      ? containerHeight -
-        plateMaxHeight -
-        SUMMARY_MARGIN_TOP -
-        SUMMARY_LABEL_HEIGHT -
-        (showTotals ? SUMMARY_DIVIDER_HEIGHT + SUMMARY_TOTALS_HEIGHT : 0)
+      ? containerHeight - plateMaxHeight - SUMMARY_MARGIN_TOP - summaryHeaderOverhead - summaryFooterOverhead
       : 0;
+
+  // Guard when there are no plates to avoid NaN / division-by-zero in the column math.
+  const hasSummaryPlates = summaryPlates.length > 0;
+  // +SUMMARY_COLUMN_GAP in both numerator and denominator accounts for the fact that only
+  // (rows - 1) gaps are needed, so the last row's gap should not be charged against capacity.
   const rowsPerCol =
-    plateRowsAvailable > 0
-      ? Math.max(1, Math.floor(plateRowsAvailable / SUMMARY_ROW_HEIGHT))
-      : summaryPlates.length;
-  const numColumns = Math.max(1, Math.ceil(summaryPlates.length / rowsPerCol));
-  const columnChunks: PlateResult[][] = Array.from({ length: numColumns }, (_, c) =>
-    summaryPlates.slice(c * rowsPerCol, (c + 1) * rowsPerCol)
-  );
+    hasSummaryPlates && plateRowsAvailable > 0
+      ? Math.max(1, Math.floor((plateRowsAvailable + SUMMARY_COLUMN_GAP) / (effectiveRowHeight + SUMMARY_COLUMN_GAP)))
+      : hasSummaryPlates
+      ? summaryPlates.length
+      : 1;
+  const numColumns = hasSummaryPlates
+    ? Math.max(1, Math.ceil(summaryPlates.length / rowsPerCol))
+    : 0;
+  const columnChunks: PlateResult[][] = hasSummaryPlates
+    ? Array.from({ length: numColumns }, (_, c) =>
+        summaryPlates.slice(c * rowsPerCol, (c + 1) * rowsPerCol)
+      )
+    : [];
 
   return (
     <View
@@ -463,12 +484,31 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
 
       {summaryPlates.length > 0 && (
         <View style={styles.summaryWrap}>
-          <Text style={styles.label}>Plates</Text>
+          <Text
+            style={styles.label}
+            onLayout={(e) => {
+              const h = e.nativeEvent.layout.height;
+              if (Math.abs(h - measuredLabelHeight) > 1) setMeasuredLabelHeight(h);
+            }}
+          >
+            Plates
+          </Text>
           <View style={styles.summaryColumns}>
             {columnChunks.map((chunk, colIdx) => (
               <View key={colIdx} style={styles.summaryColumn}>
                 {chunk.map((plate, index) => (
-                  <View key={`summary-${plate.weight}-${colIdx}-${index}`} style={styles.summaryRow}>
+                  <View
+                    key={`summary-${plate.weight}-${colIdx}-${index}`}
+                    style={styles.summaryRow}
+                    onLayout={
+                      colIdx === 0 && index === 0
+                        ? (e) => {
+                            const h = e.nativeEvent.layout.height;
+                            if (Math.abs(h - measuredRowHeight) > 1) setMeasuredRowHeight(h);
+                          }
+                        : undefined
+                    }
+                  >
                     <View style={[styles.summaryDot, { backgroundColor: plate.color }]} />
                     <Text style={styles.summaryText}>{plate.weight} {unit}</Text>
                   </View>
@@ -477,7 +517,13 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
             ))}
           </View>
           {showTotals && (
-            <>
+            <View
+              style={{ gap: SUMMARY_WRAP_GAP }}
+              onLayout={(e) => {
+                const h = e.nativeEvent.layout.height;
+                if (Math.abs(h - measuredFooterHeight) > 1) setMeasuredFooterHeight(h);
+              }}
+            >
               <View style={styles.divider} />
               <Animated.View style={[styles.summaryRow, summaryAnimStyle]}>
                 <View style={{ width: 10, alignItems: "center" }}>
@@ -491,7 +537,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
                   {displayedTotalWeight} {unit}
                 </Text>
               </Animated.View>
-            </>
+            </View>
           )}
         </View>
       )}

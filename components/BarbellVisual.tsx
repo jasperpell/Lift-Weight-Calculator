@@ -17,6 +17,7 @@ interface BarbellVisualProps {
   perSideWeight?: number;
   totalWeight?: number;
   barWeight?: number;
+  errorMessage?: string;
 }
 
 const PLATE_SPACING = 2;
@@ -209,14 +210,17 @@ const FALLBACK_LABEL_HEIGHT = 14;
 const FALLBACK_ROW_HEIGHT = 22;
 /** Fallback footer height (divider + internal gap + totals row) used before the first onLayout measurement fires */
 const FALLBACK_FOOTER_HEIGHT = 48;
+/** Fallback error box height (padding 12×2 + ~14px text) used before the first onLayout measurement fires */
+const FALLBACK_ERROR_BOX_HEIGHT = 44;
 
-export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWeight }: BarbellVisualProps) {
+export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWeight, errorMessage }: BarbellVisualProps) {
   const [rowWidth, setRowWidth] = useState(0);
   const [containerHeight, setContainerHeight] = useState(0);
   // Heights measured via onLayout; 0 means "not yet measured" (fallbacks are used instead).
   const [measuredLabelHeight, setMeasuredLabelHeight] = useState(0);
   const [measuredRowHeight, setMeasuredRowHeight] = useState(0);
   const [measuredFooterHeight, setMeasuredFooterHeight] = useState(0);
+  const [measuredErrorBoxHeight, setMeasuredErrorBoxHeight] = useState(0);
 
   // Plates currently rendered in the barbell visual (lags behind `plates` prop during animation).
   const [displayedPlates, setDisplayedPlates] = useState<PlateResult[]>(plates);
@@ -409,15 +413,18 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   const effectiveLabelHeight = measuredLabelHeight > 0 ? measuredLabelHeight : FALLBACK_LABEL_HEIGHT;
   const effectiveRowHeight = measuredRowHeight > 0 ? measuredRowHeight : FALLBACK_ROW_HEIGHT;
   const effectiveFooterHeight = measuredFooterHeight > 0 ? measuredFooterHeight : FALLBACK_FOOTER_HEIGHT;
+  const effectiveErrorBoxHeight = measuredErrorBoxHeight > 0 ? measuredErrorBoxHeight : FALLBACK_ERROR_BOX_HEIGHT;
 
   // Calculate how many columns the plates list needs based on available vertical space.
   // summaryHeaderOverhead: label text + label.marginBottom + summaryWrap gap before columns.
   // summaryFooterOverhead: summaryWrap gap before footer + footer height (when totals visible).
+  // errorOverhead: error box height + summaryWrap gap before the label (when error is shown).
   const summaryHeaderOverhead = effectiveLabelHeight + SUMMARY_LABEL_MARGIN_BOTTOM + SUMMARY_WRAP_GAP;
   const summaryFooterOverhead = showTotals ? SUMMARY_WRAP_GAP + effectiveFooterHeight : 0;
+  const errorOverhead = errorMessage ? effectiveErrorBoxHeight + SUMMARY_WRAP_GAP : 0;
   const plateRowsAvailable =
     containerHeight > 0
-      ? containerHeight - plateMaxHeight - SUMMARY_MARGIN_TOP - summaryHeaderOverhead - summaryFooterOverhead
+      ? containerHeight - plateMaxHeight - SUMMARY_MARGIN_TOP - summaryHeaderOverhead - summaryFooterOverhead - errorOverhead
       : 0;
 
   // Guard when there are no plates to avoid NaN / division-by-zero in the column math.
@@ -484,6 +491,19 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
 
       {summaryPlates.length > 0 && (
         <View style={styles.summaryWrap}>
+          {errorMessage && (
+            <View
+              style={styles.errorBox}
+              onLayout={(e) => {
+                const h = e.nativeEvent.layout.height;
+                if (Math.abs(h - measuredErrorBoxHeight) > 1) setMeasuredErrorBoxHeight(h);
+              }}
+            >
+              <View style={styles.errorBoxOverlay} />
+              <Ionicons name="alert-circle" size={16} color={Colors.error} />
+              <Text style={styles.errorText}>{errorMessage}</Text>
+            </View>
+          )}
           <Text
             style={styles.label}
             onLayout={(e) => {
@@ -527,11 +547,15 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
               <View style={styles.divider} />
               <Animated.View style={[styles.summaryRow, summaryAnimStyle]}>
                 <View style={{ width: 10, alignItems: "center" }}>
-                  <Ionicons name="checkmark" size={14} color={Colors.success} />
+                  <Ionicons
+                    name={errorMessage ? "close-circle" : "checkmark"}
+                    size={14}
+                    color={errorMessage ? Colors.error : Colors.success}
+                  />
                 </View>
-                <Text style={styles.summaryText}>
+                <Text style={[styles.summaryText, errorMessage ? styles.summaryTextError : undefined]}>
                   {displayedPerSideWeight} {unit}{" "}
-                  <Text style={styles.totalMath}>
+                  <Text style={errorMessage ? styles.summaryTextError : styles.totalMath}>
                     × 2{barWeight ? ` + ${barWeight} ${unit}` : ""} ={" "}
                   </Text>
                   {displayedTotalWeight} {unit}
@@ -590,6 +614,26 @@ const styles = StyleSheet.create({
     marginTop: 14,
     gap: 6,
   },
+  errorBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "rgba(255,69,58,0.35)",
+    overflow: "hidden",
+    padding: 12,
+  },
+  errorBoxOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: Colors.errorGlass,
+  },
+  errorText: {
+    flex: 1,
+    fontSize: 14,
+    fontFamily: "Inter_500Medium",
+    color: Colors.error,
+  },
   summaryColumns: {
     flexDirection: "row",
     gap: 12,
@@ -620,6 +664,9 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontFamily: "Inter_600SemiBold",
     color: Colors.text,
+  },
+  summaryTextError: {
+    color: Colors.error,
   },
   totalMath: {
     fontSize: 17,

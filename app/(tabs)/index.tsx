@@ -23,6 +23,7 @@ import { useCalculator } from "@/context/calculator-context";
 import { calculate, MAX_WEIGHT_KG, MAX_WEIGHT_LB } from "@/lib/calculator";
 import { SegmentControl } from "@/components/SegmentControl";
 import { BarbellVisual } from "@/components/BarbellVisual";
+import { PLATE_CALC_TOLERANCE } from "@/lib/calculator";
 
 function GlassCard({ children, style, error }: { children: React.ReactNode; style?: any; error?: boolean }) {
   return (
@@ -46,6 +47,9 @@ function ResultCard() {
   if (!result) return null;
 
   if (!result.success) {
+    // "Not enough plates" error: shown inside BarbellVisual, above the plates list
+    if (result.leftover > PLATE_CALC_TOLERANCE) return null;
+
     return (
       <Animated.View entering={FadeInDown.duration(300).springify()}>
         <GlassCard error>
@@ -169,6 +173,11 @@ export default function CalculatorScreen() {
             perSideWeight={result?.perSideWeight}
             totalWeight={result?.totalWeight}
             barWeight={barWeight}
+            errorMessage={
+              result && !result.success && result.leftover > PLATE_CALC_TOLERANCE
+                ? `Cannot reach ${targetInput} ${unit} with the current plate inventory.${result.totalWeight != null ? ` Closest possible: ${result.totalWeight} ${unit}.` : ""}`
+                : undefined
+            }
           />
         </View>
 

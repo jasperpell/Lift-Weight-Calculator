@@ -19,10 +19,14 @@ interface BarbellVisualProps {
   barWeight?: number;
 }
 
-const BAR_THICKNESS = 16;
-const PLATE_HEIGHT = BAR_THICKNESS * 16;
-const FIXED_PLATE_WIDTH = 18;
 const PLATE_SPACING = 2;
+
+/** Ratio of bar shaft height to total barbell row width */
+const BAR_THICKNESS_RATIO = 0.05;
+/** Ratio of maximum plate height to total barbell row width */
+const PLATE_HEIGHT_RATIO = 0.40;
+/** Ratio of plate width to total barbell row width */
+const PLATE_WIDTH_RATIO = 0.05;
 
 /** Milliseconds between successive plates starting their slide */
 const PLATE_STAGGER_MS = 55;
@@ -37,17 +41,30 @@ const ANIMATION_BUFFER_MS = 80;
 /** Debounce (ms): after plates change, wait this long before sliding new plates on */
 const SETTLE_DEBOUNCE_MS = 300;
 
-const SIZE_LEVELS = [45, 35, 25, 20, 15, 10, 5, 2.5, 1.25, 0.5, 0.25];
-
-function plateHeightFromWeight(weight: number, maxHeight: number) {
-  const idx = SIZE_LEVELS.indexOf(weight);
-  if (idx !== -1) {
-    const numerator = SIZE_LEVELS.length - idx; // 45=>11, 35=>10, ... 5=>5, 2.5=>4, 1.25=>3, ...
-    return Math.round((numerator / SIZE_LEVELS.length) * maxHeight);
+/**
+ * Returns the rendered height for a plate given the full sorted-descending list of distinct
+ * weights currently on the bar. The heaviest plate (rank 0) gets `maxHeight`; each subsequent
+ * rank gets `(N - rank) / N × maxHeight`, so N distinct weights produce N evenly-spaced sizes.
+ */
+function plateHeightFromWeight(weight: number, maxHeight: number, sortedDistinctWeights: number[]) {
+  const n = sortedDistinctWeights.length;
+  // n === 0 is unreachable in practice: this function is only called while rendering a plate
+  // from a non-empty displayedPlates, so there is always at least one distinct weight.
+  if (n === 0) return maxHeight;
+  const rank = sortedDistinctWeights.indexOf(weight);
+  if (rank !== -1) {
+    // rank 0 (heaviest) → (n/n) × maxHeight = maxHeight
+    // rank n-1 (lightest) → (1/n) × maxHeight
+    return Math.round(((n - rank) / n) * maxHeight);
   }
-  // Fallback for custom weights: proportional to 45, minimum 5% of plate height
-  const proportional = Math.round((weight / 45) * maxHeight);
-  return Math.max(Math.round(maxHeight * 0.05), proportional);
+  // Fallback for a custom weight not already in the list.
+  // sortedDistinctWeights is descending, so findIndex(w => w < weight) returns the index
+  // where this custom weight would be inserted:
+  //   - returns 0 if heavier than all known plates → effectiveRank 0 → ≈ maxHeight
+  //   - returns -1 if lighter than all known plates → effectiveRank n → ≈ 1/(n+1) × maxHeight
+  const insertRank = sortedDistinctWeights.findIndex((w) => w < weight);
+  const effectiveRank = insertRank === -1 ? n : insertRank;
+  return Math.round(((n - effectiveRank + 1) / (n + 1)) * maxHeight);
 }
 
 function expandPlates(plates: PlateResult[]) {
@@ -76,10 +93,12 @@ interface AnimatedPlateProps {
   total: number;
   phase: AnimPhase;
   maxPlateHeight: number;
+  plateWidth: number;
   marginRight: number;
+  sortedDistinctWeights: number[];
 }
 
-function AnimatedPlate({ plate, side, index, total, phase, maxPlateHeight, marginRight }: AnimatedPlateProps) {
+function AnimatedPlate({ plate, side, index, total, phase, maxPlateHeight, plateWidth, marginRight, sortedDistinctWeights }: AnimatedPlateProps) {
   // When mounting during the entering phase, start off-screen immediately to avoid a visible flash.
   const initialX = phase === "entering" ? (side === "left" ? -OFF_SCREEN_DIST : OFF_SCREEN_DIST) : 0;
   const tx = useSharedValue(initialX);
@@ -119,14 +138,14 @@ function AnimatedPlate({ plate, side, index, total, phase, maxPlateHeight, margi
     transform: [{ translateX: tx.value }],
   }));
 
-  const height = plateHeightFromWeight(plate.weight, maxPlateHeight);
+  const height = plateHeightFromWeight(plate.weight, maxPlateHeight, sortedDistinctWeights);
   return (
     <Animated.View style={[animStyle, { marginRight }]}>
       <View
         style={[
           styles.plate,
           {
-            width: FIXED_PLATE_WIDTH,
+            width: plateWidth,
             height,
             backgroundColor: plate.color,
           },
@@ -140,12 +159,16 @@ function AnimatedPlateStack({
   plates,
   align,
   maxPlateHeight,
+  plateWidth,
   phase,
+  sortedDistinctWeights,
 }: {
   plates: PlateResult[];
   align: "left" | "right";
   maxPlateHeight: number;
+  plateWidth: number;
   phase: AnimPhase;
+  sortedDistinctWeights: number[];
 }) {
   return (
     <View
@@ -163,6 +186,8 @@ function AnimatedPlateStack({
           total={plates.length}
           phase={phase}
           maxPlateHeight={maxPlateHeight}
+          plateWidth={plateWidth}
+          sortedDistinctWeights={sortedDistinctWeights}
           marginRight={index === plates.length - 1 ? 0 : PLATE_SPACING}
         />
       ))}
@@ -170,8 +195,28 @@ function AnimatedPlateStack({
   );
 }
 
+/** Top margin of the summary wrap (mirrors summaryWrap.marginTop style) */
+const SUMMARY_MARGIN_TOP = 14;
+/** Gap between direct children of summaryWrap (mirrors summaryWrap.gap style) */
+const SUMMARY_WRAP_GAP = 6;
+/** Extra bottom margin on the label, in addition to the wrap gap (mirrors label.marginBottom style) */
+const SUMMARY_LABEL_MARGIN_BOTTOM = 6;
+/** Gap between rows within a column (mirrors summaryColumn.gap style) */
+const SUMMARY_COLUMN_GAP = 6;
+/** Fallback label text height used before the first onLayout measurement fires */
+const FALLBACK_LABEL_HEIGHT = 14;
+/** Fallback plate-row content height used before the first onLayout measurement fires */
+const FALLBACK_ROW_HEIGHT = 22;
+/** Fallback footer height (divider + internal gap + totals row) used before the first onLayout measurement fires */
+const FALLBACK_FOOTER_HEIGHT = 48;
+
 export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWeight }: BarbellVisualProps) {
-  const [rowHeight, setRowHeight] = useState(0);
+  const [rowWidth, setRowWidth] = useState(0);
+  const [containerHeight, setContainerHeight] = useState(0);
+  // Heights measured via onLayout; 0 means "not yet measured" (fallbacks are used instead).
+  const [measuredLabelHeight, setMeasuredLabelHeight] = useState(0);
+  const [measuredRowHeight, setMeasuredRowHeight] = useState(0);
+  const [measuredFooterHeight, setMeasuredFooterHeight] = useState(0);
 
   // Plates currently rendered in the barbell visual (lags behind `plates` prop during animation).
   const [displayedPlates, setDisplayedPlates] = useState<PlateResult[]>(plates);
@@ -295,6 +340,12 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   const leftPlates = [...expanded].reverse();
   const rightPlates = expanded;
 
+  // Distinct weights currently on the bar, sorted heaviest-first.
+  // Used to compute rank-based plate heights: heaviest = plateMaxHeight, each step down = 1/N less.
+  const sortedDistinctWeights = Array.from(
+    new Set(displayedPlates.map((p) => p.weight))
+  ).sort((a, b) => b - a);
+
   // Fade transition for the plate calculation summary text (totals row only).
   // `displayedPerSideWeight` / `displayedTotalWeight` lag behind the incoming props so the old
   // values remain visible while fading out; new values appear after the fade peaks,
@@ -348,50 +399,131 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   const summaryPlates = expandPlates(plates);
   const showTotals = displayedPerSideWeight !== undefined && displayedTotalWeight !== undefined;
 
-  const effectivePlateHeight =
-    rowHeight > 0
-      ? Math.min(rowHeight, Math.max(40, rowHeight - 20))
-      : PLATE_HEIGHT;
+  // Dimensions derived from the measured row width (W) using fixed ratios.
+  // Fallback values are used only during the initial render before the first layout event fires.
+  const barThickness = rowWidth > 0 ? rowWidth * BAR_THICKNESS_RATIO : 16;
+  const plateMaxHeight = rowWidth > 0 ? rowWidth * PLATE_HEIGHT_RATIO : 80;
+  const plateWidth = rowWidth > 0 ? rowWidth * PLATE_WIDTH_RATIO : 16;
+
+  // Use onLayout-measured heights; fall back to estimates before the first layout fires.
+  const effectiveLabelHeight = measuredLabelHeight > 0 ? measuredLabelHeight : FALLBACK_LABEL_HEIGHT;
+  const effectiveRowHeight = measuredRowHeight > 0 ? measuredRowHeight : FALLBACK_ROW_HEIGHT;
+  const effectiveFooterHeight = measuredFooterHeight > 0 ? measuredFooterHeight : FALLBACK_FOOTER_HEIGHT;
+
+  // Calculate how many columns the plates list needs based on available vertical space.
+  // summaryHeaderOverhead: label text + label.marginBottom + summaryWrap gap before columns.
+  // summaryFooterOverhead: summaryWrap gap before footer + footer height (when totals visible).
+  const summaryHeaderOverhead = effectiveLabelHeight + SUMMARY_LABEL_MARGIN_BOTTOM + SUMMARY_WRAP_GAP;
+  const summaryFooterOverhead = showTotals ? SUMMARY_WRAP_GAP + effectiveFooterHeight : 0;
+  const plateRowsAvailable =
+    containerHeight > 0
+      ? containerHeight - plateMaxHeight - SUMMARY_MARGIN_TOP - summaryHeaderOverhead - summaryFooterOverhead
+      : 0;
+
+  // Guard when there are no plates to avoid NaN / division-by-zero in the column math.
+  const hasSummaryPlates = summaryPlates.length > 0;
+  // +SUMMARY_COLUMN_GAP in both numerator and denominator accounts for the fact that only
+  // (rows - 1) gaps are needed, so the last row's gap should not be charged against capacity.
+  const rowsPerCol =
+    hasSummaryPlates && plateRowsAvailable > 0
+      ? Math.max(1, Math.floor((plateRowsAvailable + SUMMARY_COLUMN_GAP) / (effectiveRowHeight + SUMMARY_COLUMN_GAP)))
+      : hasSummaryPlates
+      ? summaryPlates.length
+      : 1;
+  const numColumns = hasSummaryPlates
+    ? Math.max(1, Math.ceil(summaryPlates.length / rowsPerCol))
+    : 0;
+  const columnChunks: PlateResult[][] = hasSummaryPlates
+    ? Array.from({ length: numColumns }, (_, c) =>
+        summaryPlates.slice(c * rowsPerCol, (c + 1) * rowsPerCol)
+      )
+    : [];
 
   return (
-    <View style={styles.container}>
+    <View
+      style={styles.container}
+      onLayout={(e) => {
+        const h = e.nativeEvent.layout.height;
+        // Guard against sub-pixel layout rounding causing unnecessary re-renders.
+        if (Math.abs(h - containerHeight) > 1) setContainerHeight(h);
+      }}
+    >
       <View
-        style={styles.barbellRow}
+        style={[styles.barbellRow, { height: plateMaxHeight }]}
         onLayout={(e) => {
-          const h = e.nativeEvent.layout.height;
-          if (Math.abs(h - rowHeight) > 1) setRowHeight(h);
+          const w = e.nativeEvent.layout.width;
+          if (Math.abs(w - rowWidth) > 1) setRowWidth(w);
         }}
       >
-        <View style={styles.barShaft} />
+        <View style={[styles.barShaft, {
+          height: barThickness,
+          marginTop: -barThickness / 2,
+          borderRadius: barThickness / 2,
+        }]} />
         <View style={[styles.sideWrap, styles.sideWrapLeft]}>
           <AnimatedPlateStack
             plates={leftPlates}
             align="left"
-            maxPlateHeight={effectivePlateHeight}
+            maxPlateHeight={plateMaxHeight}
+            plateWidth={plateWidth}
             phase={animPhase}
+            sortedDistinctWeights={sortedDistinctWeights}
           />
         </View>
         <View style={[styles.sideWrap, styles.sideWrapRight]}>
           <AnimatedPlateStack
             plates={rightPlates}
             align="right"
-            maxPlateHeight={effectivePlateHeight}
+            maxPlateHeight={plateMaxHeight}
+            plateWidth={plateWidth}
             phase={animPhase}
+            sortedDistinctWeights={sortedDistinctWeights}
           />
         </View>
       </View>
 
       {summaryPlates.length > 0 && (
         <View style={styles.summaryWrap}>
-          <Text style={styles.label}>Plates</Text>
-          {summaryPlates.map((plate, index) => (
-            <View key={`summary-${plate.weight}-${index}`} style={styles.summaryRow}>
-              <View style={[styles.summaryDot, { backgroundColor: plate.color }]} />
-              <Text style={styles.summaryText}>{plate.weight} {unit}</Text>
-            </View>
-          ))}
+          <Text
+            style={styles.label}
+            onLayout={(e) => {
+              const h = e.nativeEvent.layout.height;
+              if (Math.abs(h - measuredLabelHeight) > 1) setMeasuredLabelHeight(h);
+            }}
+          >
+            Plates
+          </Text>
+          <View style={styles.summaryColumns}>
+            {columnChunks.map((chunk, colIdx) => (
+              <View key={colIdx} style={styles.summaryColumn}>
+                {chunk.map((plate, index) => (
+                  <View
+                    key={`summary-${plate.weight}-${colIdx}-${index}`}
+                    style={styles.summaryRow}
+                    onLayout={
+                      colIdx === 0 && index === 0
+                        ? (e) => {
+                            const h = e.nativeEvent.layout.height;
+                            if (Math.abs(h - measuredRowHeight) > 1) setMeasuredRowHeight(h);
+                          }
+                        : undefined
+                    }
+                  >
+                    <View style={[styles.summaryDot, { backgroundColor: plate.color }]} />
+                    <Text style={styles.summaryText}>{plate.weight} {unit}</Text>
+                  </View>
+                ))}
+              </View>
+            ))}
+          </View>
           {showTotals && (
-            <>
+            <View
+              style={{ gap: SUMMARY_WRAP_GAP }}
+              onLayout={(e) => {
+                const h = e.nativeEvent.layout.height;
+                if (Math.abs(h - measuredFooterHeight) > 1) setMeasuredFooterHeight(h);
+              }}
+            >
               <View style={styles.divider} />
               <Animated.View style={[styles.summaryRow, summaryAnimStyle]}>
                 <View style={{ width: 10, alignItems: "center" }}>
@@ -405,7 +537,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
                   {displayedTotalWeight} {unit}
                 </Text>
               </Animated.View>
-            </>
+            </View>
           )}
         </View>
       )}
@@ -416,9 +548,9 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    justifyContent: "space-between",
   },
   barbellRow: {
-    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     width: "100%",
@@ -428,9 +560,6 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     top: "50%",
-    marginTop: -BAR_THICKNESS / 2,
-    height: BAR_THICKNESS,
-    borderRadius: BAR_THICKNESS / 2,
     backgroundColor: "#8E8E93",
   },
   sideWrap: {
@@ -459,6 +588,14 @@ const styles = StyleSheet.create({
   },
   summaryWrap: {
     marginTop: 14,
+    gap: 6,
+  },
+  summaryColumns: {
+    flexDirection: "row",
+    gap: 12,
+  },
+  summaryColumn: {
+    flex: 1,
     gap: 6,
   },
   label: {

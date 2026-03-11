@@ -17,6 +17,7 @@ interface BarbellVisualProps {
   perSideWeight?: number;
   totalWeight?: number;
   barWeight?: number;
+  errorMessage?: string;
 }
 
 const PLATE_SPACING = 2;
@@ -210,7 +211,7 @@ const FALLBACK_ROW_HEIGHT = 22;
 /** Fallback footer height (divider + internal gap + totals row) used before the first onLayout measurement fires */
 const FALLBACK_FOOTER_HEIGHT = 48;
 
-export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWeight }: BarbellVisualProps) {
+export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWeight, errorMessage }: BarbellVisualProps) {
   const [rowWidth, setRowWidth] = useState(0);
   const [containerHeight, setContainerHeight] = useState(0);
   // Heights measured via onLayout; 0 means "not yet measured" (fallbacks are used instead).
@@ -482,6 +483,13 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
         </View>
       </View>
 
+      {errorMessage && (
+        <View style={styles.errorWrap}>
+          <Ionicons name="alert-circle" size={16} color={Colors.error} />
+          <Text style={styles.errorText}>{errorMessage}</Text>
+        </View>
+      )}
+
       {summaryPlates.length > 0 && (
         <View style={styles.summaryWrap}>
           <Text
@@ -589,6 +597,18 @@ const styles = StyleSheet.create({
   summaryWrap: {
     marginTop: 14,
     gap: 6,
+  },
+  errorWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginTop: 14,
+  },
+  errorText: {
+    flex: 1,
+    fontSize: 14,
+    fontFamily: "Inter_500Medium",
+    color: Colors.error,
   },
   summaryColumns: {
     flexDirection: "row",

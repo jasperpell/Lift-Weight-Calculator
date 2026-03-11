@@ -19,10 +19,14 @@ interface BarbellVisualProps {
   barWeight?: number;
 }
 
-const BAR_THICKNESS = 16;
-const PLATE_HEIGHT = BAR_THICKNESS * 16;
-const FIXED_PLATE_WIDTH = 18;
 const PLATE_SPACING = 2;
+
+/** Ratio of bar shaft height to total barbell row width */
+const BAR_THICKNESS_RATIO = 0.05;
+/** Ratio of maximum plate height to total barbell row width */
+const PLATE_HEIGHT_RATIO = 0.25;
+/** Ratio of plate width to total barbell row width */
+const PLATE_WIDTH_RATIO = 0.05;
 
 /** Milliseconds between successive plates starting their slide */
 const PLATE_STAGGER_MS = 55;
@@ -76,10 +80,11 @@ interface AnimatedPlateProps {
   total: number;
   phase: AnimPhase;
   maxPlateHeight: number;
+  plateWidth: number;
   marginRight: number;
 }
 
-function AnimatedPlate({ plate, side, index, total, phase, maxPlateHeight, marginRight }: AnimatedPlateProps) {
+function AnimatedPlate({ plate, side, index, total, phase, maxPlateHeight, plateWidth, marginRight }: AnimatedPlateProps) {
   // When mounting during the entering phase, start off-screen immediately to avoid a visible flash.
   const initialX = phase === "entering" ? (side === "left" ? -OFF_SCREEN_DIST : OFF_SCREEN_DIST) : 0;
   const tx = useSharedValue(initialX);
@@ -126,7 +131,7 @@ function AnimatedPlate({ plate, side, index, total, phase, maxPlateHeight, margi
         style={[
           styles.plate,
           {
-            width: FIXED_PLATE_WIDTH,
+            width: plateWidth,
             height,
             backgroundColor: plate.color,
           },
@@ -140,11 +145,13 @@ function AnimatedPlateStack({
   plates,
   align,
   maxPlateHeight,
+  plateWidth,
   phase,
 }: {
   plates: PlateResult[];
   align: "left" | "right";
   maxPlateHeight: number;
+  plateWidth: number;
   phase: AnimPhase;
 }) {
   return (
@@ -163,6 +170,7 @@ function AnimatedPlateStack({
           total={plates.length}
           phase={phase}
           maxPlateHeight={maxPlateHeight}
+          plateWidth={plateWidth}
           marginRight={index === plates.length - 1 ? 0 : PLATE_SPACING}
         />
       ))}
@@ -171,7 +179,7 @@ function AnimatedPlateStack({
 }
 
 export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWeight }: BarbellVisualProps) {
-  const [rowHeight, setRowHeight] = useState(0);
+  const [rowWidth, setRowWidth] = useState(0);
 
   // Plates currently rendered in the barbell visual (lags behind `plates` prop during animation).
   const [displayedPlates, setDisplayedPlates] = useState<PlateResult[]>(plates);
@@ -348,26 +356,32 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   const summaryPlates = expandPlates(plates);
   const showTotals = displayedPerSideWeight !== undefined && displayedTotalWeight !== undefined;
 
-  const effectivePlateHeight =
-    rowHeight > 0
-      ? Math.min(rowHeight, Math.max(40, rowHeight - 20))
-      : PLATE_HEIGHT;
+  // Dimensions derived from the measured row width (W) using fixed ratios.
+  // Fallback values are used only during the initial render before the first layout event fires.
+  const barThickness = rowWidth > 0 ? rowWidth * BAR_THICKNESS_RATIO : 16;
+  const plateMaxHeight = rowWidth > 0 ? rowWidth * PLATE_HEIGHT_RATIO : 80;
+  const plateWidth = rowWidth > 0 ? rowWidth * PLATE_WIDTH_RATIO : 16;
 
   return (
     <View style={styles.container}>
       <View
         style={styles.barbellRow}
         onLayout={(e) => {
-          const h = e.nativeEvent.layout.height;
-          if (Math.abs(h - rowHeight) > 1) setRowHeight(h);
+          const w = e.nativeEvent.layout.width;
+          if (Math.abs(w - rowWidth) > 1) setRowWidth(w);
         }}
       >
-        <View style={styles.barShaft} />
+        <View style={[styles.barShaft, {
+          height: barThickness,
+          marginTop: -barThickness / 2,
+          borderRadius: barThickness / 2,
+        }]} />
         <View style={[styles.sideWrap, styles.sideWrapLeft]}>
           <AnimatedPlateStack
             plates={leftPlates}
             align="left"
-            maxPlateHeight={effectivePlateHeight}
+            maxPlateHeight={plateMaxHeight}
+            plateWidth={plateWidth}
             phase={animPhase}
           />
         </View>
@@ -375,7 +389,8 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
           <AnimatedPlateStack
             plates={rightPlates}
             align="right"
-            maxPlateHeight={effectivePlateHeight}
+            maxPlateHeight={plateMaxHeight}
+            plateWidth={plateWidth}
             phase={animPhase}
           />
         </View>
@@ -428,9 +443,6 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     top: "50%",
-    marginTop: -BAR_THICKNESS / 2,
-    height: BAR_THICKNESS,
-    borderRadius: BAR_THICKNESS / 2,
     backgroundColor: "#8E8E93",
   },
   sideWrap: {

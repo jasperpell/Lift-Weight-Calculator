@@ -50,7 +50,7 @@ export function calculate(
   if (maxTotalWeight !== undefined && targetTotal > maxTotalWeight) {
     return {
       success: false,
-      perSideWeight: 0,
+      perSideWeight: Math.max(0, (targetTotal - barWeight) / 2),
       totalWeight: targetTotal,
       plates: [],
       leftover: 0,

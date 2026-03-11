@@ -24,7 +24,7 @@ const PLATE_SPACING = 2;
 /** Ratio of bar shaft height to total barbell row width */
 const BAR_THICKNESS_RATIO = 0.05;
 /** Ratio of maximum plate height to total barbell row width */
-const PLATE_HEIGHT_RATIO = 0.25;
+const PLATE_HEIGHT_RATIO = 0.40;
 /** Ratio of plate width to total barbell row width */
 const PLATE_WIDTH_RATIO = 0.05;
 

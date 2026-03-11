@@ -484,7 +484,8 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
       </View>
 
       {errorMessage && (
-        <View style={styles.errorWrap}>
+        <View style={styles.errorBox}>
+          <View style={styles.errorBoxOverlay} />
           <Ionicons name="alert-circle" size={16} color={Colors.error} />
           <Text style={styles.errorText}>{errorMessage}</Text>
         </View>
@@ -598,11 +599,20 @@ const styles = StyleSheet.create({
     marginTop: 14,
     gap: 6,
   },
-  errorWrap: {
+  errorBox: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
     marginTop: 14,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "rgba(255,69,58,0.35)",
+    overflow: "hidden",
+    padding: 12,
+  },
+  errorBoxOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: Colors.errorGlass,
   },
   errorText: {
     flex: 1,

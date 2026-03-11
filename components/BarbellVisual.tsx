@@ -431,6 +431,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    justifyContent: "space-between",
   },
   barbellRow: {
     flexDirection: "row",

@@ -16,6 +16,8 @@ import {
   DEFAULT_LB_INVENTORY,
   BAR_PRESETS_KG,
   BAR_PRESETS_LB,
+  MAX_WEIGHT_KG,
+  MAX_WEIGHT_LB,
 } from "@/lib/calculator";
 
 type Unit = "kg" | "lb";
@@ -145,8 +147,8 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   const result = useMemo<CalculationResult | null>(() => {
     if (!loaded) return null;
     if (effectiveTarget <= 0) return null;
-    return calculate(effectiveTarget, barWeight, inventory);
-  }, [effectiveTarget, barWeight, inventory, loaded]);
+    return calculate(effectiveTarget, barWeight, inventory, unit === "kg" ? MAX_WEIGHT_KG : MAX_WEIGHT_LB);
+  }, [effectiveTarget, barWeight, inventory, loaded, unit]);
 
   const value = useMemo<CalculatorContextValue>(
     () => ({

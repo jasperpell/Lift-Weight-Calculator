@@ -18,6 +18,9 @@ export interface CalculationResult {
   errorMessage?: string;
 }
 
+/** Floating-point tolerance used to detect a non-zero leftover after plate assignment. */
+export const PLATE_CALC_TOLERANCE = 0.001;
+
 export const PLATE_COLORS: Record<string, string> = {
   "45": "#FF453A",  // systemRed
   "35": "#0A84FF",  // systemBlue
@@ -73,7 +76,7 @@ export function calculate(
   const usedPlates: PlateResult[] = [];
 
   for (const plate of sorted) {
-    if (remaining <= 0.001) break;
+    if (remaining <= PLATE_CALC_TOLERANCE) break;
     const maxCount = Math.floor(remaining / plate.weight + 0.0001);
     const count = Math.min(maxCount, plate.quantity);
     if (count > 0) {
@@ -90,7 +93,7 @@ export function calculate(
 
   usedPlates.sort((a, b) => b.weight - a.weight);
 
-  if (leftover > 0.001) {
+  if (leftover > PLATE_CALC_TOLERANCE) {
     return {
       success: false,
       perSideWeight: perSide - leftover,

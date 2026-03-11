@@ -22,9 +22,7 @@ import { Colors } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { SegmentControl } from "@/components/SegmentControl";
 import { BarbellVisual } from "@/components/BarbellVisual";
-
-/** Floating-point tolerance used to detect a non-zero leftover from the calculator. */
-const LEFTOVER_THRESHOLD = 0.001;
+import { PLATE_CALC_TOLERANCE } from "@/lib/calculator";
 
 function GlassCard({ children, style, error }: { children: React.ReactNode; style?: any; error?: boolean }) {
   return (
@@ -49,7 +47,7 @@ function ResultCard() {
 
   if (!result.success) {
     // "Not enough plates" error: shown inside BarbellVisual, above the plates list
-    if (result.leftover > LEFTOVER_THRESHOLD) return null;
+    if (result.leftover > PLATE_CALC_TOLERANCE) return null;
 
     return (
       <Animated.View entering={FadeInDown.duration(300).springify()}>
@@ -169,8 +167,8 @@ export default function CalculatorScreen() {
             totalWeight={result?.totalWeight}
             barWeight={barWeight}
             errorMessage={
-              result && !result.success && result.leftover > LEFTOVER_THRESHOLD
-                ? `There are not enough plates available to load ${targetInput} ${unit}.`
+              result && !result.success && result.leftover > PLATE_CALC_TOLERANCE
+                ? `Cannot reach ${targetInput} ${unit} with the current plate inventory.${result.totalWeight != null ? ` Closest possible: ${result.totalWeight} ${unit}.` : ""}`
                 : undefined
             }
           />

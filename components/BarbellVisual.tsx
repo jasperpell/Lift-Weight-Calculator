@@ -41,17 +41,30 @@ const ANIMATION_BUFFER_MS = 80;
 /** Debounce (ms): after plates change, wait this long before sliding new plates on */
 const SETTLE_DEBOUNCE_MS = 300;
 
-const SIZE_LEVELS = [45, 35, 25, 20, 15, 10, 5, 2.5, 1.25, 0.5, 0.25];
-
-function plateHeightFromWeight(weight: number, maxHeight: number) {
-  const idx = SIZE_LEVELS.indexOf(weight);
-  if (idx !== -1) {
-    const numerator = SIZE_LEVELS.length - idx; // 45=>11, 35=>10, ... 5=>5, 2.5=>4, 1.25=>3, ...
-    return Math.round((numerator / SIZE_LEVELS.length) * maxHeight);
+/**
+ * Returns the rendered height for a plate given the full sorted-descending list of distinct
+ * weights currently on the bar. The heaviest plate (rank 0) gets `maxHeight`; each subsequent
+ * rank gets `(N - rank) / N × maxHeight`, so N distinct weights produce N evenly-spaced sizes.
+ */
+function plateHeightFromWeight(weight: number, maxHeight: number, sortedDistinctWeights: number[]) {
+  const n = sortedDistinctWeights.length;
+  // n === 0 is unreachable in practice: this function is only called while rendering a plate
+  // from a non-empty displayedPlates, so there is always at least one distinct weight.
+  if (n === 0) return maxHeight;
+  const rank = sortedDistinctWeights.indexOf(weight);
+  if (rank !== -1) {
+    // rank 0 (heaviest) → (n/n) × maxHeight = maxHeight
+    // rank n-1 (lightest) → (1/n) × maxHeight
+    return Math.round(((n - rank) / n) * maxHeight);
   }
-  // Fallback for custom weights: proportional to 45, minimum 5% of plate height
-  const proportional = Math.round((weight / 45) * maxHeight);
-  return Math.max(Math.round(maxHeight * 0.05), proportional);
+  // Fallback for a custom weight not already in the list.
+  // sortedDistinctWeights is descending, so findIndex(w => w < weight) returns the index
+  // where this custom weight would be inserted:
+  //   - returns 0 if heavier than all known plates → effectiveRank 0 → ≈ maxHeight
+  //   - returns -1 if lighter than all known plates → effectiveRank n → ≈ 1/(n+1) × maxHeight
+  const insertRank = sortedDistinctWeights.findIndex((w) => w < weight);
+  const effectiveRank = insertRank === -1 ? n : insertRank;
+  return Math.round(((n - effectiveRank + 1) / (n + 1)) * maxHeight);
 }
 
 function expandPlates(plates: PlateResult[]) {
@@ -82,9 +95,10 @@ interface AnimatedPlateProps {
   maxPlateHeight: number;
   plateWidth: number;
   marginRight: number;
+  sortedDistinctWeights: number[];
 }
 
-function AnimatedPlate({ plate, side, index, total, phase, maxPlateHeight, plateWidth, marginRight }: AnimatedPlateProps) {
+function AnimatedPlate({ plate, side, index, total, phase, maxPlateHeight, plateWidth, marginRight, sortedDistinctWeights }: AnimatedPlateProps) {
   // When mounting during the entering phase, start off-screen immediately to avoid a visible flash.
   const initialX = phase === "entering" ? (side === "left" ? -OFF_SCREEN_DIST : OFF_SCREEN_DIST) : 0;
   const tx = useSharedValue(initialX);
@@ -124,7 +138,7 @@ function AnimatedPlate({ plate, side, index, total, phase, maxPlateHeight, plate
     transform: [{ translateX: tx.value }],
   }));
 
-  const height = plateHeightFromWeight(plate.weight, maxPlateHeight);
+  const height = plateHeightFromWeight(plate.weight, maxPlateHeight, sortedDistinctWeights);
   return (
     <Animated.View style={[animStyle, { marginRight }]}>
       <View
@@ -147,12 +161,14 @@ function AnimatedPlateStack({
   maxPlateHeight,
   plateWidth,
   phase,
+  sortedDistinctWeights,
 }: {
   plates: PlateResult[];
   align: "left" | "right";
   maxPlateHeight: number;
   plateWidth: number;
   phase: AnimPhase;
+  sortedDistinctWeights: number[];
 }) {
   return (
     <View
@@ -171,6 +187,7 @@ function AnimatedPlateStack({
           phase={phase}
           maxPlateHeight={maxPlateHeight}
           plateWidth={plateWidth}
+          sortedDistinctWeights={sortedDistinctWeights}
           marginRight={index === plates.length - 1 ? 0 : PLATE_SPACING}
         />
       ))}
@@ -315,6 +332,12 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   const leftPlates = [...expanded].reverse();
   const rightPlates = expanded;
 
+  // Distinct weights currently on the bar, sorted heaviest-first.
+  // Used to compute rank-based plate heights: heaviest = plateMaxHeight, each step down = 1/N less.
+  const sortedDistinctWeights = Array.from(
+    new Set(displayedPlates.map((p) => p.weight))
+  ).sort((a, b) => b - a);
+
   // Fade transition for the plate calculation summary text (totals row only).
   // `displayedPerSideWeight` / `displayedTotalWeight` lag behind the incoming props so the old
   // values remain visible while fading out; new values appear after the fade peaks,
@@ -423,6 +446,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
             maxPlateHeight={plateMaxHeight}
             plateWidth={plateWidth}
             phase={animPhase}
+            sortedDistinctWeights={sortedDistinctWeights}
           />
         </View>
         <View style={[styles.sideWrap, styles.sideWrapRight]}>
@@ -432,6 +456,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
             maxPlateHeight={plateMaxHeight}
             plateWidth={plateWidth}
             phase={animPhase}
+            sortedDistinctWeights={sortedDistinctWeights}
           />
         </View>
       </View>

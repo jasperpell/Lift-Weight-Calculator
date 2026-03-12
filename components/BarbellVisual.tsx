@@ -44,9 +44,10 @@ const OFF_SCREEN_DIST = 500;
 const ANIMATION_BUFFER_MS = 80;
 /** Debounce (ms): after plates change, wait this long before sliding new plates on */
 const SETTLE_DEBOUNCE_MS = 300;
-/** Duration (ms) for the info message and summary fades. The summary entering animation is
- *  delayed by this amount when transitioning from the info state so the two don't overlap. */
-const SUMMARY_FADE_MS = 300;
+/** Duration (ms) for an element to fade out */
+const FADE_OUT_MS = 140;
+/** Duration (ms) for an element to fade in */
+const FADE_IN_MS = 260;
 
 /**
  * Returns a scaled dimension (height or width) for a plate given the full sorted-descending list
@@ -391,9 +392,6 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
     if (prevSummaryKeyRef.current === summaryKey) return;
     prevSummaryKeyRef.current = summaryKey;
 
-    const FADE_OUT_MS = 140;
-    const FADE_IN_MS = 260;
-
     if (fadeTimerRef.current !== null) clearTimeout(fadeTimerRef.current);
 
     // Snapshot the incoming values so the timeout closure captures the right data even
@@ -429,9 +427,6 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   useEffect(() => {
     if (prevPlateListKeyRef.current === plateListKey) return;
     prevPlateListKeyRef.current = plateListKey;
-
-    const FADE_OUT_MS = 140;
-    const FADE_IN_MS = 260;
 
     if (plateListFadeTimerRef.current !== null) clearTimeout(plateListFadeTimerRef.current);
 
@@ -559,8 +554,8 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
 
       {infoMessage && !hasAnyPlates && (
         <Animated.View
-          entering={FadeIn.duration(SUMMARY_FADE_MS)}
-          exiting={FadeOut.duration(SUMMARY_FADE_MS)}
+          entering={FadeIn.duration(FADE_IN_MS)}
+          exiting={FadeOut.duration(FADE_OUT_MS)}
           style={styles.infoBox}
         >
           <View style={styles.infoBoxOverlay} />
@@ -571,7 +566,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
 
       {hasAnyPlates && (
         <Animated.View
-          entering={FadeIn.duration(SUMMARY_FADE_MS).delay(wasInfoVisible ? SUMMARY_FADE_MS : 0)}
+          entering={FadeIn.duration(FADE_IN_MS).delay(wasInfoVisible ? FADE_OUT_MS : 0)}
           style={styles.summaryWrap}
         >
           {errorMessage && (

@@ -67,7 +67,7 @@ function ResultCard() {
       <Animated.View entering={FadeInDown.duration(300).springify()}>
         <GlassCard>
           <View style={styles.emptyBarWrap}>
-            <Text style={styles.emptyBarText}>Bar only — no plates needed</Text>
+            <Text style={styles.emptyBarText}>Your target weight requires no plates. Change your target weight below.</Text>
           </View>
         </GlassCard>
       </Animated.View>

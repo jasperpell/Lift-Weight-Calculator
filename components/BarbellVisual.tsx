@@ -491,7 +491,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
         </View>
       </View>
 
-      {summaryPlates.length > 0 && (
+      {(summaryPlates.length > 0 || showTotals) && (
         <View style={styles.summaryWrap}>
           {errorMessage && (
             <View
@@ -506,38 +506,42 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
               <Text style={styles.errorText}>{errorMessage}</Text>
             </View>
           )}
-          <Text
-            style={styles.label}
-            onLayout={(e) => {
-              const h = e.nativeEvent.layout.height;
-              if (Math.abs(h - measuredLabelHeight) > 1) setMeasuredLabelHeight(h);
-            }}
-          >
-            Plates
-          </Text>
-          <View style={styles.summaryColumns}>
-            {columnChunks.map((chunk, colIdx) => (
-              <View key={colIdx} style={styles.summaryColumn}>
-                {chunk.map((plate, index) => (
-                  <View
-                    key={`summary-${plate.weight}-${colIdx}-${index}`}
-                    style={styles.summaryRow}
-                    onLayout={
-                      colIdx === 0 && index === 0
-                        ? (e) => {
-                            const h = e.nativeEvent.layout.height;
-                            if (Math.abs(h - measuredRowHeight) > 1) setMeasuredRowHeight(h);
-                          }
-                        : undefined
-                    }
-                  >
-                    <View style={[styles.summaryDot, { backgroundColor: plate.color }]} />
-                    <Text style={styles.summaryText}>{plate.weight} {unit}</Text>
+          {summaryPlates.length > 0 && (
+            <>
+              <Text
+                style={styles.label}
+                onLayout={(e) => {
+                  const h = e.nativeEvent.layout.height;
+                  if (Math.abs(h - measuredLabelHeight) > 1) setMeasuredLabelHeight(h);
+                }}
+              >
+                Plates
+              </Text>
+              <View style={styles.summaryColumns}>
+                {columnChunks.map((chunk, colIdx) => (
+                  <View key={colIdx} style={styles.summaryColumn}>
+                    {chunk.map((plate, index) => (
+                      <View
+                        key={`summary-${plate.weight}-${colIdx}-${index}`}
+                        style={styles.summaryRow}
+                        onLayout={
+                          colIdx === 0 && index === 0
+                            ? (e) => {
+                                const h = e.nativeEvent.layout.height;
+                                if (Math.abs(h - measuredRowHeight) > 1) setMeasuredRowHeight(h);
+                              }
+                            : undefined
+                        }
+                      >
+                        <View style={[styles.summaryDot, { backgroundColor: plate.color }]} />
+                        <Text style={styles.summaryText}>{plate.weight} {unit}</Text>
+                      </View>
+                    ))}
                   </View>
                 ))}
               </View>
-            ))}
-          </View>
+            </>
+          )}
           {showTotals && (
             <View
               style={{ gap: SUMMARY_WRAP_GAP }}
@@ -546,7 +550,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
                 if (Math.abs(h - measuredFooterHeight) > 1) setMeasuredFooterHeight(h);
               }}
             >
-              <View style={styles.divider} />
+              {summaryPlates.length > 0 && <View style={styles.divider} />}
               <Animated.View style={[styles.summaryRow, summaryAnimStyle]}>
                 <View style={{ width: 10, alignItems: "center" }}>
                   <Ionicons

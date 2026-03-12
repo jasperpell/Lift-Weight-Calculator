@@ -6,6 +6,8 @@ import Animated, {
   withTiming,
   withDelay,
   Easing,
+  FadeIn,
+  FadeOut,
 } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
 import { PlateResult } from "@/lib/calculator";
@@ -546,11 +548,15 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
       </View>
 
       {infoMessage && !hasAnyPlates && (
-        <View style={styles.infoBox}>
+        <Animated.View
+          entering={FadeIn.duration(300)}
+          exiting={FadeOut.duration(300)}
+          style={styles.infoBox}
+        >
           <View style={styles.infoBoxOverlay} />
           <Ionicons name="information-circle" size={16} color={Colors.textSecondary} />
           <Text style={styles.infoText}>{infoMessage}</Text>
-        </View>
+        </Animated.View>
       )}
 
       {hasAnyPlates && (

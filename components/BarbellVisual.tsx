@@ -553,6 +553,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
               <Text style={styles.errorText}>{errorMessage}</Text>
             </View>
           )}
+          <Animated.View style={[styles.plateListContent, plateListAnimStyle]}>
           <Text
             style={styles.label}
             onLayout={(e) => {
@@ -562,7 +563,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
           >
             Plates
           </Text>
-          <Animated.View style={[styles.summaryColumns, plateListAnimStyle]}>
+          <View style={styles.summaryColumns}>
             {displayedColumnChunks.map((chunk, colIdx) => (
               <View key={colIdx} style={styles.summaryColumn}>
                 {chunk.map((plate, index) => (
@@ -584,6 +585,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
                 ))}
               </View>
             ))}
+          </View>
           </Animated.View>
           {showTotals && (
             <View
@@ -661,6 +663,9 @@ const styles = StyleSheet.create({
   },
   summaryWrap: {
     marginTop: 14,
+    gap: 6,
+  },
+  plateListContent: {
     gap: 6,
   },
   errorBox: {

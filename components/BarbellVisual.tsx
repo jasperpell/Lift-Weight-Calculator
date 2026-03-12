@@ -244,6 +244,26 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   // Timer ref for the fade transition on the summary totals row.
   const fadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Fade animation for the info message box.
+  // displayedInfoMessage lags behind infoMessage so the box stays mounted while fading out.
+  const [displayedInfoMessage, setDisplayedInfoMessage] = useState(infoMessage);
+  const infoFadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const infoOpacity = useSharedValue(infoMessage ? 1 : 0);
+  const infoAnimStyle = useAnimatedStyle(() => ({ opacity: infoOpacity.value }));
+
+  useEffect(() => {
+    if (infoFadeTimerRef.current) clearTimeout(infoFadeTimerRef.current);
+    if (infoMessage) {
+      // Immediately show the box with the new message, then fade in.
+      setDisplayedInfoMessage(infoMessage);
+      infoOpacity.value = withTiming(1, { duration: 300, easing: Easing.inOut(Easing.ease) });
+    } else {
+      // Fade out, then unmount by clearing the displayed message.
+      infoOpacity.value = withTiming(0, { duration: 300, easing: Easing.inOut(Easing.ease) });
+      infoFadeTimerRef.current = setTimeout(() => setDisplayedInfoMessage(undefined), 320);
+    }
+  }, [infoMessage, infoOpacity]);
+
   // startExitRef breaks the circular dep between tryEnter (which calls startExit after enter completes)
   // and startExit (which depends on tryEnter).
   const startExitRef = useRef<(() => void) | null>(null);
@@ -493,11 +513,11 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
       </View>
 
       <View>
-        {infoMessage && (
-          <View
-            style={styles.infoBox}
-            accessible={true}
-            accessibilityLabel={infoMessage}
+        {displayedInfoMessage && (
+          <Animated.View
+            style={[styles.infoBox, infoAnimStyle]}
+            accessible={!!infoMessage}
+            accessibilityLabel={infoMessage ?? undefined}
           >
             <View style={styles.infoBoxOverlay} />
             <Ionicons
@@ -507,8 +527,8 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
               accessible={false}
               importantForAccessibility="no"
             />
-            <Text style={styles.infoText} accessible={false}>{infoMessage}</Text>
-          </View>
+            <Text style={styles.infoText} accessible={false}>{displayedInfoMessage}</Text>
+          </Animated.View>
         )}
         {(summaryPlates.length > 0 || showTotals) && (
         <View style={styles.summaryWrap}>
@@ -637,6 +657,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   summaryWrap: {
+    marginTop: 14,
     gap: 6,
   },
   errorBox: {

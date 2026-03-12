@@ -502,7 +502,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
             <View style={styles.infoBoxOverlay} />
             <Ionicons
               name="information-circle-outline"
-              size={16}
+              size={20}
               color={Colors.textSecondary}
               accessible={false}
               importantForAccessibility="no"
@@ -720,7 +720,7 @@ const styles = StyleSheet.create({
   },
   infoText: {
     flex: 1,
-    fontSize: 14,
+    fontSize: 15,
     fontFamily: "Inter_500Medium",
     color: Colors.textSecondary,
   },

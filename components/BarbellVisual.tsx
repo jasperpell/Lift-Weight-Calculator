@@ -18,6 +18,7 @@ interface BarbellVisualProps {
   totalWeight?: number;
   barWeight?: number;
   errorMessage?: string;
+  infoMessage?: string;
 }
 
 const PLATE_SPACING = 2;
@@ -215,7 +216,7 @@ const FALLBACK_FOOTER_HEIGHT = 48;
 /** Fallback error box height (padding 12×2 + ~14px text) used before the first onLayout measurement fires */
 const FALLBACK_ERROR_BOX_HEIGHT = 44;
 
-export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWeight, errorMessage }: BarbellVisualProps) {
+export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWeight, errorMessage, infoMessage }: BarbellVisualProps) {
   const [rowWidth, setRowWidth] = useState(0);
   const [containerHeight, setContainerHeight] = useState(0);
   // Heights measured via onLayout; 0 means "not yet measured" (fallbacks are used instead).
@@ -242,7 +243,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
 
   // Timer ref for the fade transition on the summary totals row.
   const fadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // Timer ref for the fade transition on the plate list.
+  // Timer ref for the fade transition on the summary plate list.
   const plateListFadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // startExitRef breaks the circular dep between tryEnter (which calls startExit after enter completes)
@@ -544,7 +545,15 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
         </View>
       </View>
 
-      {(hasSummaryPlates || displayedColumnChunks.length > 0) && (
+      {infoMessage && !hasAnyPlates && (
+        <View style={styles.infoBox}>
+          <View style={styles.infoBoxOverlay} />
+          <Ionicons name="information-circle" size={16} color={Colors.textSecondary} />
+          <Text style={styles.infoText}>{infoMessage}</Text>
+        </View>
+      )}
+
+      {hasAnyPlates && (
         <View style={styles.summaryWrap}>
           {errorMessage && (
             <View
@@ -560,38 +569,38 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
             </View>
           )}
           <Animated.View style={[styles.plateListContent, plateListAnimStyle]}>
-          <Text
-            style={styles.label}
-            onLayout={(e) => {
-              const h = e.nativeEvent.layout.height;
-              if (Math.abs(h - measuredLabelHeight) > 1) setMeasuredLabelHeight(h);
-            }}
-          >
-            Plates
-          </Text>
-          <View style={styles.summaryColumns}>
-            {displayedColumnChunks.map((chunk, colIdx) => (
-              <View key={colIdx} style={styles.summaryColumn}>
-                {chunk.map((plate, index) => (
-                  <View
-                    key={`summary-${plate.weight}-${colIdx}-${index}`}
-                    style={styles.summaryRow}
-                    onLayout={
-                      colIdx === 0 && index === 0
-                        ? (e) => {
-                            const h = e.nativeEvent.layout.height;
-                            if (Math.abs(h - measuredRowHeight) > 1) setMeasuredRowHeight(h);
-                          }
-                        : undefined
-                    }
-                  >
-                    <View style={[styles.summaryDot, { backgroundColor: plate.color }]} />
-                    <Text style={styles.summaryText}>{plate.weight} {unit}</Text>
-                  </View>
-                ))}
-              </View>
-            ))}
-          </View>
+            <Text
+              style={styles.label}
+              onLayout={(e) => {
+                const h = e.nativeEvent.layout.height;
+                if (Math.abs(h - measuredLabelHeight) > 1) setMeasuredLabelHeight(h);
+              }}
+            >
+              Plates
+            </Text>
+            <View style={styles.summaryColumns}>
+              {displayedColumnChunks.map((chunk, colIdx) => (
+                <View key={colIdx} style={styles.summaryColumn}>
+                  {chunk.map((plate, index) => (
+                    <View
+                      key={`summary-${plate.weight}-${colIdx}-${index}`}
+                      style={styles.summaryRow}
+                      onLayout={
+                        colIdx === 0 && index === 0
+                          ? (e) => {
+                              const h = e.nativeEvent.layout.height;
+                              if (Math.abs(h - measuredRowHeight) > 1) setMeasuredRowHeight(h);
+                            }
+                          : undefined
+                      }
+                    >
+                      <View style={[styles.summaryDot, { backgroundColor: plate.color }]} />
+                      <Text style={styles.summaryText}>{plate.weight} {unit}</Text>
+                    </View>
+                  ))}
+                </View>
+              ))}
+            </View>
           </Animated.View>
           {showTotals && (
             <View
@@ -601,7 +610,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
                 if (Math.abs(h - measuredFooterHeight) > 1) setMeasuredFooterHeight(h);
               }}
             >
-              <View style={styles.divider} />
+              {hasAnyPlates && <View style={styles.divider} />}
               <Animated.View style={[styles.summaryRow, summaryAnimStyle]}>
                 <View style={{ width: 10, alignItems: "center" }}>
                   <Ionicons
@@ -737,5 +746,26 @@ const styles = StyleSheet.create({
     height: StyleSheet.hairlineWidth,
     backgroundColor: Colors.glassSeparator,
     marginVertical: 10,
+  },
+  infoBox: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: Colors.glassBorder,
+    overflow: "hidden",
+    padding: 12,
+    marginBottom: 14,
+  },
+  infoBoxOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: Colors.glassBg,
+  },
+  infoText: {
+    flex: 1,
+    fontSize: 15,
+    fontFamily: "Inter_500Medium",
+    color: Colors.textSecondary,
   },
 });

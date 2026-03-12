@@ -18,6 +18,7 @@ interface BarbellVisualProps {
   totalWeight?: number;
   barWeight?: number;
   errorMessage?: string;
+  infoMessage?: string;
 }
 
 const PLATE_SPACING = 2;
@@ -215,7 +216,7 @@ const FALLBACK_FOOTER_HEIGHT = 48;
 /** Fallback error box height (padding 12×2 + ~14px text) used before the first onLayout measurement fires */
 const FALLBACK_ERROR_BOX_HEIGHT = 44;
 
-export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWeight, errorMessage }: BarbellVisualProps) {
+export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWeight, errorMessage, infoMessage }: BarbellVisualProps) {
   const [rowWidth, setRowWidth] = useState(0);
   const [containerHeight, setContainerHeight] = useState(0);
   // Heights measured via onLayout; 0 means "not yet measured" (fallbacks are used instead).
@@ -542,6 +543,23 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
               </View>
             </>
           )}
+          {infoMessage && (
+            <View
+              style={styles.infoBox}
+              accessible={true}
+              accessibilityLabel={infoMessage}
+            >
+              <View style={styles.infoBoxOverlay} />
+              <Ionicons
+                name="information-circle-outline"
+                size={16}
+                color={Colors.textSecondary}
+                accessible={false}
+                importantForAccessibility="no"
+              />
+              <Text style={styles.infoText} accessible={false}>{infoMessage}</Text>
+            </View>
+          )}
           {showTotals && (
             <View
               style={{ gap: SUMMARY_WRAP_GAP }}
@@ -683,5 +701,25 @@ const styles = StyleSheet.create({
     height: StyleSheet.hairlineWidth,
     backgroundColor: Colors.glassSeparator,
     marginVertical: 10,
+  },
+  infoBox: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: Colors.glassBorder,
+    overflow: "hidden",
+    padding: 12,
+  },
+  infoBoxOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: Colors.glassBg,
+  },
+  infoText: {
+    flex: 1,
+    fontSize: 14,
+    fontFamily: "Inter_500Medium",
+    color: Colors.textSecondary,
   },
 });

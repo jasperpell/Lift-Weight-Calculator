@@ -62,17 +62,9 @@ function ResultCard() {
     );
   }
 
+  // Empty bar case: message is rendered inside BarbellVisual above the totals row
   if (result.plates.length === 0) {
-    return (
-      <Animated.View entering={FadeInDown.duration(300).springify()}>
-        <GlassCard>
-          <View style={styles.emptyBarWrap}>
-            <Ionicons name="information-circle-outline" size={18} color={Colors.textSecondary} style={styles.emptyBarIcon} />
-            <Text style={styles.emptyBarText}>Your target weight requires no plates. Change your target weight below.</Text>
-          </View>
-        </GlassCard>
-      </Animated.View>
-    );
+    return null;
   }
 
   // Success with plates: plate list and calculation are shown inside BarbellVisual
@@ -174,6 +166,11 @@ export default function CalculatorScreen() {
             perSideWeight={result?.perSideWeight}
             totalWeight={result?.totalWeight}
             barWeight={barWeight}
+            infoMessage={
+              result && result.success && result.plates.length === 0
+                ? "Your target weight requires no plates. Change your target weight below."
+                : undefined
+            }
             errorMessage={
               result && !result.success && result.leftover > PLATE_CALC_TOLERANCE
                 ? `Cannot reach ${targetInput} ${unit} with the current plate inventory.${result.totalWeight != null ? ` Closest possible: ${result.totalWeight} ${unit}.` : ""}`
@@ -328,21 +325,6 @@ const styles = StyleSheet.create({
   },
 
   // Result card content
-  emptyBarWrap: {
-    padding: 20,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  emptyBarIcon: {
-    opacity: 0.7,
-  },
-  emptyBarText: {
-    fontSize: 15,
-    fontFamily: "Inter_400Regular",
-    color: Colors.textSecondary,
-    flex: 1,
-  },
   errorState: {
     flexDirection: "row",
     alignItems: "center",

@@ -42,6 +42,10 @@ const OFF_SCREEN_DIST = 500;
 const ANIMATION_BUFFER_MS = 80;
 /** Debounce (ms): after plates change, wait this long before sliding new plates on */
 const SETTLE_DEBOUNCE_MS = 300;
+/** Duration for the info message to fade out */
+const INFO_FADE_OUT_MS = 220;
+/** Duration for the info message to fade in */
+const INFO_FADE_IN_MS = 220;
 
 /**
  * Returns a scaled dimension (height or width) for a plate given the full sorted-descending list
@@ -245,6 +249,8 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   const fadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Timer ref for the fade transition on the summary plate list.
   const plateListFadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Timer ref for the info message fade animation.
+  const infoFadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // startExitRef breaks the circular dep between tryEnter (which calls startExit after enter completes)
   // and startExit (which depends on tryEnter).
@@ -342,6 +348,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
       if (settleTimerRef.current !== null) clearTimeout(settleTimerRef.current);
       if (fadeTimerRef.current !== null) clearTimeout(fadeTimerRef.current);
       if (plateListFadeTimerRef.current !== null) clearTimeout(plateListFadeTimerRef.current);
+      if (infoFadeTimerRef.current !== null) clearTimeout(infoFadeTimerRef.current);
     };
   }, []);
 
@@ -442,6 +449,20 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
     opacity: plateListOpacity.value,
   }));
 
+  // Info message fade animation.
+  // `infoMounted` keeps the info box in the DOM during its fade-out so the animation is visible.
+  // `summaryAllowed` gates the plate-list summary from appearing before the info message has
+  // fully faded away — ensuring the two sections never overlap.
+  const initialInfoShowing = !!infoMessage && plates.length === 0;
+  const infoOpacity = useSharedValue(initialInfoShowing ? 1 : 0);
+  const [infoMounted, setInfoMounted] = useState(initialInfoShowing);
+  const [summaryAllowed, setSummaryAllowed] = useState(!initialInfoShowing);
+  const prevInfoShowRef = useRef(initialInfoShowing);
+
+  const infoAnimStyle = useAnimatedStyle(() => ({
+    opacity: infoOpacity.value,
+  }));
+
   // Plates list renders from the lagged `displayedSummaryPlates` so the fade animation can
   // swap in the new content at the opacity trough without a visible jump.
   // `totalPlateCount` is derived from the current `plates` prop (not lagged) so the column
@@ -482,6 +503,37 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   // Keep the summary mounted while either the incoming plates or the lagged displayed
   // plates are non-empty so the old content can fade out cleanly.
   const hasAnyPlates = hasSummaryPlates || displayedExpandedPlates.length > 0;
+
+  // Coordinate the info message fade-out with the plate list fade-in.
+  // When transitioning from "empty bar" (info visible) to "has plates" (summary visible),
+  // the info message fades out first; the plate list only appears after the info is gone.
+  // When transitioning back (plates removed), the info message fades in after the plate list fades out.
+  useEffect(() => {
+    const shouldShowInfo = !!infoMessage && !hasAnyPlates;
+    const wasShowingInfo = prevInfoShowRef.current;
+    prevInfoShowRef.current = shouldShowInfo;
+
+    if (shouldShowInfo === wasShowingInfo) return;
+
+    if (infoFadeTimerRef.current !== null) clearTimeout(infoFadeTimerRef.current);
+
+    if (shouldShowInfo) {
+      // Plates removed → fade info message in.
+      infoOpacity.value = 0;
+      setInfoMounted(true);
+      infoOpacity.value = withTiming(1, { duration: INFO_FADE_IN_MS, easing: Easing.out(Easing.ease) });
+    } else {
+      // Plates arrived → fade info message out, then allow plate list to appear.
+      setSummaryAllowed(false);
+      setInfoMounted(true); // keep mounted while fading out
+      infoOpacity.value = withTiming(0, { duration: INFO_FADE_OUT_MS, easing: Easing.in(Easing.ease) });
+      infoFadeTimerRef.current = setTimeout(() => {
+        infoFadeTimerRef.current = null;
+        setInfoMounted(false);
+        setSummaryAllowed(true);
+      }, INFO_FADE_OUT_MS);
+    }
+  }, [hasAnyPlates, infoMessage]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // +SUMMARY_COLUMN_GAP in both numerator and denominator accounts for the fact that only
   // (rows - 1) gaps are needed, so the last row's gap should not be charged against capacity.
@@ -545,15 +597,17 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
         </View>
       </View>
 
-      {infoMessage && !hasAnyPlates && (
-        <View style={styles.infoBox}>
-          <View style={styles.infoBoxOverlay} />
-          <Ionicons name="information-circle" size={16} color={Colors.textSecondary} />
-          <Text style={styles.infoText}>{infoMessage}</Text>
-        </View>
+      {infoMounted && (
+        <Animated.View style={infoAnimStyle}>
+          <View style={styles.infoBox}>
+            <View style={styles.infoBoxOverlay} />
+            <Ionicons name="information-circle" size={16} color={Colors.textSecondary} />
+            <Text style={styles.infoText}>{infoMessage}</Text>
+          </View>
+        </Animated.View>
       )}
 
-      {hasAnyPlates && (
+      {hasAnyPlates && summaryAllowed && (
         <View style={styles.summaryWrap}>
           {errorMessage && (
             <View

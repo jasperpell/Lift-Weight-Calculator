@@ -492,6 +492,23 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
         </View>
       </View>
 
+      {infoMessage && (
+        <View
+          style={styles.infoBox}
+          accessible={true}
+          accessibilityLabel={infoMessage}
+        >
+          <View style={styles.infoBoxOverlay} />
+          <Ionicons
+            name="information-circle-outline"
+            size={16}
+            color={Colors.textSecondary}
+            accessible={false}
+            importantForAccessibility="no"
+          />
+          <Text style={styles.infoText} accessible={false}>{infoMessage}</Text>
+        </View>
+      )}
       {(summaryPlates.length > 0 || showTotals) && (
         <View style={styles.summaryWrap}>
           {errorMessage && (
@@ -542,23 +559,6 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
                 ))}
               </View>
             </>
-          )}
-          {infoMessage && (
-            <View
-              style={styles.infoBox}
-              accessible={true}
-              accessibilityLabel={infoMessage}
-            >
-              <View style={styles.infoBoxOverlay} />
-              <Ionicons
-                name="information-circle-outline"
-                size={16}
-                color={Colors.textSecondary}
-                accessible={false}
-                importantForAccessibility="no"
-              />
-              <Text style={styles.infoText} accessible={false}>{infoMessage}</Text>
-            </View>
           )}
           {showTotals && (
             <View
@@ -711,6 +711,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.glassBorder,
     overflow: "hidden",
     padding: 12,
+    marginTop: 14,
   },
   infoBoxOverlay: {
     ...StyleSheet.absoluteFillObject,

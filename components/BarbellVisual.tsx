@@ -492,24 +492,25 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
         </View>
       </View>
 
-      {infoMessage && (
-        <View
-          style={styles.infoBox}
-          accessible={true}
-          accessibilityLabel={infoMessage}
-        >
-          <View style={styles.infoBoxOverlay} />
-          <Ionicons
-            name="information-circle-outline"
-            size={16}
-            color={Colors.textSecondary}
-            accessible={false}
-            importantForAccessibility="no"
-          />
-          <Text style={styles.infoText} accessible={false}>{infoMessage}</Text>
-        </View>
-      )}
-      {(summaryPlates.length > 0 || showTotals) && (
+      <View>
+        {infoMessage && (
+          <View
+            style={styles.infoBox}
+            accessible={true}
+            accessibilityLabel={infoMessage}
+          >
+            <View style={styles.infoBoxOverlay} />
+            <Ionicons
+              name="information-circle-outline"
+              size={16}
+              color={Colors.textSecondary}
+              accessible={false}
+              importantForAccessibility="no"
+            />
+            <Text style={styles.infoText} accessible={false}>{infoMessage}</Text>
+          </View>
+        )}
+        {(summaryPlates.length > 0 || showTotals) && (
         <View style={styles.summaryWrap}>
           {errorMessage && (
             <View
@@ -589,6 +590,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
           )}
         </View>
       )}
+      </View>
     </View>
   );
 }
@@ -635,7 +637,6 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   summaryWrap: {
-    marginTop: 14,
     gap: 6,
   },
   errorBox: {
@@ -711,7 +712,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.glassBorder,
     overflow: "hidden",
     padding: 12,
-    marginTop: 14,
+    marginBottom: 14,
   },
   infoBoxOverlay: {
     ...StyleSheet.absoluteFillObject,

@@ -6,6 +6,8 @@ import Animated, {
   withTiming,
   withDelay,
   Easing,
+  FadeIn,
+  FadeOut,
 } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
 import { PlateResult } from "@/lib/calculator";
@@ -42,6 +44,10 @@ const OFF_SCREEN_DIST = 500;
 const ANIMATION_BUFFER_MS = 80;
 /** Debounce (ms): after plates change, wait this long before sliding new plates on */
 const SETTLE_DEBOUNCE_MS = 300;
+/** Duration (ms) for an element to fade out */
+const FADE_OUT_MS = 140;
+/** Duration (ms) for an element to fade in */
+const FADE_IN_MS = 260;
 
 /**
  * Returns a scaled dimension (height or width) for a plate given the full sorted-descending list
@@ -250,6 +256,12 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   // and startExit (which depends on tryEnter).
   const startExitRef = useRef<(() => void) | null>(null);
 
+  // Track whether the info message was visible in the previous render.
+  // Used to delay the summary entering animation when transitioning from info → plates,
+  // so the summary does not start fading in before the info message finishes fading out.
+  // Updated via useEffect (after hasAnyPlates is derived) to avoid render-time mutation.
+  const infoVisibleRef = useRef(false);
+
   const updateDisplayedPlates = useCallback((p: PlateResult[]) => {
     displayedPlatesRef.current = p;
     setDisplayedPlates(p);
@@ -379,9 +391,6 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
     if (prevSummaryKeyRef.current === summaryKey) return;
     prevSummaryKeyRef.current = summaryKey;
 
-    const FADE_OUT_MS = 140;
-    const FADE_IN_MS = 260;
-
     if (fadeTimerRef.current !== null) clearTimeout(fadeTimerRef.current);
 
     // Snapshot the incoming values so the timeout closure captures the right data even
@@ -417,9 +426,6 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   useEffect(() => {
     if (prevPlateListKeyRef.current === plateListKey) return;
     prevPlateListKeyRef.current = plateListKey;
-
-    const FADE_OUT_MS = 140;
-    const FADE_IN_MS = 260;
 
     if (plateListFadeTimerRef.current !== null) clearTimeout(plateListFadeTimerRef.current);
 
@@ -482,6 +488,15 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   // Keep the summary mounted while either the incoming plates or the lagged displayed
   // plates are non-empty so the old content can fade out cleanly.
   const hasAnyPlates = hasSummaryPlates || displayedExpandedPlates.length > 0;
+
+  // Must match the render condition for the info box (infoMessage && !hasAnyPlates).
+  // wasInfoVisible reads the ref before this render updates it; the ref is then updated
+  // after render via useEffect so mutations don't happen during the render phase.
+  const infoIsVisible = !!(infoMessage && !hasAnyPlates);
+  const wasInfoVisible = infoVisibleRef.current;
+  useEffect(() => {
+    infoVisibleRef.current = infoIsVisible;
+  }, [infoIsVisible]);
 
   // +SUMMARY_COLUMN_GAP in both numerator and denominator accounts for the fact that only
   // (rows - 1) gaps are needed, so the last row's gap should not be charged against capacity.
@@ -546,15 +561,22 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
       </View>
 
       {infoMessage && !hasAnyPlates && (
-        <View style={styles.infoBox}>
+        <Animated.View
+          entering={FadeIn.duration(FADE_IN_MS)}
+          exiting={FadeOut.duration(FADE_OUT_MS)}
+          style={styles.infoBox}
+        >
           <View style={styles.infoBoxOverlay} />
           <Ionicons name="information-circle" size={16} color={Colors.textSecondary} />
           <Text style={styles.infoText}>{infoMessage}</Text>
-        </View>
+        </Animated.View>
       )}
 
       {hasAnyPlates && (
-        <View style={styles.summaryWrap}>
+        <Animated.View
+          entering={FadeIn.duration(FADE_IN_MS).delay(wasInfoVisible ? FADE_OUT_MS : 0)}
+          style={styles.summaryWrap}
+        >
           {errorMessage && (
             <View
               style={styles.errorBox}
@@ -629,7 +651,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
               </Animated.View>
             </View>
           )}
-        </View>
+        </Animated.View>
       )}
     </View>
   );

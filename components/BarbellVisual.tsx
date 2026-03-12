@@ -259,9 +259,8 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   // Track whether the info message was visible in the previous render.
   // Used to delay the summary entering animation when transitioning from info → plates,
   // so the summary does not start fading in before the info message finishes fading out.
-  const infoVisibleRef = useRef(!!(infoMessage && !plates.length));
-  const wasInfoVisible = infoVisibleRef.current;
-  infoVisibleRef.current = !!(infoMessage && !plates.length);
+  // Updated via useEffect (after hasAnyPlates is derived) to avoid render-time mutation.
+  const infoVisibleRef = useRef(false);
 
   const updateDisplayedPlates = useCallback((p: PlateResult[]) => {
     displayedPlatesRef.current = p;
@@ -489,6 +488,15 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   // Keep the summary mounted while either the incoming plates or the lagged displayed
   // plates are non-empty so the old content can fade out cleanly.
   const hasAnyPlates = hasSummaryPlates || displayedExpandedPlates.length > 0;
+
+  // Must match the render condition for the info box (infoMessage && !hasAnyPlates).
+  // wasInfoVisible reads the ref before this render updates it; the ref is then updated
+  // after render via useEffect so mutations don't happen during the render phase.
+  const infoIsVisible = !!(infoMessage && !hasAnyPlates);
+  const wasInfoVisible = infoVisibleRef.current;
+  useEffect(() => {
+    infoVisibleRef.current = infoIsVisible;
+  }, [infoIsVisible]);
 
   // +SUMMARY_COLUMN_GAP in both numerator and denominator accounts for the fact that only
   // (rows - 1) gaps are needed, so the last row's gap should not be charged against capacity.

@@ -67,7 +67,7 @@ function ResultCard() {
       <Animated.View entering={FadeInDown.duration(300).springify()}>
         <GlassCard>
           <View style={styles.emptyBarWrap}>
-            <Ionicons name="information-circle-outline" size={28} color={Colors.textSecondary} style={styles.emptyBarIcon} />
+            <Ionicons name="information-circle-outline" size={18} color={Colors.textSecondary} style={styles.emptyBarIcon} />
             <Text style={styles.emptyBarText}>Your target weight requires no plates. Change your target weight below.</Text>
           </View>
         </GlassCard>
@@ -330,6 +330,7 @@ const styles = StyleSheet.create({
   // Result card content
   emptyBarWrap: {
     padding: 20,
+    flexDirection: "row",
     alignItems: "center",
     gap: 8,
   },
@@ -340,7 +341,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: "Inter_400Regular",
     color: Colors.textSecondary,
-    textAlign: "center",
+    flex: 1,
   },
   errorState: {
     flexDirection: "row",

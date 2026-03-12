@@ -474,20 +474,26 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
 
   // Guard when there are no plates to avoid NaN / division-by-zero in the column math.
   const hasSummaryPlates = totalPlateCount > 0;
-  // +SUMMARY_COLUMN_GAP in both numerator and denominator accounts for the fact that only
-  // (rows - 1) gaps are needed, so the last row's gap should not be charged against capacity.
-  const rowsPerCol =
-    hasSummaryPlates && plateRowsAvailable > 0
-      ? Math.max(1, Math.floor((plateRowsAvailable + SUMMARY_COLUMN_GAP) / (effectiveRowHeight + SUMMARY_COLUMN_GAP)))
-      : hasSummaryPlates
-      ? totalPlateCount
-      : 1;
-  const numColumns = hasSummaryPlates
-    ? Math.max(1, Math.ceil(totalPlateCount / rowsPerCol))
-    : 0;
 
   // Column chunks for the faded (lagged) plate list rendered inside summaryColumns.
   const displayedExpandedPlates = expandPlates(displayedSummaryPlates);
+
+  // Keep the summary mounted while either the incoming plates or the lagged displayed
+  // plates are non-empty so the old content can fade out cleanly.
+  const hasAnyPlates = hasSummaryPlates || displayedExpandedPlates.length > 0;
+
+  // +SUMMARY_COLUMN_GAP in both numerator and denominator accounts for the fact that only
+  // (rows - 1) gaps are needed, so the last row's gap should not be charged against capacity.
+  // Use the incoming plate count for layout when available; fall back to the displayed count
+  // during fade-out (when incoming plates is empty but old content is still visible).
+  const effectivePlateCount = totalPlateCount > 0 ? totalPlateCount : displayedExpandedPlates.length;
+  const rowsPerCol =
+    hasAnyPlates && plateRowsAvailable > 0
+      ? Math.max(1, Math.floor((plateRowsAvailable + SUMMARY_COLUMN_GAP) / (effectiveRowHeight + SUMMARY_COLUMN_GAP)))
+      : hasAnyPlates
+      ? effectivePlateCount
+      : 1;
+
   const displayedColumnChunks: PlateResult[][] =
     displayedExpandedPlates.length > 0
       ? Array.from({ length: Math.max(1, Math.ceil(displayedExpandedPlates.length / rowsPerCol)) }, (_, c) =>
@@ -538,7 +544,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
         </View>
       </View>
 
-      {hasSummaryPlates && (
+      {(hasSummaryPlates || displayedColumnChunks.length > 0) && (
         <View style={styles.summaryWrap}>
           {errorMessage && (
             <View

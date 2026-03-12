@@ -242,6 +242,8 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
 
   // Timer ref for the fade transition on the summary totals row.
   const fadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Timer ref for the fade transition on the plate list.
+  const plateListFadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // startExitRef breaks the circular dep between tryEnter (which calls startExit after enter completes)
   // and startExit (which depends on tryEnter).
@@ -338,6 +340,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
       if (animTimerRef.current !== null) clearTimeout(animTimerRef.current);
       if (settleTimerRef.current !== null) clearTimeout(settleTimerRef.current);
       if (fadeTimerRef.current !== null) clearTimeout(fadeTimerRef.current);
+      if (plateListFadeTimerRef.current !== null) clearTimeout(plateListFadeTimerRef.current);
     };
   }, []);
 
@@ -401,8 +404,48 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
     opacity: summaryOpacity.value,
   }));
 
-  // Plates list uses the `plates` prop directly so it updates immediately without animation.
-  const summaryPlates = expandPlates(plates);
+  // Fade transition for the plate list (summaryColumns).
+  // `displayedSummaryPlates` lags behind `plates` so the old list remains visible while fading
+  // out; the new list appears after the fade bottoms out, then fades back in.
+  const plateListOpacity = useSharedValue(1);
+  const [displayedSummaryPlates, setDisplayedSummaryPlates] = useState<PlateResult[]>(() => plates);
+
+  const plateListKey = platesKey(plates);
+  const prevPlateListKeyRef = useRef(plateListKey);
+
+  useEffect(() => {
+    if (prevPlateListKeyRef.current === plateListKey) return;
+    prevPlateListKeyRef.current = plateListKey;
+
+    const FADE_OUT_MS = 140;
+    const FADE_IN_MS = 260;
+
+    if (plateListFadeTimerRef.current !== null) clearTimeout(plateListFadeTimerRef.current);
+
+    // Snapshot the incoming plates so the timeout closure captures the right data even
+    // if the prop changes again before it fires.
+    const snapshotPlates = plates;
+
+    plateListOpacity.value = withTiming(0, { duration: FADE_OUT_MS, easing: Easing.in(Easing.ease) });
+
+    plateListFadeTimerRef.current = setTimeout(() => {
+      plateListFadeTimerRef.current = null;
+      setDisplayedSummaryPlates(snapshotPlates);
+      plateListOpacity.value = withTiming(1, { duration: FADE_IN_MS, easing: Easing.out(Easing.ease) });
+    }, FADE_OUT_MS);
+    // `plates` is intentionally omitted from the deps array: it is captured as a snapshot
+    // inside the closure. `plateListKey` already re-runs this effect whenever plates change.
+  }, [plateListKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const plateListAnimStyle = useAnimatedStyle(() => ({
+    opacity: plateListOpacity.value,
+  }));
+
+  // Plates list renders from the lagged `displayedSummaryPlates` so the fade animation can
+  // swap in the new content at the opacity trough without a visible jump.
+  // `totalPlateCount` is derived from the current `plates` prop (not lagged) so the column
+  // layout math stays correct even during the fade transition.
+  const totalPlateCount = expandPlates(plates).length;
   const showTotals = displayedPerSideWeight !== undefined && displayedTotalWeight !== undefined;
 
   // Dimensions derived from the measured row width (W) using fixed ratios.
@@ -430,23 +473,33 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
       : 0;
 
   // Guard when there are no plates to avoid NaN / division-by-zero in the column math.
-  const hasSummaryPlates = summaryPlates.length > 0;
+  const hasSummaryPlates = totalPlateCount > 0;
+
+  // Column chunks for the faded (lagged) plate list rendered inside summaryColumns.
+  const displayedExpandedPlates = expandPlates(displayedSummaryPlates);
+
+  // Keep the summary mounted while either the incoming plates or the lagged displayed
+  // plates are non-empty so the old content can fade out cleanly.
+  const hasAnyPlates = hasSummaryPlates || displayedExpandedPlates.length > 0;
+
   // +SUMMARY_COLUMN_GAP in both numerator and denominator accounts for the fact that only
   // (rows - 1) gaps are needed, so the last row's gap should not be charged against capacity.
+  // Use the incoming plate count for layout when available; fall back to the displayed count
+  // during fade-out (when incoming plates is empty but old content is still visible).
+  const effectivePlateCount = totalPlateCount > 0 ? totalPlateCount : displayedExpandedPlates.length;
   const rowsPerCol =
-    hasSummaryPlates && plateRowsAvailable > 0
+    hasAnyPlates && plateRowsAvailable > 0
       ? Math.max(1, Math.floor((plateRowsAvailable + SUMMARY_COLUMN_GAP) / (effectiveRowHeight + SUMMARY_COLUMN_GAP)))
-      : hasSummaryPlates
-      ? summaryPlates.length
+      : hasAnyPlates
+      ? effectivePlateCount
       : 1;
-  const numColumns = hasSummaryPlates
-    ? Math.max(1, Math.ceil(summaryPlates.length / rowsPerCol))
-    : 0;
-  const columnChunks: PlateResult[][] = hasSummaryPlates
-    ? Array.from({ length: numColumns }, (_, c) =>
-        summaryPlates.slice(c * rowsPerCol, (c + 1) * rowsPerCol)
-      )
-    : [];
+
+  const displayedColumnChunks: PlateResult[][] =
+    displayedExpandedPlates.length > 0
+      ? Array.from({ length: Math.max(1, Math.ceil(displayedExpandedPlates.length / rowsPerCol)) }, (_, c) =>
+          displayedExpandedPlates.slice(c * rowsPerCol, (c + 1) * rowsPerCol)
+        )
+      : [];
 
   return (
     <View
@@ -491,7 +544,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
         </View>
       </View>
 
-      {summaryPlates.length > 0 && (
+      {(hasSummaryPlates || displayedColumnChunks.length > 0) && (
         <View style={styles.summaryWrap}>
           {errorMessage && (
             <View
@@ -506,6 +559,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
               <Text style={styles.errorText}>{errorMessage}</Text>
             </View>
           )}
+          <Animated.View style={[styles.plateListContent, plateListAnimStyle]}>
           <Text
             style={styles.label}
             onLayout={(e) => {
@@ -516,7 +570,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
             Plates
           </Text>
           <View style={styles.summaryColumns}>
-            {columnChunks.map((chunk, colIdx) => (
+            {displayedColumnChunks.map((chunk, colIdx) => (
               <View key={colIdx} style={styles.summaryColumn}>
                 {chunk.map((plate, index) => (
                   <View
@@ -538,6 +592,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
               </View>
             ))}
           </View>
+          </Animated.View>
           {showTotals && (
             <View
               style={{ gap: SUMMARY_WRAP_GAP }}
@@ -614,6 +669,9 @@ const styles = StyleSheet.create({
   },
   summaryWrap: {
     marginTop: 14,
+    gap: 6,
+  },
+  plateListContent: {
     gap: 6,
   },
   errorBox: {

@@ -64,10 +64,13 @@ function ResultCard() {
 
   if (result.plates.length === 0) {
     return (
-      <Animated.View entering={FadeInDown.duration(300).springify()}>
-        <GlassCard>
-          <View style={styles.emptyBarWrap}>
-            <Text style={styles.emptyBarText}>Bar only — no plates needed</Text>
+      <Animated.View entering={FadeInDown.duration(300).springify()} style={styles.noPlatesAlertWrap}>
+        <GlassCard style={styles.noPlatesAlertCard}>
+          <View style={styles.noPlatesAlertInner}>
+            <Ionicons name="information-circle" size={20} color={Colors.warning} accessibilityLabel="Information" />
+            <Text style={styles.noPlatesAlertText}>
+              Your target weight requires no plates. Change your target weight below.
+            </Text>
           </View>
         </GlassCard>
       </Animated.View>
@@ -327,14 +330,23 @@ const styles = StyleSheet.create({
   },
 
   // Result card content
-  emptyBarWrap: {
-    padding: 20,
+  noPlatesAlertWrap: {
     alignItems: "center",
   },
-  emptyBarText: {
-    fontSize: 15,
-    fontFamily: "Inter_400Regular",
-    color: Colors.textSecondary,
+  noPlatesAlertCard: {
+    alignSelf: "stretch",
+  },
+  noPlatesAlertInner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    padding: 16,
+  },
+  noPlatesAlertText: {
+    flex: 1,
+    fontSize: 14,
+    fontFamily: "Inter_500Medium",
+    color: Colors.warning,
   },
   errorState: {
     flexDirection: "row",

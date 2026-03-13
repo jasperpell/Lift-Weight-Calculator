@@ -147,7 +147,7 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   const result = useMemo<CalculationResult | null>(() => {
     if (!loaded) return null;
     if (effectiveTarget <= 0) return null;
-    return calculate(effectiveTarget, barWeight, inventory, unit === "kg" ? MAX_WEIGHT_KG : MAX_WEIGHT_LB);
+    return calculate(effectiveTarget, barWeight, inventory, unit === "kg" ? MAX_WEIGHT_KG : MAX_WEIGHT_LB, unit);
   }, [effectiveTarget, barWeight, inventory, loaded, unit]);
 
   const value = useMemo<CalculatorContextValue>(

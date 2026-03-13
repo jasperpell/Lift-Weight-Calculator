@@ -23,7 +23,6 @@ import { useCalculator } from "@/context/calculator-context";
 import { calculate, MAX_WEIGHT_KG, MAX_WEIGHT_LB } from "@/lib/calculator";
 import { SegmentControl } from "@/components/SegmentControl";
 import { BarbellVisual } from "@/components/BarbellVisual";
-import { PLATE_CALC_TOLERANCE } from "@/lib/calculator";
 
 function GlassCard({ children, style, error }: { children: React.ReactNode; style?: any; error?: boolean }) {
   return (
@@ -47,8 +46,8 @@ function ResultCard() {
   if (!result) return null;
 
   if (!result.success) {
-    // "Not enough plates" error: shown inside BarbellVisual, above the plates list
-    if (result.leftover > PLATE_CALC_TOLERANCE) return null;
+    // Errors where plates are shown: handled inside BarbellVisual with error state
+    if (result.plates.length > 0) return null;
 
     return (
       <Animated.View entering={FadeInDown.duration(300).springify()}>
@@ -92,7 +91,7 @@ export default function CalculatorScreen() {
       const next = Math.max(barWeight, Math.min(maxWeight, Math.round((current + delta) * 1000) / 1000));
       if (next === current) return;
       if (dir === 1) {
-        const trial = calculate(next, barWeight, inventory, maxWeight);
+        const trial = calculate(next, barWeight, inventory, maxWeight, unit);
         if (!trial.success) return;
       }
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -172,9 +171,7 @@ export default function CalculatorScreen() {
                 : undefined
             }
             errorMessage={
-              result && !result.success && result.leftover > PLATE_CALC_TOLERANCE
-                ? `Cannot reach ${targetInput} ${unit} with the current plate inventory.${result.totalWeight != null ? ` Closest possible: ${result.totalWeight} ${unit}.` : ""}`
-                : undefined
+              result && !result.success ? result.errorMessage : undefined
             }
           />
         </View>

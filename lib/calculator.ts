@@ -48,7 +48,8 @@ export function calculate(
   targetTotal: number,
   barWeight: number,
   inventory: PlateEntry[],
-  maxTotalWeight?: number
+  maxTotalWeight?: number,
+  unit?: string
 ): CalculationResult {
   if (maxTotalWeight !== undefined && targetTotal > maxTotalWeight) {
     return {
@@ -57,7 +58,7 @@ export function calculate(
       totalWeight: targetTotal,
       plates: [],
       leftover: 0,
-      errorMessage: `Target exceeds the maximum supported weight of ${maxTotalWeight}`,
+      errorMessage: `Target exceeds the maximum supported weight of ${maxTotalWeight}${unit ? ` ${unit}` : ""}`,
     };
   }
 
@@ -68,7 +69,7 @@ export function calculate(
       totalWeight: targetTotal,
       plates: [],
       leftover: 0,
-      errorMessage: `Target must be at least the bar weight (${barWeight})`,
+      errorMessage: `Target must be at least the bar weight (${barWeight}${unit ? ` ${unit}` : ""})`,
     };
   }
 
@@ -110,13 +111,15 @@ export function calculate(
   usedPlates.sort((a, b) => b.weight - a.weight);
 
   if (leftover > PLATE_CALC_TOLERANCE) {
+    const shortBy = Math.round(leftover * 2 * 1000) / 1000;
+    const closest = Math.round((targetTotal - leftover * 2) * 1000) / 1000;
     return {
       success: false,
       perSideWeight: perSide - leftover,
       totalWeight: targetTotal - leftover * 2,
       plates: usedPlates,
       leftover,
-      errorMessage: `Cannot reach ${targetTotal} — ${leftover * 2} short. Closest: ${targetTotal - leftover * 2}`,
+      errorMessage: `Cannot reach ${targetTotal}${unit ? ` ${unit}` : ""} — ${shortBy}${unit ? ` ${unit}` : ""} short. Closest: ${closest}${unit ? ` ${unit}` : ""}`,
     };
   }
 

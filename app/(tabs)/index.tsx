@@ -5,7 +5,6 @@ import {
   StyleSheet,
   TextInput,
   Pressable,
-  ScrollView,
   Platform,
   Keyboard,
   Alert,
@@ -23,8 +22,9 @@ import Animated, {
 
 import { Colors } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
-import { BarbellVisual } from "@/components/BarbellVisual";
+import { calculate, MAX_WEIGHT_KG, MAX_WEIGHT_LB } from "@/lib/calculator";
 import { SegmentControl } from "@/components/SegmentControl";
+import { BarbellVisual } from "@/components/BarbellVisual";
 
 function GlassCard({ children, style, error }: { children: React.ReactNode; style?: any; error?: boolean }) {
   return (
@@ -43,51 +43,33 @@ function GlassCard({ children, style, error }: { children: React.ReactNode; styl
 }
 
 function ResultCard() {
-  const { result, unit, barWeight } = useCalculator();
+  const { result } = useCalculator();
 
   if (!result) return null;
 
-  return (
-    <Animated.View
-      entering={FadeInDown.duration(300).springify()}
-    >
-      <GlassCard error={!result.success}>
-        {result.success ? (
-          <>
-            {result.plates.length > 0 ? (
-              <View style={styles.barbellWrap}>
-                <BarbellVisual plates={result.plates} barWeight={barWeight} unit={unit} />
-              </View>
-            ) : (
-              <View style={styles.emptyBarWrap}>
-                <Text style={styles.emptyBarText}>Bar only — no plates needed</Text>
-              </View>
-            )}
+  if (!result.success) {
+    // Errors where plates are shown: handled inside BarbellVisual with error state
+    if (result.plates.length > 0) return null;
 
-            {result.plates.length > 0 && (
-              <View style={styles.plateList}>
-                <Text style={styles.plateSectionTitle}>Plates per side</Text>
-                {result.plates.map((plate, i) => (
-                  <View key={i} style={styles.plateRow}>
-                    <View style={[styles.plateColorDot, { backgroundColor: plate.color }]} />
-                    <Text style={styles.plateWeightText}>{plate.weight}{unit}</Text>
-                    <Text style={styles.plateTotalText}>
-                      × {plate.count}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-            )}
-          </>
-        ) : (
+    return (
+      <Animated.View entering={FadeInDown.duration(300).springify()}>
+        <GlassCard error>
           <View style={styles.errorState}>
             <Ionicons name="alert-circle" size={20} color={Colors.error} />
             <Text style={styles.errorText}>{result.errorMessage}</Text>
           </View>
-        )}
-      </GlassCard>
-    </Animated.View>
-  );
+        </GlassCard>
+      </Animated.View>
+    );
+  }
+
+  // Empty bar case: message is rendered inside BarbellVisual above the totals row
+  if (result.plates.length === 0) {
+    return null;
+  }
+
+  // Success with plates: plate list and calculation are shown inside BarbellVisual
+  return null;
 }
 
 function cleanWeightInput(text: string): string {
@@ -151,7 +133,7 @@ function TargetWeightAndroidModal({
 
 export default function CalculatorScreen() {
   const insets = useSafeAreaInsets();
-  const { unit, setUnit, targetInput, setTargetInput, barWeight, setBarWeight, inventory } = useCalculator();
+  const { unit, setUnit, targetInput, setTargetInput, barWeight, setBarWeight, inventory, result } = useCalculator();
   const inputRef = useRef<TextInput>(null);
   const [showAndroidPrompt, setShowAndroidPrompt] = useState(false);
 
@@ -165,13 +147,19 @@ export default function CalculatorScreen() {
   const adjust = useCallback(
     (dir: 1 | -1) => {
       if (selectedIncrement == null) return;
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       const current = parseFloat(targetInput) || 0;
       const delta = selectedIncrement * 2 * dir;
-      const next = Math.max(barWeight, Math.round((current + delta) * 1000) / 1000);
+      const maxWeight = unit === "kg" ? MAX_WEIGHT_KG : MAX_WEIGHT_LB;
+      const next = Math.max(barWeight, Math.min(maxWeight, Math.round((current + delta) * 1000) / 1000));
+      if (next === current) return;
+      if (dir === 1) {
+        const trial = calculate(next, barWeight, inventory, maxWeight, unit);
+        if (!trial.success) return;
+      }
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       setTargetInput(next.toString());
     },
-    [selectedIncrement, targetInput, barWeight, setTargetInput]
+    [selectedIncrement, targetInput, barWeight, setTargetInput, unit, inventory]
   );
 
   const handleInputChange = useCallback(
@@ -219,15 +207,7 @@ export default function CalculatorScreen() {
         style={StyleSheet.absoluteFill}
       />
 
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={[
-          styles.scroll,
-          { paddingTop: topPad + 20, paddingBottom: 20 },
-        ]}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
+      <View style={[styles.content, { paddingTop: topPad + 20 }]}>
         <Animated.View entering={FadeIn.duration(400)}>
           <Text style={styles.heading}>Calculator</Text>
         </Animated.View>
@@ -265,9 +245,28 @@ export default function CalculatorScreen() {
           </View>
         </View>
 
-        {/* Result */}
+        {/* Barbell — fills remaining space */}
+        <View style={styles.barbellContainer}>
+          <BarbellVisual
+            plates={result?.plates ?? []}
+            unit={unit}
+            perSideWeight={result?.perSideWeight}
+            totalWeight={result?.totalWeight}
+            barWeight={barWeight}
+            infoMessage={
+              result && result.success && result.plates.length === 0
+                ? "Your target weight requires no plates. Change your target weight below."
+                : undefined
+            }
+            errorMessage={
+              result && !result.success ? result.errorMessage : undefined
+            }
+          />
+        </View>
+
+        {/* Result: status message (error or empty bar) */}
         <ResultCard />
-      </ScrollView>
+      </View>
 
       {/* Target weight — sticky footer above nav bar */}
       <View style={[styles.targetFooter, { paddingBottom: footerPad + 12 }]}>
@@ -357,9 +356,11 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
   },
-  scroll: {
+  content: {
+    flex: 1,
     paddingHorizontal: 20,
-    gap: 22,
+    paddingBottom: 12,
+    gap: 16,
   },
   heading: {
     fontSize: 34,
@@ -427,56 +428,11 @@ const styles = StyleSheet.create({
   topRowRight: {
     flex: 1,
   },
-
-  // Result card content
-  barbellWrap: {
-    padding: 20,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Colors.glassSeparator,
-  },
-  emptyBarWrap: {
-    padding: 20,
-    alignItems: "center",
-  },
-  emptyBarText: {
-    fontSize: 15,
-    fontFamily: "Inter_400Regular",
-    color: Colors.textSecondary,
-  },
-  plateList: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    gap: 12,
-  },
-  plateSectionTitle: {
-    fontSize: 11,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.textTertiary,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-    marginBottom: 2,
-  },
-  plateRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  plateColorDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-  },
-  plateWeightText: {
-    fontSize: 15,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.text,
+  barbellContainer: {
     flex: 1,
   },
-  plateTotalText: {
-    fontSize: 15,
-    fontFamily: "Inter_400Regular",
-    color: Colors.textSecondary,
-  },
+
+  // Result card content
   errorState: {
     flexDirection: "row",
     alignItems: "center",

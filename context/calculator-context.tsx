@@ -16,6 +16,8 @@ import {
   DEFAULT_LB_INVENTORY,
   BAR_PRESETS_KG,
   BAR_PRESETS_LB,
+  MAX_WEIGHT_KG,
+  MAX_WEIGHT_LB,
 } from "@/lib/calculator";
 
 type Unit = "kg" | "lb";
@@ -83,17 +85,33 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
         try {
           const saved = JSON.parse(raw);
           const savedUnit: Unit = (saved.unit === "kg" || saved.unit === "lb") ? saved.unit : "kg";
-          const savedBarWeight: number = typeof saved.barWeight === "number" ? saved.barWeight : (savedUnit === "kg" ? DEFAULT_KG_BAR_WEIGHT : DEFAULT_LB_BAR_WEIGHT);
+          const savedBarWeight: number =
+            typeof saved.barWeight === "number"
+              ? saved.barWeight
+              : (savedUnit === "kg" ? DEFAULT_KG_BAR_WEIGHT : DEFAULT_LB_BAR_WEIGHT);
+          const savedInputMode: InputMode =
+            (saved.inputMode === "total" || saved.inputMode === "perside") ? saved.inputMode : "total";
+
           setUnitState(savedUnit);
-          const savedInputMode: InputMode = (saved.inputMode === "total" || saved.inputMode === "perside") ? saved.inputMode : "total";
           setInputModeState(savedInputMode);
           setBarWeightState(savedBarWeight);
-          // Target resets to bar weight on every reload, separately per unit
+
           const targets = initTargetInputs(savedUnit, savedBarWeight);
           setTargetInputKgState(targets.kg);
           setTargetInputLbState(targets.lb);
-          if (Array.isArray(saved.kgInventory)) setKgInventoryState(saved.kgInventory);
-          if (Array.isArray(saved.lbInventory)) setLbInventoryState(saved.lbInventory);
+
+          const legacyInventory = Array.isArray(saved.inventory)
+            ? [...saved.inventory].sort((a, b) => b.weight - a.weight)
+            : null;
+          const savedKgInventory = Array.isArray(saved.kgInventory)
+            ? [...saved.kgInventory].sort((a, b) => b.weight - a.weight)
+            : (savedUnit === "kg" ? legacyInventory : null);
+          const savedLbInventory = Array.isArray(saved.lbInventory)
+            ? [...saved.lbInventory].sort((a, b) => b.weight - a.weight)
+            : (savedUnit === "lb" ? legacyInventory : null);
+
+          if (savedKgInventory) setKgInventoryState(savedKgInventory);
+          if (savedLbInventory) setLbInventoryState(savedLbInventory);
         } catch {}
       } else {
         // Migrate from v1: map the single inventory into the saved unit's slot
@@ -221,8 +239,8 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   const result = useMemo<CalculationResult | null>(() => {
     if (!loaded) return null;
     if (effectiveTarget <= 0) return null;
-    return calculate(effectiveTarget, barWeight, inventory);
-  }, [effectiveTarget, barWeight, inventory, loaded]);
+    return calculate(effectiveTarget, barWeight, inventory, unit === "kg" ? MAX_WEIGHT_KG : MAX_WEIGHT_LB, unit);
+  }, [effectiveTarget, barWeight, inventory, loaded, unit]);
 
   const value = useMemo<CalculatorContextValue>(
     () => ({

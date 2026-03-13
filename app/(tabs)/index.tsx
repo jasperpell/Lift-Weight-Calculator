@@ -1,4 +1,4 @@
-import React, { useRef, useCallback } from "react";
+import React, { useRef, useCallback, useState } from "react";
 import {
   View,
   Text,
@@ -7,6 +7,8 @@ import {
   Pressable,
   Platform,
   Keyboard,
+  Alert,
+  Modal,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { BlurView } from "expo-blur";
@@ -70,10 +72,70 @@ function ResultCard() {
   return null;
 }
 
+function cleanWeightInput(text: string): string {
+  return text.replace(/[^0-9.]/g, "");
+}
+
+function TargetWeightAndroidModal({
+  unit,
+  initialValue,
+  onConfirm,
+  onClose,
+}: {
+  unit: string;
+  initialValue: string;
+  onConfirm: (value: string) => void;
+  onClose: () => void;
+}) {
+  const [value, setValue] = useState(initialValue);
+
+  const handleConfirm = () => {
+    const clean = cleanWeightInput(value);
+    const numericValue = parseFloat(clean);
+
+    if (!clean || Number.isNaN(numericValue) || numericValue <= 0) {
+      Alert.alert("Invalid weight", "Please enter a valid weight greater than 0.");
+      return;
+    }
+    onConfirm(clean);
+    onClose();
+  };
+
+  return (
+    <Modal transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable style={styles.modalOverlay} onPress={onClose}>
+        <Pressable style={styles.androidDialog} onPress={() => {}}>
+          <Text style={styles.androidDialogTitle}>Target Weight</Text>
+          <TextInput
+            style={styles.androidDialogInput}
+            value={value}
+            onChangeText={(t) => setValue(cleanWeightInput(t))}
+            keyboardType="decimal-pad"
+            placeholder={`Weight (${unit})`}
+            placeholderTextColor={Colors.textTertiary}
+            autoFocus
+            returnKeyType="done"
+            onSubmitEditing={handleConfirm}
+          />
+          <View style={styles.androidDialogActions}>
+            <Pressable style={styles.androidDialogCancel} onPress={onClose}>
+              <Text style={styles.androidDialogCancelText}>Cancel</Text>
+            </Pressable>
+            <Pressable style={styles.androidDialogConfirm} onPress={handleConfirm}>
+              <Text style={styles.androidDialogConfirmText}>OK</Text>
+            </Pressable>
+          </View>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
 export default function CalculatorScreen() {
   const insets = useSafeAreaInsets();
   const { unit, setUnit, targetInput, setTargetInput, barWeight, setBarWeight, inventory, result } = useCalculator();
   const inputRef = useRef<TextInput>(null);
+  const [showAndroidPrompt, setShowAndroidPrompt] = useState(false);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
@@ -102,11 +164,37 @@ export default function CalculatorScreen() {
 
   const handleInputChange = useCallback(
     (text: string) => {
-      const clean = text.replace(/[^0-9.]/g, "");
-      setTargetInput(clean);
+      setTargetInput(cleanWeightInput(text));
     },
     [setTargetInput]
   );
+
+  const handleTargetWeightPress = useCallback(() => {
+    if (Platform.OS === "ios") {
+      Alert.prompt(
+        "Target Weight",
+        undefined,
+        (text) => {
+          if (text != null) {
+            const clean = cleanWeightInput(text);
+            const numericValue = parseFloat(clean);
+            if (clean && !Number.isNaN(numericValue) && numericValue > 0) {
+              setTargetInput(clean);
+            } else {
+              Alert.alert("Invalid weight", "Please enter a number greater than zero.");
+            }
+          }
+        },
+        "plain-text",
+        "",
+        "decimal-pad"
+      );
+    } else if (Platform.OS === "android") {
+      setShowAndroidPrompt(true);
+    } else {
+      inputRef.current?.focus();
+    }
+  }, [setTargetInput]);
 
   const TAB_BAR_HEIGHT = Platform.OS === "web" ? 84 : 49;
   const footerPad = TAB_BAR_HEIGHT + insets.bottom;
@@ -206,22 +294,36 @@ export default function CalculatorScreen() {
               <Text style={styles.adjBtnLabelMinus}>{selectedIncrement * 2}</Text>
             </Pressable>
           )}
-          <Pressable style={styles.bigInputWrap} onPress={() => inputRef.current?.focus()}>
+          <Pressable
+            style={styles.bigInputWrap}
+            onPress={handleTargetWeightPress}
+            accessibilityRole="button"
+            accessibilityLabel="Target weight"
+            accessibilityHint="Tap to enter target weight"
+            accessibilityValue={{ text: targetInput ? `${targetInput} ${unit}` : "not set" }}
+          >
             {Platform.OS === "ios" && (
               <BlurView intensity={40} tint="systemUltraThinMaterialDark" style={StyleSheet.absoluteFill} />
             )}
             <View style={[StyleSheet.absoluteFill, styles.glassCardOverlay, { borderRadius: 14 }]} />
-            <TextInput
-              ref={inputRef}
-              style={styles.bigInput}
-              value={targetInput}
-              onChangeText={handleInputChange}
-              keyboardType="decimal-pad"
-              placeholder="0"
-              placeholderTextColor={Colors.textTertiary}
-              returnKeyType="done"
-              onSubmitEditing={() => Keyboard.dismiss()}
-            />
+            {Platform.OS === "web" ? (
+              <TextInput
+                ref={inputRef}
+                style={styles.bigInput}
+                value={targetInput}
+                onChangeText={handleInputChange}
+                keyboardType="decimal-pad"
+                placeholder="0"
+                placeholderTextColor={Colors.textTertiary}
+                returnKeyType="done"
+                onSubmitEditing={() => Keyboard.dismiss()}
+                selectTextOnFocus
+              />
+            ) : (
+              <Text style={[styles.bigInput, !targetInput && { color: Colors.textTertiary }]}>
+                {targetInput || "0"}
+              </Text>
+            )}
             <View style={styles.bigInputUnitWrap} pointerEvents="none">
               <Text style={styles.bigInputUnit}>{unit}</Text>
             </View>
@@ -237,6 +339,15 @@ export default function CalculatorScreen() {
           )}
         </View>
       </View>
+
+      {showAndroidPrompt && (
+        <TargetWeightAndroidModal
+          unit={unit}
+          initialValue=""
+          onConfirm={(v) => setTargetInput(v)}
+          onClose={() => setShowAndroidPrompt(false)}
+        />
+      )}
     </View>
   );
 }
@@ -426,5 +537,63 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: "Inter_600SemiBold",
     color: Colors.textSecondary,
+  },
+
+  // Android target weight prompt dialog
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  androidDialog: {
+    width: "80%",
+    backgroundColor: Colors.card,
+    borderRadius: 14,
+    padding: 20,
+    gap: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: Colors.glassBorder,
+  },
+  androidDialogTitle: {
+    fontSize: 17,
+    fontFamily: "Inter_700Bold",
+    fontWeight: "700",
+    color: Colors.text,
+  },
+  androidDialogInput: {
+    backgroundColor: Colors.surface,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 18,
+    fontFamily: "Inter_600SemiBold",
+    color: Colors.text,
+  },
+  androidDialogActions: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    gap: 8,
+  },
+  androidDialogCancel: {
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+  },
+  androidDialogCancelText: {
+    fontSize: 16,
+    fontFamily: "Inter_600SemiBold",
+    color: Colors.textSecondary,
+  },
+  androidDialogConfirm: {
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+    backgroundColor: Colors.accent,
+  },
+  androidDialogConfirmText: {
+    fontSize: 16,
+    fontFamily: "Inter_600SemiBold",
+    color: "#fff",
   },
 });

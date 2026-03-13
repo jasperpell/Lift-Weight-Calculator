@@ -239,11 +239,11 @@ export function SettingsSheet({
           <SettingRow isLast>
             <Text style={styles.settingLabel}>Presets</Text>
             <View style={styles.presetsRow}>
-              {presets.map((w) => {
-                const isActive = barWeight === w;
+              {presets.map((preset) => {
+                const isActive = barWeight === preset.weight;
                 return (
                   <Pressable
-                    key={w}
+                    key={preset.name}
                     style={({ pressed }) => [
                       styles.presetChip,
                       isActive && styles.presetChipActive,
@@ -251,8 +251,8 @@ export function SettingsSheet({
                     ]}
                     onPress={() => {
                       Haptics.selectionAsync();
-                      setBarWeight(w);
-                      setBarWeightText(w.toString());
+                      setBarWeight(preset.weight);
+                      setBarWeightText(preset.weight.toString());
                     }}
                   >
                     {isActive && Platform.OS === "ios" && (
@@ -263,7 +263,10 @@ export function SettingsSheet({
                       />
                     )}
                     <Text style={[styles.presetLabel, isActive && styles.presetLabelActive]}>
-                      {w}
+                      {preset.name}
+                    </Text>
+                    <Text style={[styles.presetWeight, isActive && styles.presetLabelActive]}>
+                      {preset.weight}
                     </Text>
                   </Pressable>
                 );
@@ -448,12 +451,14 @@ const styles = StyleSheet.create({
   },
   presetChip: {
     paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingVertical: 6,
     borderRadius: 8,
     overflow: "hidden",
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: Colors.glassBorder,
     backgroundColor: Colors.glassBg,
+    alignItems: "center",
+    gap: 1,
   },
   presetChipActive: {
     borderColor: Colors.accent,
@@ -463,8 +468,13 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   presetLabel: {
-    fontSize: 13,
+    fontSize: 11,
     fontFamily: "Inter_600SemiBold",
+    color: Colors.textSecondary,
+  },
+  presetWeight: {
+    fontSize: 12,
+    fontFamily: "Inter_700Bold",
     color: Colors.textSecondary,
   },
   presetLabelActive: {

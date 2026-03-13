@@ -23,8 +23,8 @@ import Animated, {
 import { Colors } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { calculate, MAX_WEIGHT_KG, MAX_WEIGHT_LB } from "@/lib/calculator";
-import { SegmentControl } from "@/components/SegmentControl";
 import { BarbellVisual } from "@/components/BarbellVisual";
+import { SettingsSheet } from "@/components/SettingsSheet";
 
 function GlassCard({ children, style, error }: { children: React.ReactNode; style?: any; error?: boolean }) {
   return (
@@ -133,9 +133,10 @@ function TargetWeightAndroidModal({
 
 export default function CalculatorScreen() {
   const insets = useSafeAreaInsets();
-  const { unit, setUnit, targetInput, setTargetInput, barWeight, setBarWeight, inventory, result } = useCalculator();
+  const { unit, targetInput, setTargetInput, barWeight, inventory, result } = useCalculator();
   const inputRef = useRef<TextInput>(null);
   const [showAndroidPrompt, setShowAndroidPrompt] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
@@ -208,42 +209,25 @@ export default function CalculatorScreen() {
       />
 
       <View style={[styles.content, { paddingTop: topPad + 20 }]}>
-        <Animated.View entering={FadeIn.duration(400)}>
+        <Animated.View entering={FadeIn.duration(400)} style={styles.headingRow}>
           <Text style={styles.heading}>Calculator</Text>
-        </Animated.View>
-
-        {/* Unit + Bar weight on same row */}
-        <View style={styles.topRow}>
-          <View style={styles.topRowLeft}>
-            <Text style={styles.label}>Unit</Text>
-            <SegmentControl
-              options={[
-                { label: "kg", value: "kg" },
-                { label: "lb", value: "lb" },
-              ]}
-              selected={unit}
-              onSelect={(v) => setUnit(v as "kg" | "lb")}
-            />
-          </View>
-          <View style={styles.topRowRight}>
-            <Text style={styles.label}>Bar weight</Text>
-            <GlassCard style={styles.barInputCard}>
-              <TextInput
-                style={styles.barInput}
-                value={barWeight.toString()}
-                onChangeText={(t) => {
-                  const n = parseFloat(t);
-                  if (!isNaN(n)) setBarWeight(n);
-                }}
-                keyboardType="decimal-pad"
-                returnKeyType="done"
-                onSubmitEditing={() => Keyboard.dismiss()}
-                selectTextOnFocus
+          <Pressable
+            style={({ pressed }) => [styles.settingsBtn, pressed && styles.settingsBtnPressed]}
+            onPress={() => setShowSettings(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Open settings"
+          >
+            {Platform.OS === "ios" && (
+              <BlurView
+                intensity={50}
+                tint="systemUltraThinMaterialDark"
+                style={StyleSheet.absoluteFill}
               />
-              <Text style={styles.barInputUnit}>{unit}</Text>
-            </GlassCard>
-          </View>
-        </View>
+            )}
+            <View style={[StyleSheet.absoluteFill, styles.glassCardOverlay, { borderRadius: 20 }]} />
+            <Ionicons name="settings-outline" size={20} color={Colors.textSecondary} />
+          </Pressable>
+        </Animated.View>
 
         {/* Barbell — fills remaining space */}
         <View style={styles.barbellContainer}>
@@ -348,6 +332,8 @@ export default function CalculatorScreen() {
           onClose={() => setShowAndroidPrompt(false)}
         />
       )}
+
+      <SettingsSheet visible={showSettings} onClose={() => setShowSettings(false)} />
     </View>
   );
 }
@@ -367,6 +353,26 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_700Bold",
     color: Colors.text,
     letterSpacing: 0.37,
+    flex: 1,
+  },
+  headingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  settingsBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: Colors.glassBorder,
+    backgroundColor: Platform.OS !== "ios" ? Colors.glassBg : "transparent",
+  },
+  settingsBtnPressed: {
+    opacity: 0.6,
   },
 
   // Glass card
@@ -389,45 +395,6 @@ const styles = StyleSheet.create({
     borderRadius: 16,
   },
 
-  // Bar input
-  barInputCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    gap: 6,
-  },
-  barInput: {
-    flex: 1,
-    fontSize: 17,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.text,
-    paddingVertical: 0,
-  },
-  barInputUnit: {
-    fontSize: 14,
-    fontFamily: "Inter_500Medium",
-    color: Colors.textSecondary,
-  },
-
-  label: {
-    fontSize: 12,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.textSecondary,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-    marginBottom: 6,
-  },
-  topRow: {
-    flexDirection: "row",
-    gap: 14,
-  },
-  topRowLeft: {
-    flex: 1,
-  },
-  topRowRight: {
-    flex: 1,
-  },
   barbellContainer: {
     flex: 1,
   },

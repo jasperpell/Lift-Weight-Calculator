@@ -8,6 +8,7 @@ import {
   Platform,
   TextInput,
   Keyboard,
+  ScrollView,
 } from "react-native";
 import { BlurView } from "expo-blur";
 import { Ionicons } from "@expo/vector-icons";
@@ -33,12 +34,14 @@ function SectionHeader({ title }: { title: string }) {
 function SettingRow({
   children,
   isLast,
+  alignItems,
 }: {
   children: React.ReactNode;
   isLast?: boolean;
+  alignItems?: "center" | "flex-start";
 }) {
   return (
-    <View style={[styles.settingRow, isLast && styles.settingRowLast]}>
+    <View style={[styles.settingRow, alignItems === "flex-start" && styles.settingRowTop, isLast && styles.settingRowLast]}>
       {children}
       {!isLast && <View style={styles.rowSeparator} />}
     </View>
@@ -122,6 +125,8 @@ export function SettingsSheet({
           </Pressable>
         </View>
 
+        <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+
         {/* Appearance */}
         <SectionHeader title="Appearance" />
         <View style={styles.card}>
@@ -189,16 +194,18 @@ export function SettingsSheet({
             />
           )}
           <View style={[StyleSheet.absoluteFill, styles.cardOverlay]} />
-          <SettingRow>
+          <SettingRow isLast>
             <Text style={styles.settingLabel}>Weight unit</Text>
-            <SegmentControl
-              options={[
-                { label: "kg", value: "kg" },
-                { label: "lb", value: "lb" },
-              ]}
-              selected={unit}
-              onSelect={handleUnit}
-            />
+            <View style={styles.segmentWrap}>
+              <SegmentControl
+                options={[
+                  { label: "kg", value: "kg" },
+                  { label: "lb", value: "lb" },
+                ]}
+                selected={unit}
+                onSelect={handleUnit}
+              />
+            </View>
           </SettingRow>
         </View>
 
@@ -236,8 +243,8 @@ export function SettingsSheet({
               <Text style={styles.barInputUnit}>{unit}</Text>
             </View>
           </SettingRow>
-          <SettingRow isLast>
-            <Text style={styles.settingLabel}>Presets</Text>
+          <SettingRow isLast alignItems="flex-start">
+            <Text style={[styles.settingLabel, styles.settingLabelTop]}>Presets</Text>
             <View style={styles.presetsRow}>
               {presets.map((preset) => {
                 const isActive = barWeight === preset.weight;
@@ -274,6 +281,8 @@ export function SettingsSheet({
             </View>
           </SettingRow>
         </View>
+
+        </ScrollView>
       </View>
     </Modal>
   );
@@ -407,6 +416,9 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     gap: 12,
   },
+  settingRowTop: {
+    alignItems: "flex-start",
+  },
   settingRowLast: {},
   rowSeparator: {
     position: "absolute",
@@ -421,6 +433,12 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: "Inter_500Medium",
     color: Colors.text,
+  },
+  settingLabelTop: {
+    paddingTop: 2,
+  },
+  segmentWrap: {
+    minWidth: 90,
   },
   barInputWrap: {
     flexDirection: "row",
@@ -447,7 +465,7 @@ const styles = StyleSheet.create({
     gap: 6,
     flexWrap: "wrap",
     justifyContent: "flex-end",
-    maxWidth: 200,
+    flex: 1,
   },
   presetChip: {
     paddingHorizontal: 10,

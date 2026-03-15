@@ -16,7 +16,7 @@ export function SegmentControl({
 }) {
   if (isLiquidGlassAvailable()) {
     return (
-      <GlassContainer style={styles.wrapper} spacing={4}>
+      <GlassContainer style={styles.nativeWrapper} spacing={4}>
         <View style={styles.container}>
           {options.map((opt) => {
             const isSelected = selected === opt.value;
@@ -120,8 +120,14 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.glassHighlight,
     borderRadius: 8,
   },
+  nativeWrapper: {
+    // Capsule-shaped glass trough for iOS 26+ Liquid Glass
+    borderRadius: 14,
+    overflow: "hidden",
+  },
   nativeSelectedPill: {
-    borderRadius: 8,
+    // container has padding: 3, so inner radius = 14 - 3 = 11
+    borderRadius: 11,
   },
   text: {
     fontSize: 13,

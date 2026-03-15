@@ -78,7 +78,7 @@ function PlateRow({
             }}
           >
             <GlassSurface
-              style={StyleSheet.absoluteFill}
+              style={[StyleSheet.absoluteFill, { borderRadius: 14 }]}
               blurIntensity={30}
               overlayStyle={styles.qBtnOverlay}
               isInteractive
@@ -94,7 +94,7 @@ function PlateRow({
 
           <Pressable style={styles.qBtn} onPress={increment}>
             <GlassSurface
-              style={StyleSheet.absoluteFill}
+              style={[StyleSheet.absoluteFill, { borderRadius: 14 }]}
               blurIntensity={30}
               overlayStyle={styles.qBtnOverlay}
               isInteractive
@@ -298,7 +298,7 @@ export default function InventoryScreen() {
                 accessibilityHint="Resets the plate inventory to the default set of plates"
               >
                 <GlassSurface
-                  style={StyleSheet.absoluteFill}
+                  style={[StyleSheet.absoluteFill, { borderRadius: 18 }]}
                   blurIntensity={30}
                   overlayStyle={styles.glassButtonOverlay}
                   isInteractive

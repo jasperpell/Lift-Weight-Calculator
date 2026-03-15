@@ -13,6 +13,7 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import { BlurView } from "expo-blur";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import Animated, {
@@ -136,6 +137,14 @@ export default function CalculatorScreen() {
   const { unit, setUnit, targetInput, setTargetInput, barWeight, setBarWeight, inventory, result } = useCalculator();
   const inputRef = useRef<TextInput>(null);
   const [showAndroidPrompt, setShowAndroidPrompt] = useState(false);
+  const [isFocused, setIsFocused] = useState(true);
+
+  useFocusEffect(
+    useCallback(() => {
+      setIsFocused(true);
+      return () => setIsFocused(false);
+    }, [])
+  );
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
@@ -253,6 +262,7 @@ export default function CalculatorScreen() {
             perSideWeight={result?.perSideWeight}
             totalWeight={result?.totalWeight}
             barWeight={barWeight}
+            isFocused={isFocused}
             infoMessage={
               result && result.success && result.plates.length === 0
                 ? "Your target weight requires no plates. Change your target weight below."

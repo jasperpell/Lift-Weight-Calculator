@@ -1,6 +1,7 @@
 import React from "react";
 import { View, Text, Pressable, StyleSheet, Platform } from "react-native";
 import { BlurView } from "expo-blur";
+import { GlassView, GlassContainer, isLiquidGlassAvailable } from "expo-glass-effect";
 import * as Haptics from "expo-haptics";
 import { Colors } from "@/constants/colors";
 
@@ -13,6 +14,38 @@ export function SegmentControl({
   selected: string;
   onSelect: (v: string) => void;
 }) {
+  if (isLiquidGlassAvailable()) {
+    return (
+      <GlassContainer style={styles.wrapper} spacing={4}>
+        <View style={styles.container}>
+          {options.map((opt) => {
+            const isSelected = selected === opt.value;
+            return (
+              <Pressable
+                key={opt.value}
+                style={styles.item}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  onSelect(opt.value);
+                }}
+              >
+                {isSelected && (
+                  <GlassView
+                    style={[StyleSheet.absoluteFill, styles.nativeSelectedPill]}
+                    isInteractive
+                  />
+                )}
+                <Text style={[styles.text, isSelected && styles.selectedText]}>
+                  {opt.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </GlassContainer>
+    );
+  }
+
   return (
     <View style={styles.wrapper}>
       {Platform.OS === "ios" && (
@@ -85,6 +118,9 @@ const styles = StyleSheet.create({
   },
   selectedOverlay: {
     backgroundColor: Colors.glassHighlight,
+    borderRadius: 8,
+  },
+  nativeSelectedPill: {
     borderRadius: 8,
   },
   text: {

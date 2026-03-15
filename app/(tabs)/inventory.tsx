@@ -11,7 +11,6 @@ import {
   Platform,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { BlurView } from "expo-blur";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
@@ -21,6 +20,7 @@ import { Colors } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { getPlateColor } from "@/lib/calculator";
 import { SegmentControl } from "@/components/SegmentControl";
+import { GlassSurface } from "@/components/GlassSurface";
 
 function PlateRow({
   weight,
@@ -77,10 +77,12 @@ function PlateRow({
               }
             }}
           >
-            {Platform.OS === "ios" && (
-              <BlurView intensity={30} tint="systemUltraThinMaterialDark" style={StyleSheet.absoluteFill} />
-            )}
-            <View style={[StyleSheet.absoluteFill, styles.qBtnOverlay]} />
+            <GlassSurface
+              style={StyleSheet.absoluteFill}
+              blurIntensity={30}
+              overlayStyle={styles.qBtnOverlay}
+              isInteractive
+            />
             <Ionicons
               name={shouldShowTrash ? "trash-outline" : "remove"}
               size={16}
@@ -91,10 +93,12 @@ function PlateRow({
           <Text style={styles.qValue}>{quantity}</Text>
 
           <Pressable style={styles.qBtn} onPress={increment}>
-            {Platform.OS === "ios" && (
-              <BlurView intensity={30} tint="systemUltraThinMaterialDark" style={StyleSheet.absoluteFill} />
-            )}
-            <View style={[StyleSheet.absoluteFill, styles.qBtnOverlay]} />
+            <GlassSurface
+              style={StyleSheet.absoluteFill}
+              blurIntensity={30}
+              overlayStyle={styles.qBtnOverlay}
+              isInteractive
+            />
             <Ionicons name="add" size={16} color={Colors.accent} />
           </Pressable>
         </View>
@@ -293,10 +297,12 @@ export default function InventoryScreen() {
                 accessibilityLabel="Reset inventory to defaults"
                 accessibilityHint="Resets the plate inventory to the default set of plates"
               >
-                {Platform.OS === "ios" && (
-                  <BlurView intensity={30} tint="systemUltraThinMaterialDark" style={StyleSheet.absoluteFill} />
-                )}
-                <View style={[StyleSheet.absoluteFill, styles.glassButtonOverlay]} />
+                <GlassSurface
+                  style={StyleSheet.absoluteFill}
+                  blurIntensity={30}
+                  overlayStyle={styles.glassButtonOverlay}
+                  isInteractive
+                />
                 <Ionicons name="refresh-outline" size={18} color={Colors.text} style={{ transform: [{ scaleX: -1 }] }} />
               </Pressable>
               <Pressable
@@ -325,25 +331,22 @@ export default function InventoryScreen() {
         {inventory.length === 0 ? (
           <View style={styles.emptyState}>
             <View style={styles.emptyIcon}>
-              {Platform.OS === "ios" && (
-                <BlurView intensity={40} tint="systemUltraThinMaterialDark" style={StyleSheet.absoluteFill} />
-              )}
-              <View style={[StyleSheet.absoluteFill, styles.emptyIconOverlay]} />
+              <GlassSurface
+                style={StyleSheet.absoluteFill}
+                blurIntensity={40}
+                overlayStyle={styles.emptyIconOverlay}
+              />
               <Ionicons name="layers-outline" size={32} color={Colors.textTertiary} />
             </View>
             <Text style={styles.emptyTitle}>No plates</Text>
             <Text style={styles.emptyText}>Tap + to add plate denominations</Text>
           </View>
         ) : (
-          <View style={styles.listCard}>
-            {Platform.OS === "ios" && (
-              <BlurView
-                intensity={50}
-                tint="systemUltraThinMaterialDark"
-                style={StyleSheet.absoluteFill}
-              />
-            )}
-            <View style={[StyleSheet.absoluteFill, styles.listCardOverlay]} />
+          <GlassSurface
+            style={styles.listCard}
+            blurIntensity={50}
+            overlayStyle={styles.listCardOverlay}
+          >
             {inventory.map((plate, i) => (
               <PlateRow
                 key={plate.weight}
@@ -356,7 +359,7 @@ export default function InventoryScreen() {
                 onRemove={() => removePlate(plate.weight)}
               />
             ))}
-          </View>
+          </GlassSurface>
         )}
 
         <Text style={styles.footnote}>

@@ -11,7 +11,6 @@ import {
   Modal,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { BlurView } from "expo-blur";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
@@ -25,20 +24,18 @@ import { useCalculator } from "@/context/calculator-context";
 import { calculate, MAX_WEIGHT_KG, MAX_WEIGHT_LB } from "@/lib/calculator";
 import { SegmentControl } from "@/components/SegmentControl";
 import { BarbellVisual } from "@/components/BarbellVisual";
+import { GlassSurface } from "@/components/GlassSurface";
 
 function GlassCard({ children, style, error }: { children: React.ReactNode; style?: any; error?: boolean }) {
   return (
-    <View style={[styles.glassCard, error && styles.glassCardError, style]}>
-      {Platform.OS === "ios" && (
-        <BlurView
-          intensity={50}
-          tint="systemUltraThinMaterialDark"
-          style={StyleSheet.absoluteFill}
-        />
-      )}
-      <View style={[StyleSheet.absoluteFill, error ? styles.glassCardErrorOverlay : styles.glassCardOverlay]} />
+    <GlassSurface
+      style={[styles.glassCard, error && styles.glassCardError, style]}
+      blurIntensity={50}
+      overlayStyle={error ? styles.glassCardErrorOverlay : styles.glassCardOverlay}
+      tintColor={error ? Colors.error : undefined}
+    >
       {children}
-    </View>
+    </GlassSurface>
   );
 }
 
@@ -269,15 +266,11 @@ export default function CalculatorScreen() {
       </View>
 
       {/* Target weight — sticky footer above nav bar */}
-      <View style={[styles.targetFooter, { paddingBottom: footerPad + 12 }]}>
-        {Platform.OS === "ios" && (
-          <BlurView
-            intensity={80}
-            tint="systemUltraThinMaterialDark"
-            style={StyleSheet.absoluteFill}
-          />
-        )}
-        <View style={[StyleSheet.absoluteFill, styles.footerOverlay]} />
+      <GlassSurface
+        style={[styles.targetFooter, { paddingBottom: footerPad + 12 }]}
+        blurIntensity={80}
+        overlayStyle={styles.footerOverlay}
+      >
         <View style={styles.footerBorderTop} />
         <Text style={styles.targetFooterLabel}>Target weight</Text>
         <View style={styles.targetInputRow}>
@@ -286,10 +279,12 @@ export default function CalculatorScreen() {
               style={({ pressed }) => [styles.adjBtn, styles.adjBtnMinus, pressed && styles.adjBtnPressed]}
               onPress={() => adjust(-1)}
             >
-              {Platform.OS === "ios" && (
-                <BlurView intensity={40} tint="systemUltraThinMaterialDark" style={StyleSheet.absoluteFill} />
-              )}
-              <View style={[StyleSheet.absoluteFill, styles.glassCardOverlay, { borderRadius: 14 }]} />
+              <GlassSurface
+                style={[StyleSheet.absoluteFill, { borderRadius: 14 }]}
+                blurIntensity={40}
+                overlayStyle={styles.glassCardOverlay}
+                isInteractive
+              />
               <Ionicons name="remove" size={22} color={Colors.text} />
               <Text style={styles.adjBtnLabelMinus}>{selectedIncrement * 2}</Text>
             </Pressable>
@@ -302,10 +297,12 @@ export default function CalculatorScreen() {
             accessibilityHint="Tap to enter target weight"
             accessibilityValue={{ text: targetInput ? `${targetInput} ${unit}` : "not set" }}
           >
-            {Platform.OS === "ios" && (
-              <BlurView intensity={40} tint="systemUltraThinMaterialDark" style={StyleSheet.absoluteFill} />
-            )}
-            <View style={[StyleSheet.absoluteFill, styles.glassCardOverlay, { borderRadius: 14 }]} />
+            <GlassSurface
+              style={[StyleSheet.absoluteFill, { borderRadius: 14 }]}
+              blurIntensity={40}
+              overlayStyle={styles.glassCardOverlay}
+              isInteractive
+            />
             {Platform.OS === "web" ? (
               <TextInput
                 ref={inputRef}
@@ -338,7 +335,7 @@ export default function CalculatorScreen() {
             </Pressable>
           )}
         </View>
-      </View>
+      </GlassSurface>
 
       {showAndroidPrompt && (
         <TargetWeightAndroidModal

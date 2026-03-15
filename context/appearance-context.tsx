@@ -29,7 +29,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
         setAppearanceModeState(raw);
         Appearance.setColorScheme(raw === "system" ? null : raw);
       }
-    });
+    }).catch(() => {});
   }, []);
 
   const setAppearanceMode = useCallback((mode: AppearanceMode) => {

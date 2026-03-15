@@ -60,6 +60,7 @@ export function SettingsSheet({
       statusBarTranslucent
     >
       <Pressable style={styles.overlay} onPress={handleClose}>
+        {/* Prevent taps on the sheet from closing the modal */}
         <Pressable style={[styles.sheet, { paddingBottom: insets.bottom + 24 }]} onPress={() => {}}>
           {Platform.OS === "ios" && (
             <BlurView

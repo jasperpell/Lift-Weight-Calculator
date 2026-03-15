@@ -304,11 +304,15 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   const infoVisibleRef = useRef(false);
 
   // Mirror isFocused in a ref so animation callbacks (running in timeouts) can read it
-  // without capturing stale closure values.
+  // without capturing stale closure values. Updated during render so it is always current.
   const isFocusedRef = useRef(isFocused);
-  useEffect(() => {
-    isFocusedRef.current = isFocused;
-  }, [isFocused]);
+  isFocusedRef.current = isFocused;
+
+  // Refs to snap-to-current functions for the summary and plate-list fade animations.
+  // These are assigned during render (after the relevant state/values are declared below)
+  // so the blur handler — which is declared before those declarations — can call them.
+  const snapSummaryRef = useRef<(() => void) | null>(null);
+  const snapPlateListRef = useRef<(() => void) | null>(null);
 
   const updateDisplayedPlates = useCallback((p: PlateResult[]) => {
     displayedPlatesRef.current = p;
@@ -382,6 +386,14 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   useEffect(() => {
     pendingRef.current = plates;
 
+    if (!isFocusedRef.current) {
+      // Not focused: skip the settle debounce and snap to settled immediately.
+      // The isFocused effect will kick off the animation sequence on focus return.
+      if (settleTimerRef.current !== null) { clearTimeout(settleTimerRef.current); settleTimerRef.current = null; }
+      hasSettledRef.current = true;
+      return;
+    }
+
     // Reset the settle debounce on every plates change.
     hasSettledRef.current = false;
     if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
@@ -411,6 +423,10 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
       hasSettledRef.current = true;
       setAnimPhase("idle");
       updateDisplayedPlates(pendingRef.current);
+      // Snap summary and plate-list fade state so the component is not left with stale
+      // displayed values or a stuck-at-zero opacity when the user returns.
+      snapSummaryRef.current?.();
+      snapPlateListRef.current?.();
     } else {
       // Focus regained — kick off the animation if the displayed state lags behind.
       startExit();
@@ -456,6 +472,13 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
     },
     []
   );
+
+  // Updated every render so the blur handler (declared earlier) can snap summary state
+  // to current even if a fade-out was interrupted mid-way.
+  snapSummaryRef.current = () => {
+    applyNewSummary(perSideWeight, totalWeight);
+    summaryOpacity.value = 1;
+  };
 
   useEffect(() => {
     if (prevSummaryKeyRef.current === summaryKey) return;
@@ -531,6 +554,13 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   const plateListAnimStyle = useAnimatedStyle(() => ({
     opacity: plateListOpacity.value,
   }));
+
+  // Updated every render so the blur handler (declared earlier) can snap plate-list state
+  // to current even if a fade-out was interrupted mid-way.
+  snapPlateListRef.current = () => {
+    setDisplayedSummaryPlates(plates);
+    plateListOpacity.value = 1;
+  };
 
   // Plates list renders from the lagged `displayedSummaryPlates` so the fade animation can
   // swap in the new content at the opacity trough without a visible jump.

@@ -8,7 +8,9 @@ import Animated, {
   Easing,
   FadeIn,
   FadeOut,
+  runOnJS,
 } from "react-native-reanimated";
+import * as Haptics from "expo-haptics";
 import { Ionicons } from "@expo/vector-icons";
 import { PlateResult } from "@/lib/calculator";
 import { Colors } from "@/constants/colors";
@@ -93,6 +95,21 @@ function platesKey(plates: PlateResult[]): string {
   return plates.map((p) => `${p.weight}:${p.count}`).join(",");
 }
 
+/**
+ * Maps a plate's weight rank within the current set of distinct weights to an appropriate
+ * haptic feedback strength. The heaviest plate gets Heavy feedback; the lightest gets Light.
+ */
+function hapticStyleForPlate(weight: number, sortedDistinctWeights: number[]): Haptics.ImpactFeedbackStyle {
+  const n = sortedDistinctWeights.length;
+  if (n <= 1) return Haptics.ImpactFeedbackStyle.Heavy;
+  const rank = sortedDistinctWeights.indexOf(weight);
+  const effectiveRank = rank === -1 ? n - 1 : rank;
+  const ratio = effectiveRank / (n - 1); // 0 for heaviest, 1 for lightest
+  if (ratio <= 0.33) return Haptics.ImpactFeedbackStyle.Heavy;
+  if (ratio <= 0.66) return Haptics.ImpactFeedbackStyle.Medium;
+  return Haptics.ImpactFeedbackStyle.Light;
+}
+
 type AnimPhase = "idle" | "exiting" | "entering";
 
 interface AnimatedPlateProps {
@@ -111,6 +128,13 @@ function AnimatedPlate({ plate, side, index, total, phase, maxPlateHeight, plate
   // When mounting during the entering phase, start off-screen immediately to avoid a visible flash.
   const initialX = phase === "entering" ? (side === "left" ? -OFF_SCREEN_DIST : OFF_SCREEN_DIST) : 0;
   const tx = useSharedValue(initialX);
+
+  // Fire haptic feedback when a plate lands (only on the left side to avoid duplicate feedback).
+  const hapticStyle = hapticStyleForPlate(plate.weight, sortedDistinctWeights);
+  const triggerHaptic = useCallback(() => {
+    if (side !== "left") return;
+    Haptics.impactAsync(hapticStyle);
+  }, [side, hapticStyle]);
 
   useEffect(() => {
     if (phase === "exiting") {
@@ -136,12 +160,16 @@ function AnimatedPlate({ plate, side, index, total, phase, maxPlateHeight, plate
       tx.value = src;
       tx.value = withDelay(
         delay,
-        withTiming(0, { duration: PLATE_ENTER_DURATION_MS, easing: Easing.out(Easing.quad) })
+        withTiming(0, { duration: PLATE_ENTER_DURATION_MS, easing: Easing.out(Easing.quad) },
+          (finished) => {
+            if (finished) runOnJS(triggerHaptic)();
+          }
+        )
       );
     } else {
       tx.value = 0;
     }
-  }, [tx, phase, side, index, total]);
+  }, [tx, phase, side, index, total, triggerHaptic]);
 
   const animStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: tx.value }],

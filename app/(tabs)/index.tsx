@@ -10,6 +10,7 @@ import {
   Alert,
   Modal,
 } from "react-native";
+import { SettingsModal } from "@/components/SettingsModal";
 import { LinearGradient } from "expo-linear-gradient";
 import { BlurView } from "expo-blur";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -23,7 +24,6 @@ import Animated, {
 import { Colors } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { calculate, MAX_WEIGHT_KG, MAX_WEIGHT_LB } from "@/lib/calculator";
-import { SegmentControl } from "@/components/SegmentControl";
 import { BarbellVisual } from "@/components/BarbellVisual";
 
 function GlassCard({ children, style, error }: { children: React.ReactNode; style?: any; error?: boolean }) {
@@ -133,9 +133,10 @@ function TargetWeightAndroidModal({
 
 export default function CalculatorScreen() {
   const insets = useSafeAreaInsets();
-  const { unit, setUnit, targetInput, setTargetInput, barWeight, setBarWeight, inventory, result } = useCalculator();
+  const { unit, targetInput, setTargetInput, barWeight, inventory, result } = useCalculator();
   const inputRef = useRef<TextInput>(null);
   const [showAndroidPrompt, setShowAndroidPrompt] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
@@ -208,41 +209,18 @@ export default function CalculatorScreen() {
       />
 
       <View style={[styles.content, { paddingTop: topPad + 20 }]}>
-        <Animated.View entering={FadeIn.duration(400)}>
-          <Text style={styles.heading}>Calculator</Text>
-        </Animated.View>
-
-        {/* Unit + Bar weight on same row */}
-        <View style={styles.topRow}>
-          <View style={styles.topRowLeft}>
-            <Text style={styles.label}>Unit</Text>
-            <SegmentControl
-              options={[
-                { label: "kg", value: "kg" },
-                { label: "lb", value: "lb" },
-              ]}
-              selected={unit}
-              onSelect={(v) => setUnit(v as "kg" | "lb")}
-            />
-          </View>
-          <View style={styles.topRowRight}>
-            <Text style={styles.label}>Bar weight</Text>
-            <GlassCard style={styles.barInputCard}>
-              <TextInput
-                style={styles.barInput}
-                value={barWeight.toString()}
-                onChangeText={(t) => {
-                  const n = parseFloat(t);
-                  if (!isNaN(n)) setBarWeight(n);
-                }}
-                keyboardType="decimal-pad"
-                returnKeyType="done"
-                onSubmitEditing={() => Keyboard.dismiss()}
-                selectTextOnFocus
-              />
-              <Text style={styles.barInputUnit}>{unit}</Text>
-            </GlassCard>
-          </View>
+        <View style={styles.headingRow}>
+          <Animated.View entering={FadeIn.duration(400)}>
+            <Text style={styles.heading}>Calculator</Text>
+          </Animated.View>
+          <Pressable
+            style={({ pressed }) => [styles.settingsBtn, pressed && styles.settingsBtnPressed]}
+            onPress={() => setShowSettings(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Open settings"
+          >
+            <Ionicons name="settings-outline" size={24} color={Colors.textSecondary} />
+          </Pressable>
         </View>
 
         {/* Barbell — fills remaining space */}
@@ -348,6 +326,8 @@ export default function CalculatorScreen() {
           onClose={() => setShowAndroidPrompt(false)}
         />
       )}
+
+      <SettingsModal visible={showSettings} onClose={() => setShowSettings(false)} />
     </View>
   );
 }
@@ -367,6 +347,18 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_700Bold",
     color: Colors.text,
     letterSpacing: 0.37,
+  },
+  headingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  settingsBtn: {
+    padding: 6,
+    borderRadius: 20,
+  },
+  settingsBtnPressed: {
+    opacity: 0.5,
   },
 
   // Glass card
@@ -389,45 +381,6 @@ const styles = StyleSheet.create({
     borderRadius: 16,
   },
 
-  // Bar input
-  barInputCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    gap: 6,
-  },
-  barInput: {
-    flex: 1,
-    fontSize: 17,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.text,
-    paddingVertical: 0,
-  },
-  barInputUnit: {
-    fontSize: 14,
-    fontFamily: "Inter_500Medium",
-    color: Colors.textSecondary,
-  },
-
-  label: {
-    fontSize: 12,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.textSecondary,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-    marginBottom: 6,
-  },
-  topRow: {
-    flexDirection: "row",
-    gap: 14,
-  },
-  topRowLeft: {
-    flex: 1,
-  },
-  topRowRight: {
-    flex: 1,
-  },
   barbellContainer: {
     flex: 1,
   },

@@ -7,6 +7,7 @@ import React, {
   ReactNode,
   useCallback,
 } from "react";
+import { Appearance } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   PlateEntry,
@@ -22,6 +23,7 @@ import {
 
 type Unit = "kg" | "lb";
 type InputMode = "total" | "perside";
+type AppearanceMode = "dark" | "light" | "auto";
 
 interface CalculatorContextValue {
   unit: Unit;
@@ -42,6 +44,8 @@ interface CalculatorContextValue {
   effectiveTarget: number;
   kgInventory: PlateEntry[];
   lbInventory: PlateEntry[];
+  appearance: AppearanceMode;
+  setAppearance: (a: AppearanceMode) => void;
 }
 
 const CalculatorContext = createContext<CalculatorContextValue | null>(null);
@@ -66,6 +70,12 @@ function initTargetInputs(
   return { kg: String(DEFAULT_KG_BAR_WEIGHT), lb: String(activeBarWeight) };
 }
 
+function applyAppearance(a: AppearanceMode) {
+  try {
+    Appearance.setColorScheme(a === "auto" ? null : a);
+  } catch {}
+}
+
 export function CalculatorProvider({ children }: { children: ReactNode }) {
   const [unit, setUnitState] = useState<Unit>("kg");
   const [inputMode, setInputModeState] = useState<InputMode>("total");
@@ -75,6 +85,7 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   const [kgInventory, setKgInventoryState] = useState<PlateEntry[]>(DEFAULT_KG_INVENTORY);
   const [lbInventory, setLbInventoryState] = useState<PlateEntry[]>(DEFAULT_LB_INVENTORY);
   const [loaded, setLoaded] = useState(false);
+  const [appearance, setAppearanceState] = useState<AppearanceMode>("auto");
 
   const inventory = unit === "kg" ? kgInventory : lbInventory;
   const targetInput = unit === "kg" ? targetInputKg : targetInputLb;
@@ -92,9 +103,16 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
           const savedInputMode: InputMode =
             (saved.inputMode === "total" || saved.inputMode === "perside") ? saved.inputMode : "total";
 
+          const savedAppearance: AppearanceMode =
+            (saved.appearance === "dark" || saved.appearance === "light" || saved.appearance === "auto")
+              ? saved.appearance
+              : "auto";
+
           setUnitState(savedUnit);
           setInputModeState(savedInputMode);
           setBarWeightState(savedBarWeight);
+          setAppearanceState(savedAppearance);
+          applyAppearance(savedAppearance);
 
           const targets = initTargetInputs(savedUnit, savedBarWeight);
           setTargetInputKgState(targets.kg);
@@ -149,7 +167,7 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const persist = useCallback(
-    (patch: Partial<{ unit: Unit; inputMode: InputMode; barWeight: number; kgInventory: PlateEntry[]; lbInventory: PlateEntry[] }>) => {
+    (patch: Partial<{ unit: Unit; inputMode: InputMode; barWeight: number; kgInventory: PlateEntry[]; lbInventory: PlateEntry[]; appearance: AppearanceMode }>) => {
       AsyncStorage.getItem(STORAGE_KEY).then((raw) => {
         const current = raw ? JSON.parse(raw) : {};
         AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ ...current, ...patch }));
@@ -192,6 +210,12 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   const setBarWeight = useCallback((w: number) => {
     setBarWeightState(w);
     persist({ barWeight: w });
+  }, [persist]);
+
+  const setAppearance = useCallback((a: AppearanceMode) => {
+    setAppearanceState(a);
+    applyAppearance(a);
+    persist({ appearance: a });
   }, [persist]);
 
   const applyToUnitInventory = useCallback((updater: (prev: PlateEntry[]) => PlateEntry[]) => {
@@ -262,8 +286,10 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
       effectiveTarget,
       kgInventory,
       lbInventory,
+      appearance,
+      setAppearance,
     }),
-    [unit, setUnit, inputMode, setInputMode, targetInput, setTargetInput, barWeight, setBarWeight, inventory, setInventory, updatePlateQuantity, addPlate, removePlate, resetInventory, result, effectiveTarget, kgInventory, lbInventory]
+    [unit, setUnit, inputMode, setInputMode, targetInput, setTargetInput, barWeight, setBarWeight, inventory, setInventory, updatePlateQuantity, addPlate, removePlate, resetInventory, result, effectiveTarget, kgInventory, lbInventory, appearance, setAppearance]
   );
 
   return (

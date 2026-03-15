@@ -302,13 +302,17 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
     setAnimPhase("entering");
     const enterMs = (enterExpanded.length - 1) * PLATE_STAGGER_MS + PLATE_ENTER_DURATION_MS + ANIMATION_BUFFER_MS;
 
-    // Schedule a haptic for each plate when it hits its spot. The right-side stagger order
-    // (innermost = index 0 first) matches the heaviest-first order of enterExpanded, so
-    // plate i arrives at: i * PLATE_STAGGER_MS + PLATE_ENTER_DURATION_MS.
+    // Schedule one haptic per distinct plate weight when its first plate hits its spot.
+    // Plates arrive in heaviest-first order (innermost = index 0), so the first occurrence
+    // of each weight is also the first plate of that pair to land. Deduplicating means at
+    // least ~2 × PLATE_STAGGER_MS (≈110 ms) between each haptic — enough to feel distinct.
     hapticTimersRef.current.forEach((t) => clearTimeout(t));
     hapticTimersRef.current = [];
     const maxWeight = enterExpanded[0].weight;
+    const seenWeights = new Set<number>();
     enterExpanded.forEach((plate, i) => {
+      if (seenWeights.has(plate.weight)) return;
+      seenWeights.add(plate.weight);
       const hitTime = i * PLATE_STAGGER_MS + PLATE_ENTER_DURATION_MS;
       const style = hapticStyleForWeight(plate.weight, maxWeight);
       hapticTimersRef.current.push(

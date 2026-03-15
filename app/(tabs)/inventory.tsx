@@ -20,7 +20,6 @@ import Animated, { FadeInDown, FadeOutUp, Layout } from "react-native-reanimated
 import { Colors } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { getPlateColor } from "@/lib/calculator";
-import { SegmentControl } from "@/components/SegmentControl";
 
 function PlateRow({
   weight,
@@ -203,7 +202,7 @@ function AddPlateModalAndroid({
 
 export default function InventoryScreen() {
   const insets = useSafeAreaInsets();
-  const { unit, setUnit, inventory, updatePlateQuantity, addPlate, removePlate, resetInventory } = useCalculator();
+  const { unit, inventory, updatePlateQuantity, addPlate, removePlate, resetInventory } = useCalculator();
   const [showAndroidModal, setShowAndroidModal] = useState(false);
   const [showResetModal, setShowResetModal] = useState(false);
 
@@ -307,19 +306,6 @@ export default function InventoryScreen() {
               </Pressable>
             </View>
           </View>
-          <View style={styles.unitRow}>
-            <Text style={styles.unitLabel}>Unit</Text>
-            <View style={styles.unitSegment}>
-              <SegmentControl
-                options={[
-                  { label: "kg", value: "kg" },
-                  { label: "lb", value: "lb" },
-                ]}
-                selected={unit}
-                onSelect={(v) => setUnit(v as "kg" | "lb")}
-              />
-            </View>
-          </View>
         </View>
 
         {inventory.length === 0 ? (
@@ -395,25 +381,9 @@ const styles = StyleSheet.create({
     gap: 12,
     marginBottom: 4,
   },
-  headerTop: {
-    flexDirection: "row",
+  headerTop: {    flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-  },
-  unitRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  unitSegment: {
-    flex: 1,
-  },
-  unitLabel: {
-    fontSize: 12,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.textSecondary,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
   },
   heading: {
     fontSize: 34,

@@ -98,13 +98,25 @@ function platesKey(plates: PlateResult[]): string {
 /**
  * Maps a plate's weight rank within the current set of distinct weights to an appropriate
  * haptic feedback strength. The heaviest plate gets Heavy feedback; the lightest gets Light.
+ * Mirrors plateDimensionFromWeight()'s insertion-rank fallback so custom weights that are
+ * heavier or lighter than the known set still map to the correct intensity.
  */
 function hapticStyleForPlate(weight: number, sortedDistinctWeights: number[]): Haptics.ImpactFeedbackStyle {
   const n = sortedDistinctWeights.length;
-  if (n <= 1) return Haptics.ImpactFeedbackStyle.Heavy;
+  if (n === 0) return Haptics.ImpactFeedbackStyle.Heavy;
   const rank = sortedDistinctWeights.indexOf(weight);
-  const effectiveRank = rank === -1 ? n - 1 : rank;
-  const ratio = effectiveRank / (n - 1); // 0 for heaviest, 1 for lightest
+  let effectiveRank: number;
+  if (rank !== -1) {
+    effectiveRank = rank;
+  } else {
+    // sortedDistinctWeights is descending; findIndex(w => w < weight) gives the insertion point.
+    //   - 0  → heavier than all known plates → effectiveRank 0 → Heavy
+    //   - -1 → lighter than all known plates → effectiveRank n → Light
+    const insertRank = sortedDistinctWeights.findIndex((w) => w < weight);
+    effectiveRank = insertRank === -1 ? n : insertRank;
+  }
+  const total = n + (rank === -1 ? 1 : 0); // virtual total when weight is unknown
+  const ratio = total <= 1 ? 0 : effectiveRank / (total - 1); // 0 for heaviest, 1 for lightest
   if (ratio <= 0.33) return Haptics.ImpactFeedbackStyle.Heavy;
   if (ratio <= 0.66) return Haptics.ImpactFeedbackStyle.Medium;
   return Haptics.ImpactFeedbackStyle.Light;
@@ -132,9 +144,8 @@ function AnimatedPlate({ plate, side, index, total, phase, maxPlateHeight, plate
   // Fire haptic feedback when a plate lands (only on the left side to avoid duplicate feedback).
   const hapticStyle = hapticStyleForPlate(plate.weight, sortedDistinctWeights);
   const triggerHaptic = useCallback(() => {
-    if (side !== "left") return;
     Haptics.impactAsync(hapticStyle);
-  }, [side, hapticStyle]);
+  }, [hapticStyle]);
 
   useEffect(() => {
     if (phase === "exiting") {
@@ -162,7 +173,7 @@ function AnimatedPlate({ plate, side, index, total, phase, maxPlateHeight, plate
         delay,
         withTiming(0, { duration: PLATE_ENTER_DURATION_MS, easing: Easing.out(Easing.quad) },
           (finished) => {
-            if (finished) runOnJS(triggerHaptic)();
+            if (finished && side === "left") runOnJS(triggerHaptic)();
           }
         )
       );

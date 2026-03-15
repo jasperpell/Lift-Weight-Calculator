@@ -156,7 +156,7 @@ export default function CalculatorScreen() {
         const trial = calculate(next, barWeight, inventory, maxWeight, unit);
         if (!trial.success) return;
       }
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       setTargetInput(next.toString());
     },
     [selectedIncrement, targetInput, barWeight, setTargetInput, unit, inventory]

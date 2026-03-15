@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { View, StyleSheet, Text } from "react-native";
+import * as Haptics from "expo-haptics";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -222,6 +223,19 @@ const FALLBACK_FOOTER_HEIGHT = 48;
 /** Fallback error box height (padding 12×2 + ~14px text) used before the first onLayout measurement fires */
 const FALLBACK_ERROR_BOX_HEIGHT = 44;
 
+/**
+ * Returns an impact haptic style based on a plate's weight relative to the heaviest plate.
+ * Heavier plates (≥ 67% of max) trigger Heavy feedback; mid-range (≥ 34%) trigger Medium;
+ * light plates trigger Light.
+ */
+function hapticStyleForWeight(weight: number, maxWeight: number): Haptics.ImpactFeedbackStyle {
+  if (maxWeight <= 0) return Haptics.ImpactFeedbackStyle.Light;
+  const ratio = weight / maxWeight;
+  if (ratio >= 0.67) return Haptics.ImpactFeedbackStyle.Heavy;
+  if (ratio >= 0.34) return Haptics.ImpactFeedbackStyle.Medium;
+  return Haptics.ImpactFeedbackStyle.Light;
+}
+
 export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWeight, errorMessage, infoMessage }: BarbellVisualProps) {
   const [rowWidth, setRowWidth] = useState(0);
   const [containerHeight, setContainerHeight] = useState(0);
@@ -251,6 +265,8 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   const fadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Timer ref for the fade transition on the summary plate list.
   const plateListFadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Timers for per-plate haptic feedback during the enter animation.
+  const hapticTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   // startExitRef breaks the circular dep between tryEnter (which calls startExit after enter completes)
   // and startExit (which depends on tryEnter).
@@ -285,6 +301,23 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
     isAnimatingRef.current = true;
     setAnimPhase("entering");
     const enterMs = (enterExpanded.length - 1) * PLATE_STAGGER_MS + PLATE_ENTER_DURATION_MS + ANIMATION_BUFFER_MS;
+
+    // Schedule a haptic for each plate when it hits its spot. The right-side stagger order
+    // (innermost = index 0 first) matches the heaviest-first order of enterExpanded, so
+    // plate i arrives at: i * PLATE_STAGGER_MS + PLATE_ENTER_DURATION_MS.
+    hapticTimersRef.current.forEach((t) => clearTimeout(t));
+    hapticTimersRef.current = [];
+    const maxWeight = enterExpanded[0].weight;
+    enterExpanded.forEach((plate, i) => {
+      const hitTime = i * PLATE_STAGGER_MS + PLATE_ENTER_DURATION_MS;
+      const style = hapticStyleForWeight(plate.weight, maxWeight);
+      hapticTimersRef.current.push(
+        setTimeout(() => {
+          Haptics.impactAsync(style);
+        }, hitTime)
+      );
+    });
+
     animTimerRef.current = setTimeout(() => {
       setAnimPhase("idle");
       isAnimatingRef.current = false;
@@ -354,6 +387,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
       if (settleTimerRef.current !== null) clearTimeout(settleTimerRef.current);
       if (fadeTimerRef.current !== null) clearTimeout(fadeTimerRef.current);
       if (plateListFadeTimerRef.current !== null) clearTimeout(plateListFadeTimerRef.current);
+      hapticTimersRef.current.forEach((t) => clearTimeout(t));
     };
   }, []);
 

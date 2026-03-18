@@ -96,7 +96,7 @@ struct InventoryView: View {
                             .padding(.horizontal, 20)
 
                             // Footnote
-                            Text("Quantities represent pairs — enter the number of plates you have for each side. Tap − until it becomes a trash icon to remove a plate entirely.")
+                            Text("Set how many plates you have access to. The calculator uses this to find the best combination. Tap − until it becomes a trash icon to remove a plate entirely.")
                                 .font(.system(size: 12))
                                 .foregroundColor(Color(hex: "#EBEBF5").opacity(0.35))
                                 .multilineTextAlignment(.center)
@@ -180,7 +180,7 @@ struct PlateRow: View {
                 // Minus / Trash button
                 Button {
                     impactLight.impactOccurred()
-                    if plate.quantity <= 1 {
+                    if plate.quantity <= 2 {
                         withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
                             store.removePlate(plate.weight)
                         }
@@ -188,9 +188,9 @@ struct PlateRow: View {
                         store.updatePlateQuantity(weight: plate.weight, quantity: plate.quantity - 2)
                     }
                 } label: {
-                    Image(systemName: plate.quantity <= 1 ? "trash" : "minus")
+                    Image(systemName: plate.quantity <= 2 ? "trash" : "minus")
                         .font(.system(size: 13, weight: .bold))
-                        .foregroundColor(plate.quantity <= 1 ? Color(hex: "#FF453A") : Color(hex: "#EBEBF5").opacity(0.7))
+                        .foregroundColor(plate.quantity <= 2 ? Color(hex: "#FF453A") : Color(hex: "#EBEBF5").opacity(0.7))
                         .frame(width: 36, height: 36)
                 }
                 .buttonStyle(.plain)

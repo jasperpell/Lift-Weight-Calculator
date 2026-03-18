@@ -17,17 +17,16 @@ struct BarbellView: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            GeometryReader { geo in
+            GeometryReader { _ in
                 switch result {
                 case .success(let plates, let totalWeight, let perSideWeight):
                     barbellBody(
                         plates: plates,
                         totalWeight: totalWeight,
-                        perSideWeight: perSideWeight,
-                        size: geo.size
+                        perSideWeight: perSideWeight
                     )
                 case .error(let message):
-                    errorView(message: message, size: geo.size)
+                    errorView(message: message)
                 }
             }
         }
@@ -35,7 +34,7 @@ struct BarbellView: View {
 
     // MARK: - Barbell Body
 
-    private func barbellBody(plates: [PlateResult], totalWeight: Double, perSideWeight: Double, size: CGSize) -> some View {
+    private func barbellBody(plates: [PlateResult], totalWeight: Double, perSideWeight: Double) -> some View {
         VStack(spacing: 12) {
             // Barbell graphic
             ZStack(alignment: .center) {
@@ -176,7 +175,7 @@ struct BarbellView: View {
 
     // MARK: - Error View
 
-    private func errorView(message: String, size: CGSize) -> some View {
+    private func errorView(message: String) -> some View {
         VStack(spacing: 12) {
             Image(systemName: "exclamationmark.triangle.fill")
                 .font(.system(size: 32))

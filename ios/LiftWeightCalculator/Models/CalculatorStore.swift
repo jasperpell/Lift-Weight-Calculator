@@ -71,17 +71,17 @@ final class CalculatorStore: ObservableObject {
         )
     }
 
-    /// Smallest available plate weight in current inventory
-    var smallestPlateWeight: Double {
+    /// Heaviest plate weight in current inventory (mirrors original selectedIncrement logic)
+    var heaviestPlateWeight: Double? {
         inventory
-            .filter { $0.quantity > 0 }
-            .map { $0.weight }
-            .min() ?? 1.25
+            .filter { $0.weight > 0 }
+            .sorted { $0.weight > $1.weight }
+            .first?.weight
     }
 
-    /// Step size for +/- buttons: smallest plate * 2 (both sides)
+    /// Step size for +/- buttons: heaviest plate * 2 (one plate per side)
     var stepSize: Double {
-        smallestPlateWeight * 2
+        (heaviestPlateWeight ?? 1.25) * 2
     }
 
     // MARK: Actions
@@ -112,21 +112,23 @@ final class CalculatorStore: ObservableObject {
     }
 
     func incrementTarget() {
+        guard heaviestPlateWeight != nil else { return }
         let current = Double(targetInput) ?? effectiveTarget
-        let next: Double
-        if inputMode == .total {
-            next = current + stepSize
-        } else {
-            next = current + smallestPlateWeight
-        }
+        let step: Double = inputMode == .total ? stepSize : stepSize / 2
+        let next = min(unit.maxWeight, ((current + step) * 1000).rounded() / 1000)
+        // Only apply increment if the new total would be achievable
+        let totalTarget = inputMode == .total ? next : next * 2 + barWeight
+        let trial = calculate(targetTotal: totalTarget, barWeight: barWeight, inventory: inventory, unit: unit)
+        guard case .success = trial else { return }
         setTargetInput(formatWeight(next))
     }
 
     func decrementTarget() {
+        guard heaviestPlateWeight != nil else { return }
         let current = Double(targetInput) ?? barWeight
-        let step: Double = inputMode == .total ? stepSize : smallestPlateWeight
+        let step: Double = inputMode == .total ? stepSize : stepSize / 2
         let minimum: Double = inputMode == .total ? barWeight : 0
-        let next = max(minimum, current - step)
+        let next = max(minimum, ((current - step) * 1000).rounded() / 1000)
         setTargetInput(formatWeight(next))
     }
 

@@ -111,6 +111,7 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
   // Shared close-with-animation logic used by button and pan responder
   const animateCloseRef = useRef(() => {
     Keyboard.dismiss();
+    setShowBarWeightModal(false);
     Animated.parallel([
       Animated.timing(overlayOpacity, { toValue: 0, duration: 200, useNativeDriver: true }),
       Animated.timing(translateY, { toValue: 600, duration: 250, useNativeDriver: true }),
@@ -321,7 +322,7 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
             />
           </View>
 
-          {/* Bar weight – standard iOS settings row: label left, value + chevron right */}
+          {/* Bar weight – standard iOS settings row: label left, value right */}
           <View style={styles.section}>
             <Pressable
               style={({ pressed }) => [styles.settingsRow, pressed && { opacity: 0.6 }]}
@@ -466,7 +467,7 @@ const styles = StyleSheet.create({
   appearanceLabelSelected: {
     color: Colors.text,
   },
-  // Settings row (label left, value + chevron right) — standard iOS settings row
+  // Settings row (label left, value right) — standard iOS settings row
   settingsRow: {
     flexDirection: "row",
     alignItems: "center",

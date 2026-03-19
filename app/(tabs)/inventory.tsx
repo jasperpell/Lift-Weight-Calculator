@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { BlurView } from "expo-blur";
+import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
@@ -263,6 +264,7 @@ export default function InventoryScreen() {
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 84 + 34 : 90;
+  const liquidGlass = isLiquidGlassAvailable();
 
   const totalPlates = inventory.reduce((acc, p) => acc + p.quantity, 0);
 
@@ -293,16 +295,25 @@ export default function InventoryScreen() {
                 accessibilityLabel="Reset inventory to defaults"
                 accessibilityHint="Resets the plate inventory to the default set of plates"
               >
-                {Platform.OS === "ios" && (
+                {liquidGlass ? (
+                  <GlassView style={StyleSheet.absoluteFill} isInteractive />
+                ) : Platform.OS === "ios" ? (
                   <BlurView intensity={30} tint="systemUltraThinMaterialDark" style={StyleSheet.absoluteFill} />
-                )}
-                <View style={[StyleSheet.absoluteFill, styles.glassButtonOverlay]} />
+                ) : null}
+                {!liquidGlass && <View style={[StyleSheet.absoluteFill, styles.glassButtonOverlay]} />}
                 <Ionicons name="refresh-outline" size={18} color={Colors.text} style={{ transform: [{ scaleX: -1 }] }} />
               </Pressable>
               <Pressable
-                style={({ pressed }) => [styles.addButton, pressed && { opacity: 0.7 }]}
+                style={({ pressed }) => [
+                  styles.addButton,
+                  liquidGlass && styles.addButtonGlass,
+                  pressed && { opacity: 0.7 },
+                ]}
                 onPress={handleAddPlatePress}
               >
+                {liquidGlass && (
+                  <GlassView style={StyleSheet.absoluteFill} isInteractive tintColor={Colors.accent} />
+                )}
                 <Ionicons name="add" size={22} color="#fff" />
               </Pressable>
             </View>
@@ -434,6 +445,12 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.accent,
     alignItems: "center",
     justifyContent: "center",
+  },
+  addButtonGlass: {
+    backgroundColor: "transparent",
+    overflow: "hidden",
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: Colors.glassBorder,
   },
   headerActions: {
     flexDirection: "row",

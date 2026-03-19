@@ -436,7 +436,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   footerOverlay: {
-    backgroundColor: "rgba(10, 8, 24, 0.4)",
+    backgroundColor: "rgba(0, 0, 0, 0.4)",
   },
   footerBorderTop: {
     position: "absolute",

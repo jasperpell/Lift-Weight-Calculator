@@ -4,8 +4,8 @@ const accentLight = "#409CFF";
 
 export const Colors = {
   background: "#000000",
-  gradientTop: "#0A0818",
-  gradientMid: "#06041A",
+  gradientTop: "#000000",
+  gradientMid: "#000000",
   gradientBottom: "#000000",
 
   card: "#1C1C1E",

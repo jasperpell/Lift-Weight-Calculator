@@ -8,7 +8,9 @@ import Animated, {
   Easing,
   FadeIn,
   FadeOut,
+  runOnJS,
 } from "react-native-reanimated";
+import * as Haptics from "expo-haptics";
 import { Ionicons } from "@expo/vector-icons";
 import { PlateResult } from "@/lib/calculator";
 import { Colors } from "@/constants/colors";
@@ -21,6 +23,8 @@ interface BarbellVisualProps {
   barWeight?: number;
   errorMessage?: string;
   infoMessage?: string;
+  /** When false, all animations and haptics are suppressed (e.g. when the screen is not focused). */
+  isFocused?: boolean;
 }
 
 const PLATE_SPACING = 2;
@@ -93,6 +97,33 @@ function platesKey(plates: PlateResult[]): string {
   return plates.map((p) => `${p.weight}:${p.count}`).join(",");
 }
 
+/**
+ * Maps a plate's weight rank within the current set of distinct weights to an appropriate
+ * haptic feedback strength. The heaviest plate gets Heavy feedback; the lightest gets Light.
+ * Mirrors plateDimensionFromWeight()'s insertion-rank fallback so custom weights that are
+ * heavier or lighter than the known set still map to the correct intensity.
+ */
+function hapticStyleForPlate(weight: number, sortedDistinctWeights: number[]): Haptics.ImpactFeedbackStyle {
+  const n = sortedDistinctWeights.length;
+  if (n === 0) return Haptics.ImpactFeedbackStyle.Heavy;
+  const rank = sortedDistinctWeights.indexOf(weight);
+  let effectiveRank: number;
+  if (rank !== -1) {
+    effectiveRank = rank;
+  } else {
+    // sortedDistinctWeights is descending; findIndex(w => w < weight) gives the insertion point.
+    //   - 0  → heavier than all known plates → effectiveRank 0 → Heavy
+    //   - -1 → lighter than all known plates → effectiveRank n → Light
+    const insertRank = sortedDistinctWeights.findIndex((w) => w < weight);
+    effectiveRank = insertRank === -1 ? n : insertRank;
+  }
+  const total = n + (rank === -1 ? 1 : 0); // virtual total when weight is unknown
+  const ratio = total <= 1 ? 0 : effectiveRank / (total - 1); // 0 for heaviest, 1 for lightest
+  if (ratio <= 0.33) return Haptics.ImpactFeedbackStyle.Heavy;
+  if (ratio <= 0.66) return Haptics.ImpactFeedbackStyle.Medium;
+  return Haptics.ImpactFeedbackStyle.Light;
+}
+
 type AnimPhase = "idle" | "exiting" | "entering";
 
 interface AnimatedPlateProps {
@@ -111,6 +142,12 @@ function AnimatedPlate({ plate, side, index, total, phase, maxPlateHeight, plate
   // When mounting during the entering phase, start off-screen immediately to avoid a visible flash.
   const initialX = phase === "entering" ? (side === "left" ? -OFF_SCREEN_DIST : OFF_SCREEN_DIST) : 0;
   const tx = useSharedValue(initialX);
+
+  // Fire haptic feedback when a plate lands (only on the left side to avoid duplicate feedback).
+  const hapticStyle = hapticStyleForPlate(plate.weight, sortedDistinctWeights);
+  const triggerHaptic = useCallback(() => {
+    Haptics.impactAsync(hapticStyle);
+  }, [hapticStyle]);
 
   useEffect(() => {
     if (phase === "exiting") {
@@ -136,12 +173,16 @@ function AnimatedPlate({ plate, side, index, total, phase, maxPlateHeight, plate
       tx.value = src;
       tx.value = withDelay(
         delay,
-        withTiming(0, { duration: PLATE_ENTER_DURATION_MS, easing: Easing.out(Easing.quad) })
+        withTiming(0, { duration: PLATE_ENTER_DURATION_MS, easing: Easing.out(Easing.quad) },
+          (finished) => {
+            if (finished && side === "left") runOnJS(triggerHaptic)();
+          }
+        )
       );
     } else {
       tx.value = 0;
     }
-  }, [tx, phase, side, index, total]);
+  }, [tx, phase, side, index, total, triggerHaptic]);
 
   const animStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: tx.value }],
@@ -222,7 +263,7 @@ const FALLBACK_FOOTER_HEIGHT = 48;
 /** Fallback error box height (padding 12×2 + ~14px text) used before the first onLayout measurement fires */
 const FALLBACK_ERROR_BOX_HEIGHT = 44;
 
-export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWeight, errorMessage, infoMessage }: BarbellVisualProps) {
+export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWeight, errorMessage, infoMessage, isFocused = true }: BarbellVisualProps) {
   const [rowWidth, setRowWidth] = useState(0);
   const [containerHeight, setContainerHeight] = useState(0);
   // Heights measured via onLayout; 0 means "not yet measured" (fallbacks are used instead).
@@ -262,6 +303,17 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   // Updated via useEffect (after hasAnyPlates is derived) to avoid render-time mutation.
   const infoVisibleRef = useRef(false);
 
+  // Mirror isFocused in a ref so animation callbacks (running in timeouts) can read it
+  // without capturing stale closure values. Updated during render so it is always current.
+  const isFocusedRef = useRef(isFocused);
+  isFocusedRef.current = isFocused;
+
+  // Refs to snap-to-current functions for the summary and plate-list fade animations.
+  // These are assigned during render (after the relevant state/values are declared below)
+  // so the blur handler — which is declared before those declarations — can call them.
+  const snapSummaryRef = useRef<(() => void) | null>(null);
+  const snapPlateListRef = useRef<(() => void) | null>(null);
+
   const updateDisplayedPlates = useCallback((p: PlateResult[]) => {
     displayedPlatesRef.current = p;
     setDisplayedPlates(p);
@@ -269,6 +321,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
 
   // Start the enter animation if both exit is done AND plates have settled.
   const tryEnter = useCallback(() => {
+    if (!isFocusedRef.current) return;
     if (!enterReadyRef.current || !hasSettledRef.current || isAnimatingRef.current) return;
 
     enterReadyRef.current = false;
@@ -297,6 +350,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
 
   // Start the exit animation immediately; after it completes, mark enterReady and let tryEnter take over.
   const startExit = useCallback(() => {
+    if (!isFocusedRef.current) return;
     if (isAnimatingRef.current) return;
 
     const currentPlates = displayedPlatesRef.current;
@@ -332,6 +386,14 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   useEffect(() => {
     pendingRef.current = plates;
 
+    if (!isFocusedRef.current) {
+      // Not focused: skip the settle debounce and snap to settled immediately.
+      // The isFocused effect will kick off the animation sequence on focus return.
+      if (settleTimerRef.current !== null) { clearTimeout(settleTimerRef.current); settleTimerRef.current = null; }
+      hasSettledRef.current = true;
+      return;
+    }
+
     // Reset the settle debounce on every plates change.
     hasSettledRef.current = false;
     if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
@@ -346,6 +408,30 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
       startExit();
     }
   }, [plates, startExit, tryEnter]);
+
+  // When focus is lost, cancel all pending timers and snap displayed plates to the current
+  // pending state so the barbell is up to date when the user returns. When focus is
+  // regained, trigger the normal animation sequence if the plates have changed.
+  useEffect(() => {
+    if (!isFocused) {
+      if (animTimerRef.current !== null) { clearTimeout(animTimerRef.current); animTimerRef.current = null; }
+      if (settleTimerRef.current !== null) { clearTimeout(settleTimerRef.current); settleTimerRef.current = null; }
+      if (fadeTimerRef.current !== null) { clearTimeout(fadeTimerRef.current); fadeTimerRef.current = null; }
+      if (plateListFadeTimerRef.current !== null) { clearTimeout(plateListFadeTimerRef.current); plateListFadeTimerRef.current = null; }
+      isAnimatingRef.current = false;
+      enterReadyRef.current = false;
+      hasSettledRef.current = true;
+      setAnimPhase("idle");
+      updateDisplayedPlates(pendingRef.current);
+      // Snap summary and plate-list fade state so the component is not left with stale
+      // displayed values or a stuck-at-zero opacity when the user returns.
+      snapSummaryRef.current?.();
+      snapPlateListRef.current?.();
+    } else {
+      // Focus regained — kick off the animation if the displayed state lags behind.
+      startExit();
+    }
+  }, [isFocused, updateDisplayedPlates, startExit]);
 
   // Cancel any pending timers on unmount.
   useEffect(() => {
@@ -387,6 +473,13 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
     []
   );
 
+  // Updated every render so the blur handler (declared earlier) can snap summary state
+  // to current even if a fade-out was interrupted mid-way.
+  snapSummaryRef.current = () => {
+    applyNewSummary(perSideWeight, totalWeight);
+    summaryOpacity.value = 1;
+  };
+
   useEffect(() => {
     if (prevSummaryKeyRef.current === summaryKey) return;
     prevSummaryKeyRef.current = summaryKey;
@@ -397,6 +490,13 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
     // if the props change again before it fires.
     const snapshotPerSide = perSideWeight;
     const snapshotTotal = totalWeight;
+
+    if (!isFocusedRef.current) {
+      // When not focused, skip the fade and snap immediately.
+      applyNewSummary(snapshotPerSide, snapshotTotal);
+      summaryOpacity.value = 1;
+      return;
+    }
 
     summaryOpacity.value = withTiming(0, { duration: FADE_OUT_MS, easing: Easing.in(Easing.ease) });
 
@@ -433,6 +533,13 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
     // if the prop changes again before it fires.
     const snapshotPlates = plates;
 
+    if (!isFocusedRef.current) {
+      // When not focused, skip the fade and snap immediately.
+      setDisplayedSummaryPlates(snapshotPlates);
+      plateListOpacity.value = 1;
+      return;
+    }
+
     plateListOpacity.value = withTiming(0, { duration: FADE_OUT_MS, easing: Easing.in(Easing.ease) });
 
     plateListFadeTimerRef.current = setTimeout(() => {
@@ -447,6 +554,13 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   const plateListAnimStyle = useAnimatedStyle(() => ({
     opacity: plateListOpacity.value,
   }));
+
+  // Updated every render so the blur handler (declared earlier) can snap plate-list state
+  // to current even if a fade-out was interrupted mid-way.
+  snapPlateListRef.current = () => {
+    setDisplayedSummaryPlates(plates);
+    plateListOpacity.value = 1;
+  };
 
   // Plates list renders from the lagged `displayedSummaryPlates` so the fade animation can
   // swap in the new content at the opacity trough without a visible jump.

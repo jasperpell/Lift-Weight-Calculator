@@ -340,10 +340,7 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
               )}
               <View style={[StyleSheet.absoluteFill, styles.settingsRowBg]} />
               <Text style={styles.settingsRowLabel}>Bar weight</Text>
-              <View style={styles.settingsRowRight} importantForAccessibility="no-hide-descendants">
-                <Text style={styles.settingsRowValue}>{barWeight} {unit}</Text>
-                <Ionicons name="chevron-forward" size={16} color={Colors.textTertiary} />
-              </View>
+              <Text style={styles.settingsRowValue}>{barWeight} {unit}</Text>
             </Pressable>
           </View>
 
@@ -491,11 +488,6 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontFamily: "Inter_500Medium",
     color: Colors.text,
-  },
-  settingsRowRight: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
   },
   settingsRowValue: {
     fontSize: 17,

@@ -122,10 +122,12 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
     });
   });
 
-  // PanResponder – captures downward drags on the sheet (not on interactive children)
+  // PanResponder – captures downward drags from anywhere inside the sheet,
+  // including on top of buttons (capture phase intercepts child touch handlers
+  // during movement, but taps are unaffected since they produce no move events).
   const panResponder = useRef(
     PanResponder.create({
-      onMoveShouldSetPanResponder: (_, { dy, dx }) =>
+      onMoveShouldSetPanResponderCapture: (_, { dy, dx }) =>
         dy > 8 && Math.abs(dy) > Math.abs(dx) * 1.5,
       onPanResponderMove: (_, { dy }) => {
         if (dy > 0) {

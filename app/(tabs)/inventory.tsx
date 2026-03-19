@@ -20,7 +20,7 @@ import Animated, { FadeInDown, FadeOutUp, Layout } from "react-native-reanimated
 import { Colors } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { getPlateColor } from "@/lib/calculator";
-import { SegmentControl } from "@/components/SegmentControl";
+import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
 
 function PlateRow({
   weight,
@@ -201,11 +201,14 @@ function AddPlateModalAndroid({
   );
 }
 
+const HIT_SLOP = { top: 4, bottom: 4, left: 4, right: 4 };
+
 export default function InventoryScreen() {
   const insets = useSafeAreaInsets();
-  const { unit, setUnit, inventory, updatePlateQuantity, addPlate, removePlate, resetInventory } = useCalculator();
+  const { unit, inventory, updatePlateQuantity, addPlate, removePlate, resetInventory } = useCalculator();
   const [showAndroidModal, setShowAndroidModal] = useState(false);
   const [showResetModal, setShowResetModal] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
 
   const handleResetPress = () => {
     Haptics.selectionAsync();
@@ -289,6 +292,23 @@ export default function InventoryScreen() {
             <View style={styles.headerActions}>
               <Pressable
                 style={({ pressed }) => [styles.glassButton, pressed && { opacity: 0.7 }]}
+                hitSlop={HIT_SLOP}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setShowSettings(true);
+                }}
+                accessibilityLabel="Settings"
+                accessibilityHint="Open settings"
+              >
+                {Platform.OS === "ios" && (
+                  <BlurView intensity={30} tint="systemUltraThinMaterialDark" style={StyleSheet.absoluteFill} />
+                )}
+                <View style={[StyleSheet.absoluteFill, styles.glassButtonOverlay]} />
+                <Ionicons name="settings-outline" size={18} color={Colors.text} />
+              </Pressable>
+              <Pressable
+                style={({ pressed }) => [styles.glassButton, pressed && { opacity: 0.7 }]}
+                hitSlop={HIT_SLOP}
                 onPress={handleResetPress}
                 accessibilityLabel="Reset inventory to defaults"
                 accessibilityHint="Resets the plate inventory to the default set of plates"
@@ -305,19 +325,6 @@ export default function InventoryScreen() {
               >
                 <Ionicons name="add" size={22} color="#fff" />
               </Pressable>
-            </View>
-          </View>
-          <View style={styles.unitRow}>
-            <Text style={styles.unitLabel}>Unit</Text>
-            <View style={styles.unitSegment}>
-              <SegmentControl
-                options={[
-                  { label: "kg", value: "kg" },
-                  { label: "lb", value: "lb" },
-                ]}
-                selected={unit}
-                onSelect={(v) => setUnit(v as "kg" | "lb")}
-              />
             </View>
           </View>
         </View>
@@ -379,6 +386,11 @@ export default function InventoryScreen() {
           onClose={() => setShowResetModal(false)}
         />
       )}
+
+      <SettingsBottomSheet
+        visible={showSettings}
+        onClose={() => setShowSettings(false)}
+      />
     </View>
   );
 }
@@ -399,21 +411,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-  },
-  unitRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  unitSegment: {
-    flex: 1,
-  },
-  unitLabel: {
-    fontSize: 12,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.textSecondary,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
   },
   heading: {
     fontSize: 34,

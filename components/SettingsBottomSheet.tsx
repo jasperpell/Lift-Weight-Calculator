@@ -8,6 +8,7 @@ import {
   Alert,
   Animated,
   Keyboard,
+  PanResponder,
   Platform,
   TextInput,
 } from "react-native";
@@ -101,6 +102,59 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
   const translateY = useRef(new Animated.Value(600)).current;
   const overlayOpacity = useRef(new Animated.Value(0)).current;
 
+  // Keep a stable ref to onClose so the pan responder can call it
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  // Shared close-with-animation logic used by button and pan responder
+  const animateCloseRef = useRef(() => {
+    Keyboard.dismiss();
+    Animated.parallel([
+      Animated.timing(overlayOpacity, { toValue: 0, duration: 200, useNativeDriver: true }),
+      Animated.timing(translateY, { toValue: 600, duration: 250, useNativeDriver: true }),
+    ]).start(() => {
+      setSheetVisible(false);
+      translateY.setValue(600);
+      overlayOpacity.setValue(0);
+      onCloseRef.current();
+    });
+  });
+
+  // PanResponder – captures downward drags on the sheet (not on interactive children)
+  const panResponder = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_, { dy, dx }) =>
+        dy > 8 && Math.abs(dy) > Math.abs(dx) * 1.5,
+      onPanResponderMove: (_, { dy }) => {
+        if (dy > 0) {
+          translateY.setValue(dy);
+          overlayOpacity.setValue(Math.max(0, 1 - dy / 300));
+        }
+      },
+      onPanResponderRelease: (_, { dy, vy }) => {
+        if (dy > 120 || vy > 0.5) {
+          animateCloseRef.current();
+        } else {
+          Animated.parallel([
+            Animated.spring(translateY, {
+              toValue: 0,
+              useNativeDriver: true,
+              damping: 20,
+              stiffness: 200,
+            }),
+            Animated.timing(overlayOpacity, {
+              toValue: 1,
+              duration: 150,
+              useNativeDriver: true,
+            }),
+          ]).start();
+        }
+      },
+    })
+  ).current;
+
   useEffect(() => {
     if (visible) {
       setSheetVisible(true);
@@ -113,18 +167,7 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
     }
   }, [visible, translateY, overlayOpacity]);
 
-  const handleClose = () => {
-    Keyboard.dismiss();
-    Animated.parallel([
-      Animated.timing(overlayOpacity, { toValue: 0, duration: 200, useNativeDriver: true }),
-      Animated.timing(translateY, { toValue: 600, duration: 250, useNativeDriver: true }),
-    ]).start(() => {
-      setSheetVisible(false);
-      translateY.setValue(600);
-      overlayOpacity.setValue(0);
-      onClose();
-    });
-  };
+  const handleClose = animateCloseRef.current;
 
   const handleBarWeightPress = () => {
     if (Platform.OS === "ios") {
@@ -168,7 +211,7 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
         style={[styles.sheetWrap, { transform: [{ translateY }] }]}
         pointerEvents="box-none"
       >
-        <View style={styles.sheet}>
+        <View style={styles.sheet} {...panResponder.panHandlers}>
           {Platform.OS === "ios" && (
             <BlurView
               intensity={80}

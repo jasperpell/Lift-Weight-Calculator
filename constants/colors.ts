@@ -19,6 +19,9 @@ export const Colors = {
   glassHighlight: "rgba(255, 255, 255, 0.12)",
   glassSeparator: "rgba(255, 255, 255, 0.08)",
 
+  // iOS .systemFill equivalent (used for drag handles, subtle fills)
+  systemFill: "rgba(120, 120, 128, 0.36)",
+
   border: "rgba(84, 84, 88, 0.65)",
   borderLight: "rgba(84, 84, 88, 0.36)",
 

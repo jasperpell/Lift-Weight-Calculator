@@ -408,7 +408,7 @@ const styles = StyleSheet.create({
   },
   sheetBg: {
     backgroundColor:
-      Platform.OS !== "ios" ? Colors.card : "rgba(20, 18, 36, 0.62)",
+      Platform.OS !== "ios" ? Colors.card : "rgba(0, 0, 0, 0.62)",
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
   },

@@ -116,6 +116,10 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
     onCloseRef.current = onClose;
   }, [onClose]);
 
+  // When true, the current close was triggered by the `visible` prop flipping to
+  // false — the parent already knows, so we must NOT call onClose again.
+  const skipOnCloseRef = useRef(false);
+
   // Shared close-with-animation logic used by button and pan responder
   const animateCloseRef = useRef(() => {
     Keyboard.dismiss();
@@ -127,7 +131,10 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
       setSheetVisible(false);
       translateY.setValue(SCREEN_HEIGHT);
       overlayOpacity.setValue(0);
-      onCloseRef.current();
+      if (!skipOnCloseRef.current) {
+        onCloseRef.current();
+      }
+      skipOnCloseRef.current = false;
     });
   });
 
@@ -185,7 +192,9 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
         Animated.timing(overlayOpacity, { toValue: 1, duration: 220, useNativeDriver: true }),
         Animated.spring(translateY, { toValue: 0, useNativeDriver: true, damping: 22, stiffness: 200 }),
       ]).start();
-    } else {
+    } else if (sheetVisible) {
+      // Prop-driven close: parent already knows, so don't call onClose again
+      skipOnCloseRef.current = true;
       animateCloseRef.current();
     }
   }, [visible]);

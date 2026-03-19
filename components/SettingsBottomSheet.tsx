@@ -238,11 +238,13 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
             <View style={styles.handle} />
           </View>
 
-          {/* Header */}
+          {/* Header – spacer + centered title + close button mirrors Apple sheet layout */}
           <View style={styles.header}>
+            <View style={styles.closeBtnSpacer} />
             <Text style={styles.title}>Settings</Text>
             <Pressable
               style={({ pressed }) => [styles.closeBtn, pressed && { opacity: 0.7 }]}
+              hitSlop={{ top: 7, bottom: 7, left: 7, right: 7 }}
               onPress={handleClose}
               accessibilityLabel="Close settings"
             >
@@ -319,11 +321,10 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
             />
           </View>
 
-          {/* Bar weight section */}
+          {/* Bar weight – standard iOS settings row: label left, value + chevron right */}
           <View style={styles.section}>
-            <Text style={styles.sectionLabel}>Bar weight</Text>
             <Pressable
-              style={({ pressed }) => [styles.barCard, pressed && { opacity: 0.7 }]}
+              style={({ pressed }) => [styles.settingsRow, pressed && { opacity: 0.6 }]}
               onPress={handleBarWeightPress}
               accessibilityRole="button"
               accessibilityLabel="Bar weight"
@@ -337,9 +338,12 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
                   style={StyleSheet.absoluteFill}
                 />
               )}
-              <View style={[StyleSheet.absoluteFill, styles.barCardOverlay]} />
-              <Text style={styles.barValue}>{barWeight}</Text>
-              <Text style={styles.barUnit}>{unit}</Text>
+              <View style={[StyleSheet.absoluteFill, styles.settingsRowBg]} />
+              <Text style={styles.settingsRowLabel}>Bar weight</Text>
+              <View style={styles.settingsRowRight} importantForAccessibility="no-hide-descendants">
+                <Text style={styles.settingsRowValue}>{barWeight} {unit}</Text>
+                <Ionicons name="chevron-forward" size={16} color={Colors.textTertiary} />
+              </View>
             </Pressable>
           </View>
 
@@ -392,22 +396,23 @@ const styles = StyleSheet.create({
   },
   handle: {
     width: 36,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: "rgba(255,255,255,0.25)",
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: Colors.systemFill,
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
     paddingHorizontal: 20,
     paddingTop: 4,
     paddingBottom: 14,
   },
   title: {
+    flex: 1,
     fontSize: 17,
     fontFamily: "Inter_700Bold",
     color: Colors.text,
+    textAlign: "center",
   },
   closeBtn: {
     width: 30,
@@ -416,6 +421,10 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface,
     alignItems: "center",
     justifyContent: "center",
+  },
+  closeBtnSpacer: {
+    width: 30,
+    height: 30,
   },
   section: {
     paddingHorizontal: 20,
@@ -460,31 +469,37 @@ const styles = StyleSheet.create({
   appearanceLabelSelected: {
     color: Colors.text,
   },
-  barCard: {
+  // Settings row (label left, value + chevron right) — standard iOS settings row
+  settingsRow: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 14,
-    paddingVertical: 12,
-    gap: 6,
+    paddingVertical: 13,
+    minHeight: 44,
     borderRadius: 12,
     overflow: "hidden",
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: Colors.glassBorder,
     backgroundColor: Platform.OS !== "ios" ? Colors.glassBg : "transparent",
   },
-  barCardOverlay: {
+  settingsRowBg: {
     backgroundColor: Colors.glassBg,
     borderRadius: 12,
   },
-  barValue: {
+  settingsRowLabel: {
     flex: 1,
     fontSize: 17,
-    fontFamily: "Inter_600SemiBold",
+    fontFamily: "Inter_500Medium",
     color: Colors.text,
   },
-  barUnit: {
-    fontSize: 14,
-    fontFamily: "Inter_500Medium",
+  settingsRowRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  settingsRowValue: {
+    fontSize: 17,
+    fontFamily: "Inter_400Regular",
     color: Colors.textSecondary,
   },
 

@@ -214,6 +214,7 @@ export default function CalculatorScreen() {
             <Text style={styles.heading}>Calculator</Text>
             <Pressable
               style={({ pressed }) => [styles.settingsBtn, pressed && { opacity: 0.7 }]}
+              hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
               onPress={() => {
                 Haptics.selectionAsync();
                 setShowSettings(true);

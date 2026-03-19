@@ -16,7 +16,7 @@ function NativeTabLayout() {
         <Label>Barbell</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="inventory">
-        <Icon sf={{ default: "list.bullet", selected: "list.bullet" }} />
+        <Icon sf={{ default: "list.bullet", selected: "list.bullet.fill" }} />
         <Label>Inventory</Label>
       </NativeTabs.Trigger>
     </NativeTabs>

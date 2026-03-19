@@ -122,13 +122,19 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
     });
   });
 
-  // PanResponder – captures downward drags from anywhere inside the sheet.
-  // onMoveShouldSetPanResponder handles drags that start on the sheet background
-  // (handle, empty areas). onMoveShouldSetPanResponderCapture intercepts drags
-  // that start on child elements (buttons, rows, etc.) before the child can claim
-  // them. Taps on buttons are unaffected — a tap produces no move event.
+  // PanResponder – makes the sheet draggable from any surface area.
+  //
+  // onStartShouldSetPanResponder: claims the touch when it lands on the sheet's
+  //   own surface (handle, gaps between elements, section backgrounds). React
+  //   Native's responder system lets the deepest view win the start phase, so
+  //   button taps are unaffected — the button itself wins and the sheet's start
+  //   handler is never asked.
+  // onMoveShouldSetPanResponderCapture: intercepts a downward drag that begins on
+  //   a child element (buttons, rows, etc.) before the child can claim the move.
+  //   Together the two cover every touch point inside the sheet.
   const panResponder = useRef(
     PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: (_, { dy, dx }) =>
         dy > 8 && Math.abs(dy) > Math.abs(dx) * 1.5,
       onMoveShouldSetPanResponderCapture: (_, { dy, dx }) =>

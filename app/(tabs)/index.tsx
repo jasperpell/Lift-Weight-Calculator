@@ -220,7 +220,7 @@ export default function CalculatorScreen() {
       <View style={[styles.content, { paddingTop: topPad + 20 }]}>
         <Animated.View entering={FadeIn.duration(400)}>
           <View style={styles.headerRow}>
-            <Text style={styles.heading}>Calculator</Text>
+            <Text style={styles.heading}>Barbell</Text>
             <Pressable
               style={({ pressed }) => [styles.settingsBtn, pressed && { opacity: 0.7 }]}
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}

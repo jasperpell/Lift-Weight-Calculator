@@ -13,11 +13,11 @@ function NativeTabLayout() {
     <NativeTabs>
       <NativeTabs.Trigger name="index">
         <Icon sf={{ default: "scalemass", selected: "scalemass.fill" }} />
-        <Label>Calculate</Label>
+        <Label>Barbell</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="inventory">
         <Icon sf={{ default: "tray.2", selected: "tray.2.fill" }} />
-        <Label>Plates</Label>
+        <Label>Inventory</Label>
       </NativeTabs.Trigger>
     </NativeTabs>
   );
@@ -53,7 +53,7 @@ function ClassicTabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: "Calculate",
+          title: "Barbell",
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="barbell-outline" size={size} color={color} />
           ),
@@ -62,7 +62,7 @@ function ClassicTabLayout() {
       <Tabs.Screen
         name="inventory"
         options={{
-          title: "Plates",
+          title: "Inventory",
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="layers-outline" size={size} color={color} />
           ),

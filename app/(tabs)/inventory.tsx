@@ -286,7 +286,7 @@ export default function InventoryScreen() {
         <View style={styles.header}>
           <View style={styles.headerTop}>
             <View>
-              <Text style={styles.heading}>Plates</Text>
+              <Text style={styles.heading}>Inventory</Text>
               <Text style={styles.subheading}>{totalPlates} plates</Text>
             </View>
             <View style={styles.headerActions}>

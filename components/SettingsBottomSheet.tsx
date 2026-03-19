@@ -236,8 +236,8 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
         <View style={styles.sheet} {...panResponder.panHandlers}>
           {Platform.OS === "ios" && (
             <BlurView
-              intensity={80}
-              tint="systemUltraThinMaterialDark"
+              intensity={100}
+              tint="systemMaterialDark"
               style={StyleSheet.absoluteFill}
             />
           )}
@@ -284,9 +284,16 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
                     accessibilityState={{ selected: isSelected }}
                     accessibilityLabel={`${label} appearance`}
                   >
+                    {Platform.OS === "ios" && !isSelected && (
+                      <BlurView
+                        intensity={40}
+                        tint="systemUltraThinMaterialDark"
+                        style={StyleSheet.absoluteFill}
+                      />
+                    )}
                     {isSelected && Platform.OS === "ios" && (
                       <BlurView
-                        intensity={60}
+                        intensity={70}
                         tint="systemThinMaterialDark"
                         style={StyleSheet.absoluteFill}
                       />
@@ -343,7 +350,7 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
             >
               {Platform.OS === "ios" && (
                 <BlurView
-                  intensity={50}
+                  intensity={70}
                   tint="systemUltraThinMaterialDark"
                   style={StyleSheet.absoluteFill}
                 />
@@ -392,7 +399,7 @@ const styles = StyleSheet.create({
   },
   sheetBg: {
     backgroundColor:
-      Platform.OS !== "ios" ? Colors.card : "rgba(20, 18, 36, 0.88)",
+      Platform.OS !== "ios" ? Colors.card : "rgba(20, 18, 36, 0.62)",
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
   },

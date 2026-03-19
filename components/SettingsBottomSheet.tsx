@@ -11,6 +11,7 @@ import {
   PanResponder,
   Platform,
   TextInput,
+  Dimensions,
 } from "react-native";
 import { BlurView } from "expo-blur";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -19,11 +20,19 @@ import * as Haptics from "expo-haptics";
 
 import { Colors } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
-import { SegmentControl } from "./SegmentControl";
+import { SegmentControl } from "@/components/SegmentControl";
 
 interface Props {
   visible: boolean;
   onClose: () => void;
+}
+
+const SCREEN_HEIGHT = Dimensions.get("window").height;
+
+// Rejects inputs like "1.2.3" — requires digits with at most one decimal point
+const VALID_DECIMAL_RE = /^\d+(\.\d*)?$/;
+function isValidWeight(clean: string): boolean {
+  return VALID_DECIMAL_RE.test(clean) && parseFloat(clean) > 0;
 }
 
 const APPEARANCE_OPTIONS: {
@@ -51,8 +60,7 @@ function BarWeightAndroidModal({
 
   const handleConfirm = () => {
     const clean = value.replace(/[^0-9.]/g, "");
-    const n = parseFloat(clean);
-    if (!clean || isNaN(n) || n <= 0) {
+    if (!isValidWeight(clean)) {
       Alert.alert("Invalid weight", "Please enter a valid weight greater than 0.");
       return;
     }
@@ -99,7 +107,7 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
   const [showBarWeightModal, setShowBarWeightModal] = useState(false);
 
   // Separate animations: overlay fades in, sheet slides up
-  const translateY = useRef(new Animated.Value(600)).current;
+  const translateY = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
   const overlayOpacity = useRef(new Animated.Value(0)).current;
 
   // Keep a stable ref to onClose so the pan responder can call it
@@ -114,10 +122,10 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
     setShowBarWeightModal(false);
     Animated.parallel([
       Animated.timing(overlayOpacity, { toValue: 0, duration: 200, useNativeDriver: true }),
-      Animated.timing(translateY, { toValue: 600, duration: 250, useNativeDriver: true }),
+      Animated.timing(translateY, { toValue: SCREEN_HEIGHT, duration: 250, useNativeDriver: true }),
     ]).start(() => {
       setSheetVisible(false);
-      translateY.setValue(600);
+      translateY.setValue(SCREEN_HEIGHT);
       overlayOpacity.setValue(0);
       onCloseRef.current();
     });
@@ -171,14 +179,16 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
   useEffect(() => {
     if (visible) {
       setSheetVisible(true);
-      translateY.setValue(600);
+      translateY.setValue(SCREEN_HEIGHT);
       overlayOpacity.setValue(0);
       Animated.parallel([
         Animated.timing(overlayOpacity, { toValue: 1, duration: 220, useNativeDriver: true }),
         Animated.spring(translateY, { toValue: 0, useNativeDriver: true, damping: 22, stiffness: 200 }),
       ]).start();
+    } else {
+      animateCloseRef.current();
     }
-  }, [visible, translateY, overlayOpacity]);
+  }, [visible]);
 
   const handleClose = animateCloseRef.current;
 
@@ -190,9 +200,8 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
         (text) => {
           if (text != null) {
             const clean = text.replace(/[^0-9.]/g, "");
-            const n = parseFloat(clean);
-            if (clean && !isNaN(n) && n > 0) {
-              setBarWeight(n);
+            if (isValidWeight(clean)) {
+              setBarWeight(parseFloat(clean));
             } else {
               Alert.alert("Invalid weight", "Please enter a number greater than zero.");
             }

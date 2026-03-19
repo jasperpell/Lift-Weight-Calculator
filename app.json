@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "PlateCalc",
-    "slug": "my-app",
+    "name": "Barbell Calculator",
+    "slug": "barbellcalculator",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "myapp",
+    "scheme": "barbellcalculator",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "splash": {
@@ -15,10 +15,10 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.myapp"
+      "bundleIdentifier": "com.barbellcalculator.app"
     },
     "android": {
-      "package": "com.myapp",
+      "package": "com.barbellcalculator.app",
       "adaptiveIcon": {
         "backgroundColor": "#0E1117",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

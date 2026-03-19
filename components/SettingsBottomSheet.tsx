@@ -1,13 +1,15 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
   StyleSheet,
   Modal,
   Pressable,
-  TextInput,
+  Alert,
+  Animated,
   Keyboard,
   Platform,
+  TextInput,
 } from "react-native";
 import { BlurView } from "expo-blur";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -33,40 +35,140 @@ const APPEARANCE_OPTIONS: {
   { value: "dark", icon: "moon-outline", label: "Dark" },
 ];
 
-export function SettingsBottomSheet({ visible, onClose }: Props) {
-  const insets = useSafeAreaInsets();
-  const { unit, setUnit, barWeight, setBarWeight, appearance, setAppearance } =
-    useCalculator();
-  const [barWeightText, setBarWeightText] = useState(String(barWeight));
+function BarWeightAndroidModal({
+  unit,
+  initialValue,
+  onConfirm,
+  onClose,
+}: {
+  unit: string;
+  initialValue: string;
+  onConfirm: (value: string) => void;
+  onClose: () => void;
+}) {
+  const [value, setValue] = useState(initialValue);
 
-  useEffect(() => {
-    setBarWeightText(String(barWeight));
-  }, [barWeight]);
-
-  const handleBarWeightChange = (text: string) => {
-    const clean = text.replace(/[^0-9.]/g, "");
-    setBarWeightText(clean);
+  const handleConfirm = () => {
+    const clean = value.replace(/[^0-9.]/g, "");
     const n = parseFloat(clean);
-    if (!isNaN(n) && n > 0) {
-      setBarWeight(n);
+    if (!clean || isNaN(n) || n <= 0) {
+      Alert.alert("Invalid weight", "Please enter a valid weight greater than 0.");
+      return;
     }
-  };
-
-  const handleClose = () => {
-    Keyboard.dismiss();
+    onConfirm(clean);
     onClose();
   };
 
   return (
+    <Modal transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable style={styles.androidOverlay} onPress={onClose}>
+        {/* Stop press events from reaching the overlay */}
+        <Pressable style={styles.androidDialog} onPress={() => {}}>
+          <Text style={styles.androidDialogTitle}>Bar weight</Text>
+          <TextInput
+            style={styles.androidDialogInput}
+            value={value}
+            onChangeText={(t) => setValue(t.replace(/[^0-9.]/g, ""))}
+            keyboardType="decimal-pad"
+            placeholder={`Weight (${unit})`}
+            placeholderTextColor={Colors.textTertiary}
+            autoFocus
+            returnKeyType="done"
+            onSubmitEditing={handleConfirm}
+          />
+          <View style={styles.androidDialogActions}>
+            <Pressable style={styles.androidDialogCancel} onPress={onClose}>
+              <Text style={styles.androidDialogCancelText}>Cancel</Text>
+            </Pressable>
+            <Pressable style={styles.androidDialogConfirm} onPress={handleConfirm}>
+              <Text style={styles.androidDialogConfirmText}>OK</Text>
+            </Pressable>
+          </View>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+export function SettingsBottomSheet({ visible, onClose }: Props) {
+  const insets = useSafeAreaInsets();
+  const { unit, setUnit, barWeight, setBarWeight, appearance, setAppearance } =
+    useCalculator();
+  const [sheetVisible, setSheetVisible] = useState(false);
+  const [showBarWeightModal, setShowBarWeightModal] = useState(false);
+
+  // Separate animations: overlay fades in, sheet slides up
+  const translateY = useRef(new Animated.Value(600)).current;
+  const overlayOpacity = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (visible) {
+      setSheetVisible(true);
+      translateY.setValue(600);
+      overlayOpacity.setValue(0);
+      Animated.parallel([
+        Animated.timing(overlayOpacity, { toValue: 1, duration: 220, useNativeDriver: true }),
+        Animated.spring(translateY, { toValue: 0, useNativeDriver: true, damping: 22, stiffness: 200 }),
+      ]).start();
+    }
+  }, [visible, translateY, overlayOpacity]);
+
+  const handleClose = () => {
+    Keyboard.dismiss();
+    Animated.parallel([
+      Animated.timing(overlayOpacity, { toValue: 0, duration: 200, useNativeDriver: true }),
+      Animated.timing(translateY, { toValue: 600, duration: 250, useNativeDriver: true }),
+    ]).start(() => {
+      setSheetVisible(false);
+      translateY.setValue(600);
+      overlayOpacity.setValue(0);
+      onClose();
+    });
+  };
+
+  const handleBarWeightPress = () => {
+    if (Platform.OS === "ios") {
+      Alert.prompt(
+        "Bar weight",
+        undefined,
+        (text) => {
+          if (text != null) {
+            const clean = text.replace(/[^0-9.]/g, "");
+            const n = parseFloat(clean);
+            if (clean && !isNaN(n) && n > 0) {
+              setBarWeight(n);
+            } else {
+              Alert.alert("Invalid weight", "Please enter a number greater than zero.");
+            }
+          }
+        },
+        "plain-text",
+        String(barWeight),
+        "decimal-pad"
+      );
+    } else {
+      setShowBarWeightModal(true);
+    }
+  };
+
+  return (
     <Modal
-      visible={visible}
+      visible={sheetVisible}
       transparent
-      animationType="slide"
+      animationType="none"
       onRequestClose={handleClose}
     >
-      <Pressable style={styles.overlay} onPress={handleClose}>
-        {/* Stop press events from reaching the overlay and closing the sheet */}
-        <Pressable style={styles.sheet} onPress={() => {}}>
+      {/* Overlay fades in independently of the sheet */}
+      <Animated.View style={[styles.overlay, { opacity: overlayOpacity }]} pointerEvents="box-none">
+        <Pressable style={StyleSheet.absoluteFill} onPress={handleClose} />
+      </Animated.View>
+
+      {/* Sheet slides up independently */}
+      <Animated.View
+        style={[styles.sheetWrap, { transform: [{ translateY }] }]}
+        pointerEvents="box-none"
+      >
+        <View style={styles.sheet}>
           {Platform.OS === "ios" && (
             <BlurView
               intensity={80}
@@ -85,13 +187,11 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
           <View style={styles.header}>
             <Text style={styles.title}>Settings</Text>
             <Pressable
-              style={({ pressed }) => [
-                styles.doneBtn,
-                pressed && { opacity: 0.7 },
-              ]}
+              style={({ pressed }) => [styles.closeBtn, pressed && { opacity: 0.7 }]}
               onPress={handleClose}
+              accessibilityLabel="Close settings"
             >
-              <Text style={styles.doneBtnText}>Done</Text>
+              <Ionicons name="close" size={18} color={Colors.textSecondary} />
             </Pressable>
           </View>
 
@@ -167,7 +267,14 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
           {/* Bar weight section */}
           <View style={styles.section}>
             <Text style={styles.sectionLabel}>Bar weight</Text>
-            <View style={styles.barCard}>
+            <Pressable
+              style={({ pressed }) => [styles.barCard, pressed && { opacity: 0.7 }]}
+              onPress={handleBarWeightPress}
+              accessibilityRole="button"
+              accessibilityLabel="Bar weight"
+              accessibilityHint="Tap to set bar weight"
+              accessibilityValue={{ text: `${barWeight} ${unit}` }}
+            >
               {Platform.OS === "ios" && (
                 <BlurView
                   intensity={50}
@@ -176,31 +283,37 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
                 />
               )}
               <View style={[StyleSheet.absoluteFill, styles.barCardOverlay]} />
-              <TextInput
-                style={styles.barInput}
-                value={barWeightText}
-                onChangeText={handleBarWeightChange}
-                keyboardType="decimal-pad"
-                returnKeyType="done"
-                onSubmitEditing={() => Keyboard.dismiss()}
-                selectTextOnFocus
-              />
+              <Text style={styles.barValue}>{barWeight}</Text>
               <Text style={styles.barUnit}>{unit}</Text>
-            </View>
+            </Pressable>
           </View>
 
           <View style={{ height: insets.bottom + 16 }} />
-        </Pressable>
-      </Pressable>
+        </View>
+      </Animated.View>
+
+      {showBarWeightModal && (
+        <BarWeightAndroidModal
+          unit={unit}
+          initialValue={String(barWeight)}
+          onConfirm={(v) => setBarWeight(parseFloat(v))}
+          onClose={() => setShowBarWeightModal(false)}
+        />
+      )}
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
   overlay: {
-    flex: 1,
+    ...StyleSheet.absoluteFillObject,
     backgroundColor: "rgba(0,0,0,0.5)",
-    justifyContent: "flex-end",
+  },
+  sheetWrap: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
   },
   sheet: {
     borderTopLeftRadius: 20,
@@ -241,14 +354,13 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_700Bold",
     color: Colors.text,
   },
-  doneBtn: {
-    paddingVertical: 6,
-    paddingHorizontal: 4,
-  },
-  doneBtnText: {
-    fontSize: 15,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.accent,
+  closeBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: Colors.surface,
+    alignItems: "center",
+    justifyContent: "center",
   },
   section: {
     paddingHorizontal: 20,
@@ -297,7 +409,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingVertical: 12,
     gap: 6,
     borderRadius: 12,
     overflow: "hidden",
@@ -309,16 +421,72 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.glassBg,
     borderRadius: 12,
   },
-  barInput: {
+  barValue: {
     flex: 1,
     fontSize: 17,
     fontFamily: "Inter_600SemiBold",
     color: Colors.text,
-    paddingVertical: 0,
   },
   barUnit: {
     fontSize: 14,
     fontFamily: "Inter_500Medium",
     color: Colors.textSecondary,
+  },
+
+  // Android bar weight dialog
+  androidOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  androidDialog: {
+    width: "80%",
+    backgroundColor: Colors.card,
+    borderRadius: 14,
+    padding: 20,
+    gap: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: Colors.glassBorder,
+  },
+  androidDialogTitle: {
+    fontSize: 17,
+    fontFamily: "Inter_700Bold",
+    color: Colors.text,
+  },
+  androidDialogInput: {
+    backgroundColor: Colors.surface,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 18,
+    fontFamily: "Inter_600SemiBold",
+    color: Colors.text,
+  },
+  androidDialogActions: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    gap: 8,
+  },
+  androidDialogCancel: {
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+  },
+  androidDialogCancelText: {
+    fontSize: 16,
+    fontFamily: "Inter_600SemiBold",
+    color: Colors.textSecondary,
+  },
+  androidDialogConfirm: {
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+    backgroundColor: Colors.accent,
+  },
+  androidDialogConfirmText: {
+    fontSize: 16,
+    fontFamily: "Inter_600SemiBold",
+    color: "#fff",
   },
 });

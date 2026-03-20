@@ -13,7 +13,6 @@ import {
   TextInput,
   Dimensions,
   ScrollView,
-  LayoutChangeEvent,
 } from "react-native";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
@@ -32,10 +31,8 @@ interface Props {
 }
 
 const SCREEN_HEIGHT = Dimensions.get("window").height;
-const BG_TRANSPARENT = "rgba(0, 0, 0, 0)";
-const SWATCH_OVERFLOW_TOLERANCE = 1;
-const SWATCH_FADE_EDGE_THRESHOLD = 2;
-const SWATCH_FADE_ANIM_MS = 180;
+const SWATCH_EDGE_FADE_DARK = "rgba(0, 0, 0, 0.88)";
+const SWATCH_EDGE_FADE_CLEAR = "rgba(0, 0, 0, 0)";
 
 // Rejects inputs like "1.2.3" — requires digits with at most one decimal point
 const VALID_DECIMAL_RE = /^\d+(\.\d*)?$/;
@@ -132,12 +129,6 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
     useCalculator();
   const [sheetVisible, setSheetVisible] = useState(false);
   const [showBarWeightModal, setShowBarWeightModal] = useState(false);
-  const [swatchScrollX, setSwatchScrollX] = useState(0);
-  const [swatchContainerWidth, setSwatchContainerWidth] = useState(0);
-  const [swatchContentWidth, setSwatchContentWidth] = useState(0);
-  const leftFadeOpacity = useRef(new Animated.Value(0)).current;
-  const rightFadeOpacity = useRef(new Animated.Value(0)).current;
-
   // Separate animations: overlay fades in, sheet slides up
   const translateY = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
   const overlayOpacity = useRef(new Animated.Value(0)).current;
@@ -230,36 +221,6 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
       animateCloseRef.current();
     }
   }, [visible, sheetVisible, translateY, overlayOpacity]);
-
-  useEffect(() => {
-    setSwatchScrollX(0);
-  }, [plateColorMode]);
-
-  const hasSwatchOverflow = swatchContentWidth > swatchContainerWidth + SWATCH_OVERFLOW_TOLERANCE;
-  const showLeftFade = hasSwatchOverflow && swatchScrollX > SWATCH_FADE_EDGE_THRESHOLD;
-  const showRightFade =
-    hasSwatchOverflow &&
-    swatchScrollX < swatchContentWidth - swatchContainerWidth - SWATCH_FADE_EDGE_THRESHOLD;
-
-  useEffect(() => {
-    Animated.timing(leftFadeOpacity, {
-      toValue: showLeftFade ? 1 : 0,
-      duration: SWATCH_FADE_ANIM_MS,
-      useNativeDriver: true,
-    }).start();
-  }, [showLeftFade, leftFadeOpacity]);
-
-  useEffect(() => {
-    Animated.timing(rightFadeOpacity, {
-      toValue: showRightFade ? 1 : 0,
-      duration: SWATCH_FADE_ANIM_MS,
-      useNativeDriver: true,
-    }).start();
-  }, [showRightFade, rightFadeOpacity]);
-
-  const handleSwatchLayout = (event: LayoutChangeEvent) => {
-    setSwatchContainerWidth(event.nativeEvent.layout.width);
-  };
 
   const handleClose = animateCloseRef.current;
 
@@ -458,18 +419,11 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
               })}
             </View>
             {(plateColorMode === "gradient" || plateColorMode === "solid") && (
-              <View style={styles.colorSwatchScrollWrap} onLayout={handleSwatchLayout}>
+              <View style={styles.colorSwatchScrollWrap}>
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
                   contentContainerStyle={styles.colorSwatchRow}
-                  onScroll={(event) => {
-                    setSwatchScrollX(event.nativeEvent.contentOffset.x);
-                  }}
-                  onContentSizeChange={(width) => {
-                    setSwatchContentWidth(width);
-                  }}
-                  scrollEventThrottle={16}
                 >
                   {PLATE_COLOR_OPTIONS.filter(hex =>
                     // White is excluded from gradient mode (gradient shading of white is not meaningful)
@@ -500,38 +454,30 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
                     );
                   })}
                 </ScrollView>
-                <Animated.View
+                <View
                   pointerEvents="none"
-                  style={[
-                    styles.colorSwatchEdgeFade,
-                    styles.colorSwatchEdgeFadeLeft,
-                    { opacity: leftFadeOpacity },
-                  ]}
+                  style={[styles.colorSwatchEdgeFade, styles.colorSwatchEdgeFadeLeft]}
                 >
                   <LinearGradient
                     pointerEvents="none"
-                    colors={[Colors.background, BG_TRANSPARENT]}
+                    colors={[SWATCH_EDGE_FADE_DARK, SWATCH_EDGE_FADE_CLEAR]}
                     start={{ x: 0, y: 0.5 }}
                     end={{ x: 1, y: 0.5 }}
                     style={StyleSheet.absoluteFill}
                   />
-                </Animated.View>
-                <Animated.View
+                </View>
+                <View
                   pointerEvents="none"
-                  style={[
-                    styles.colorSwatchEdgeFade,
-                    styles.colorSwatchEdgeFadeRight,
-                    { opacity: rightFadeOpacity },
-                  ]}
+                  style={[styles.colorSwatchEdgeFade, styles.colorSwatchEdgeFadeRight]}
                 >
                   <LinearGradient
                     pointerEvents="none"
-                    colors={[BG_TRANSPARENT, Colors.background]}
+                    colors={[SWATCH_EDGE_FADE_CLEAR, SWATCH_EDGE_FADE_DARK]}
                     start={{ x: 0, y: 0.5 }}
                     end={{ x: 1, y: 0.5 }}
                     style={StyleSheet.absoluteFill}
                   />
-                </Animated.View>
+                </View>
               </View>
             )}
           </View>

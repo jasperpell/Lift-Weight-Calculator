@@ -15,8 +15,6 @@ import {
   calculate,
   DEFAULT_KG_INVENTORY,
   DEFAULT_LB_INVENTORY,
-  BAR_PRESETS_KG,
-  BAR_PRESETS_LB,
   MAX_WEIGHT_KG,
   MAX_WEIGHT_LB,
 } from "@/lib/calculator";
@@ -28,22 +26,16 @@ type AppearanceMode = "dark" | "light" | "auto";
 interface CalculatorContextValue {
   unit: Unit;
   setUnit: (u: Unit) => void;
-  inputMode: InputMode;
-  setInputMode: (m: InputMode) => void;
   targetInput: string;
   setTargetInput: (v: string) => void;
   barWeight: number;
   setBarWeight: (w: number) => void;
   inventory: PlateEntry[];
-  setInventory: (inv: PlateEntry[]) => void;
   updatePlateQuantity: (weight: number, quantity: number) => void;
   addPlate: (weight: number) => void;
   removePlate: (weight: number) => void;
   resetInventory: () => void;
   result: CalculationResult | null;
-  effectiveTarget: number;
-  kgInventory: PlateEntry[];
-  lbInventory: PlateEntry[];
   appearance: AppearanceMode;
   setAppearance: (a: AppearanceMode) => void;
 }
@@ -226,10 +218,6 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
     }
   }, [unit]);
 
-  const setInventory = useCallback((inv: PlateEntry[]) => {
-    applyToUnitInventory(() => inv);
-  }, [applyToUnitInventory]);
-
   const updatePlateQuantity = useCallback((weight: number, quantity: number) => {
     applyToUnitInventory((prev) => prev.map((p) => (p.weight === weight ? { ...p, quantity } : p)));
   }, [applyToUnitInventory]);
@@ -270,26 +258,20 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
     () => ({
       unit,
       setUnit,
-      inputMode,
-      setInputMode,
       targetInput,
       setTargetInput,
       barWeight,
       setBarWeight,
       inventory,
-      setInventory,
       updatePlateQuantity,
       addPlate,
       removePlate,
       resetInventory,
       result,
-      effectiveTarget,
-      kgInventory,
-      lbInventory,
       appearance,
       setAppearance,
     }),
-    [unit, setUnit, inputMode, setInputMode, targetInput, setTargetInput, barWeight, setBarWeight, inventory, setInventory, updatePlateQuantity, addPlate, removePlate, resetInventory, result, effectiveTarget, kgInventory, lbInventory, appearance, setAppearance]
+    [unit, setUnit, targetInput, setTargetInput, barWeight, setBarWeight, inventory, updatePlateQuantity, addPlate, removePlate, resetInventory, result, appearance, setAppearance]
   );
 
   return (

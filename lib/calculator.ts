@@ -179,18 +179,3 @@ export const BAR_PRESETS_LB = [
   { name: "Safety", weight: 45 },
 ];
 
-export const LIFT_PRESETS_KG = [
-  { name: "Squat", targets: [60, 80, 100, 120, 140] },
-  { name: "Bench", targets: [60, 80, 100, 120] },
-  { name: "Deadlift", targets: [100, 120, 140, 180, 220] },
-  { name: "OHP", targets: [40, 50, 60, 80, 100] },
-  { name: "Row", targets: [60, 80, 100, 120] },
-];
-
-export const LIFT_PRESETS_LB = [
-  { name: "Squat", targets: [135, 185, 225, 275, 315] },
-  { name: "Bench", targets: [95, 135, 185, 225] },
-  { name: "Deadlift", targets: [185, 225, 315, 405, 495] },
-  { name: "OHP", targets: [65, 95, 115, 135] },
-  { name: "Row", targets: [95, 135, 185, 225] },
-];

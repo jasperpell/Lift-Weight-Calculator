@@ -16,62 +16,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import Animated, {
-  FadeIn,
-  FadeInDown,
-} from "react-native-reanimated";
+import Animated, { FadeIn } from "react-native-reanimated";
 
 import { Colors } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { calculate, MAX_WEIGHT_KG, MAX_WEIGHT_LB } from "@/lib/calculator";
 import { BarbellVisual } from "@/components/BarbellVisual";
 import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
-
-function GlassCard({ children, style, error }: { children: React.ReactNode; style?: any; error?: boolean }) {
-  return (
-    <View style={[styles.glassCard, error && styles.glassCardError, style]}>
-      {Platform.OS === "ios" && (
-        <BlurView
-          intensity={50}
-          tint="systemUltraThinMaterialDark"
-          style={StyleSheet.absoluteFill}
-        />
-      )}
-      <View style={[StyleSheet.absoluteFill, error ? styles.glassCardErrorOverlay : styles.glassCardOverlay]} />
-      {children}
-    </View>
-  );
-}
-
-function ResultCard() {
-  const { result } = useCalculator();
-
-  if (!result) return null;
-
-  if (!result.success) {
-    // Errors where plates are shown: handled inside BarbellVisual with error state
-    if (result.plates.length > 0) return null;
-
-    return (
-      <Animated.View entering={FadeInDown.duration(300).springify()}>
-        <GlassCard error>
-          <View style={styles.errorState}>
-            <Ionicons name="alert-circle" size={20} color={Colors.error} />
-            <Text style={styles.errorText}>{result.errorMessage}</Text>
-          </View>
-        </GlassCard>
-      </Animated.View>
-    );
-  }
-
-  // Empty bar case: message is rendered inside BarbellVisual above the totals row
-  if (result.plates.length === 0) {
-    return null;
-  }
-
-  // Success with plates: plate list and calculation are shown inside BarbellVisual
-  return null;
-}
 
 function cleanWeightInput(text: string): string {
   return text.replace(/[^0-9.]/g, "");
@@ -260,8 +211,6 @@ export default function CalculatorScreen() {
           />
         </View>
 
-        {/* Result: status message (error or empty bar) */}
-        <ResultCard />
       </View>
 
       {/* Target weight — sticky footer above nav bar */}
@@ -390,42 +339,12 @@ const styles = StyleSheet.create({
     borderRadius: 18,
   },
 
-  // Glass card
-  glassCard: {
-    borderRadius: 16,
-    overflow: "hidden",
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: Colors.glassBorder,
-    backgroundColor: Platform.OS !== "ios" ? Colors.glassBg : "transparent",
-  },
-  glassCardError: {
-    borderColor: "rgba(255,69,58,0.35)",
+  barbellContainer: {
+    flex: 1,
   },
   glassCardOverlay: {
     backgroundColor: Colors.glassBg,
     borderRadius: 16,
-  },
-  glassCardErrorOverlay: {
-    backgroundColor: Colors.errorGlass,
-    borderRadius: 16,
-  },
-
-  barbellContainer: {
-    flex: 1,
-  },
-
-  // Result card content
-  errorState: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    padding: 16,
-  },
-  errorText: {
-    flex: 1,
-    fontSize: 14,
-    fontFamily: "Inter_500Medium",
-    color: Colors.error,
   },
 
   // Footer

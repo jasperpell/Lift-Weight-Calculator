@@ -12,9 +12,11 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   PlateEntry,
   CalculationResult,
+  PlateColorMode,
   calculate,
   DEFAULT_KG_INVENTORY,
   DEFAULT_LB_INVENTORY,
+  DEFAULT_PLATE_COLOR_BASE,
   MAX_WEIGHT_KG,
   MAX_WEIGHT_LB,
 } from "@/lib/calculator";
@@ -38,6 +40,10 @@ interface CalculatorContextValue {
   result: CalculationResult | null;
   appearance: AppearanceMode;
   setAppearance: (a: AppearanceMode) => void;
+  plateColorMode: PlateColorMode;
+  setPlateColorMode: (m: PlateColorMode) => void;
+  plateColorBase: string;
+  setPlateColorBase: (c: string) => void;
 }
 
 const CalculatorContext = createContext<CalculatorContextValue | null>(null);
@@ -78,6 +84,8 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   const [lbInventory, setLbInventoryState] = useState<PlateEntry[]>(DEFAULT_LB_INVENTORY);
   const [loaded, setLoaded] = useState(false);
   const [appearance, setAppearanceState] = useState<AppearanceMode>("auto");
+  const [plateColorMode, setPlateColorModeState] = useState<PlateColorMode>("rainbow");
+  const [plateColorBase, setPlateColorBaseState] = useState<string>(DEFAULT_PLATE_COLOR_BASE);
 
   const inventory = unit === "kg" ? kgInventory : lbInventory;
   const targetInput = unit === "kg" ? targetInputKg : targetInputLb;
@@ -105,6 +113,17 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
           setBarWeightState(savedBarWeight);
           setAppearanceState(savedAppearance);
           applyAppearance(savedAppearance);
+
+          const savedPlateColorMode: PlateColorMode =
+            (saved.plateColorMode === "rainbow" || saved.plateColorMode === "gradient" || saved.plateColorMode === "solid")
+              ? saved.plateColorMode
+              : "rainbow";
+          const savedPlateColorBase: string =
+            typeof saved.plateColorBase === "string" && saved.plateColorBase.startsWith("#")
+              ? saved.plateColorBase
+              : DEFAULT_PLATE_COLOR_BASE;
+          setPlateColorModeState(savedPlateColorMode);
+          setPlateColorBaseState(savedPlateColorBase);
 
           const targets = initTargetInputs(savedUnit, savedBarWeight);
           setTargetInputKgState(targets.kg);
@@ -159,7 +178,7 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const persist = useCallback(
-    (patch: Partial<{ unit: Unit; inputMode: InputMode; barWeight: number; kgInventory: PlateEntry[]; lbInventory: PlateEntry[]; appearance: AppearanceMode }>) => {
+    (patch: Partial<{ unit: Unit; inputMode: InputMode; barWeight: number; kgInventory: PlateEntry[]; lbInventory: PlateEntry[]; appearance: AppearanceMode; plateColorMode: PlateColorMode; plateColorBase: string }>) => {
       AsyncStorage.getItem(STORAGE_KEY).then((raw) => {
         const current = raw ? JSON.parse(raw) : {};
         AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ ...current, ...patch }));
@@ -210,6 +229,16 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
     persist({ appearance: a });
   }, [persist]);
 
+  const setPlateColorMode = useCallback((m: PlateColorMode) => {
+    setPlateColorModeState(m);
+    persist({ plateColorMode: m });
+  }, [persist]);
+
+  const setPlateColorBase = useCallback((c: string) => {
+    setPlateColorBaseState(c);
+    persist({ plateColorBase: c });
+  }, [persist]);
+
   const applyToUnitInventory = useCallback((updater: (prev: PlateEntry[]) => PlateEntry[]) => {
     if (unit === "kg") {
       setKgInventoryState((prev) => updater(prev));
@@ -251,8 +280,8 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   const result = useMemo<CalculationResult | null>(() => {
     if (!loaded) return null;
     if (effectiveTarget <= 0) return null;
-    return calculate(effectiveTarget, barWeight, inventory, unit === "kg" ? MAX_WEIGHT_KG : MAX_WEIGHT_LB, unit);
-  }, [effectiveTarget, barWeight, inventory, loaded, unit]);
+    return calculate(effectiveTarget, barWeight, inventory, unit === "kg" ? MAX_WEIGHT_KG : MAX_WEIGHT_LB, unit, plateColorMode, plateColorBase);
+  }, [effectiveTarget, barWeight, inventory, loaded, unit, plateColorMode, plateColorBase]);
 
   const value = useMemo<CalculatorContextValue>(
     () => ({
@@ -270,8 +299,12 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
       result,
       appearance,
       setAppearance,
+      plateColorMode,
+      setPlateColorMode,
+      plateColorBase,
+      setPlateColorBase,
     }),
-    [unit, setUnit, targetInput, setTargetInput, barWeight, setBarWeight, inventory, updatePlateQuantity, addPlate, removePlate, resetInventory, result, appearance, setAppearance]
+    [unit, setUnit, targetInput, setTargetInput, barWeight, setBarWeight, inventory, updatePlateQuantity, addPlate, removePlate, resetInventory, result, appearance, setAppearance, plateColorMode, setPlateColorMode, plateColorBase, setPlateColorBase]
   );
 
   return (

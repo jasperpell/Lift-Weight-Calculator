@@ -19,7 +19,7 @@ import Animated, { FadeInDown, FadeOutUp, Layout } from "react-native-reanimated
 
 import { Colors } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
-import { generateSpectrumColors } from "@/lib/calculator";
+import { generateSpectrumColors, generateGradientColors, generateSolidColors } from "@/lib/calculator";
 import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
 
 function PlateRow({
@@ -206,7 +206,7 @@ const HIT_SLOP = { top: 4, bottom: 4, left: 4, right: 4 };
 
 export default function InventoryScreen() {
   const insets = useSafeAreaInsets();
-  const { unit, inventory, updatePlateQuantity, addPlate, removePlate, resetInventory } = useCalculator();
+  const { unit, inventory, updatePlateQuantity, addPlate, removePlate, resetInventory, plateColorMode, plateColorBase } = useCalculator();
   const [showAndroidModal, setShowAndroidModal] = useState(false);
   const [showResetModal, setShowResetModal] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
@@ -220,8 +220,14 @@ export default function InventoryScreen() {
 
     const uniqueWeights = Array.from(new Set(sortedPositiveWeights));
 
+    if (plateColorMode === "gradient" && plateColorBase) {
+      return generateGradientColors(uniqueWeights, plateColorBase);
+    }
+    if (plateColorMode === "solid" && plateColorBase) {
+      return generateSolidColors(uniqueWeights, plateColorBase);
+    }
     return generateSpectrumColors(uniqueWeights);
-  }, [inventory]);
+  }, [inventory, plateColorMode, plateColorBase]);
 
   const handleResetPress = () => {
     Haptics.selectionAsync();

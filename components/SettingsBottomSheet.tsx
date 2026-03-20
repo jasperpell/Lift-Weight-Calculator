@@ -21,6 +21,7 @@ import * as Haptics from "expo-haptics";
 import { Colors } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { SegmentControl } from "@/components/SegmentControl";
+import { PlateColorMode, PLATE_COLOR_OPTIONS } from "@/lib/calculator";
 
 interface Props {
   visible: boolean;
@@ -44,6 +45,25 @@ const APPEARANCE_OPTIONS: {
   { value: "auto", icon: "phone-portrait-outline", label: "Auto" },
   { value: "dark", icon: "moon-outline", label: "Dark" },
 ];
+
+const PLATE_COLOR_MODES: {
+  value: PlateColorMode;
+  icon: "color-palette-outline" | "layers-outline" | "ellipse-outline";
+  label: string;
+}[] = [
+  { value: "rainbow", icon: "color-palette-outline", label: "Rainbow" },
+  { value: "gradient", icon: "layers-outline", label: "Gradient" },
+  { value: "solid", icon: "ellipse-outline", label: "Solid" },
+];
+
+/** Returns black or white depending on which contrasts better against the given hex color. */
+function swatchCheckColor(hex: string): string {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.6 ? "#000000" : "#FFFFFF";
+}
 
 function BarWeightAndroidModal({
   unit,
@@ -101,7 +121,7 @@ function BarWeightAndroidModal({
 
 export function SettingsBottomSheet({ visible, onClose }: Props) {
   const insets = useSafeAreaInsets();
-  const { unit, setUnit, barWeight, setBarWeight, appearance, setAppearance } =
+  const { unit, setUnit, barWeight, setBarWeight, appearance, setAppearance, plateColorMode, setPlateColorMode, plateColorBase, setPlateColorBase } =
     useCalculator();
   const [sheetVisible, setSheetVisible] = useState(false);
   const [showBarWeightModal, setShowBarWeightModal] = useState(false);
@@ -332,6 +352,98 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
                 );
               })}
             </View>
+          </View>
+
+          {/* Plate Colors section */}
+          <View style={styles.section}>
+            <Text style={styles.sectionLabel}>Plate Colors</Text>
+            <View style={styles.appearanceRow}>
+              {PLATE_COLOR_MODES.map(({ value, icon, label }) => {
+                const isSelected = plateColorMode === value;
+                return (
+                  <Pressable
+                    key={value}
+                    style={({ pressed }) => [
+                      styles.appearanceOption,
+                      isSelected && styles.appearanceOptionSelected,
+                      pressed && { opacity: 0.7 },
+                    ]}
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      setPlateColorMode(value);
+                    }}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: isSelected }}
+                    accessibilityLabel={`${label} plate color mode`}
+                  >
+                    {Platform.OS === "ios" && !isSelected && (
+                      <BlurView
+                        intensity={40}
+                        tint="systemUltraThinMaterialDark"
+                        style={StyleSheet.absoluteFill}
+                      />
+                    )}
+                    {isSelected && Platform.OS === "ios" && (
+                      <BlurView
+                        intensity={70}
+                        tint="systemThinMaterialDark"
+                        style={StyleSheet.absoluteFill}
+                      />
+                    )}
+                    {isSelected && (
+                      <View
+                        style={[
+                          StyleSheet.absoluteFill,
+                          styles.appearanceOptionOverlay,
+                        ]}
+                      />
+                    )}
+                    <Ionicons
+                      name={icon}
+                      size={22}
+                      color={isSelected ? Colors.text : Colors.textSecondary}
+                    />
+                    <Text
+                      style={[
+                        styles.appearanceLabel,
+                        isSelected && styles.appearanceLabelSelected,
+                      ]}
+                    >
+                      {label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            {(plateColorMode === "gradient" || plateColorMode === "solid") && (
+              <View style={styles.colorSwatchRow}>
+                {PLATE_COLOR_OPTIONS.map((hex) => {
+                  const isSelected = plateColorBase === hex;
+                  return (
+                    <Pressable
+                      key={hex}
+                      style={({ pressed }) => [
+                        styles.colorSwatch,
+                        { backgroundColor: hex },
+                        isSelected && styles.colorSwatchSelected,
+                        pressed && { opacity: 0.7 },
+                      ]}
+                      onPress={() => {
+                        Haptics.selectionAsync();
+                        setPlateColorBase(hex);
+                      }}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: isSelected }}
+                      accessibilityLabel={`Select plate color ${hex}`}
+                    >
+                      {isSelected && (
+                        <Ionicons name="checkmark" size={16} color={swatchCheckColor(hex)} />
+                      )}
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )}
           </View>
 
           {/* Unit section */}
@@ -576,5 +688,25 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: "Inter_600SemiBold",
     color: "#fff",
+  },
+
+  // Plate color swatches
+  colorSwatchRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 10,
+    marginTop: 4,
+  },
+  colorSwatch: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: "transparent",
+  },
+  colorSwatchSelected: {
+    borderColor: Colors.text,
   },
 });

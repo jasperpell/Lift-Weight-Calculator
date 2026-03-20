@@ -48,6 +48,8 @@ const OFF_SCREEN_DIST = 500;
 const ANIMATION_BUFFER_MS = 80;
 /** Debounce (ms): after plates change, wait this long before sliding new plates on */
 const SETTLE_DEBOUNCE_MS = 300;
+/** Duration (ms) for the crossfade when only plate colors change */
+const COLOR_FADE_MS = 200;
 /** Duration (ms) for an element to fade out */
 const FADE_OUT_MS = 140;
 /** Duration (ms) for an element to fade in */
@@ -149,6 +151,21 @@ function AnimatedPlate({ plate, side, index, total, phase, maxPlateHeight, plate
     Haptics.impactAsync(hapticStyle);
   }, [hapticStyle]);
 
+  // Color crossfade: when color changes (without structural change), animate between old and new.
+  const fromColorRef = useRef(plate.color);
+  const [toColor, setToColor] = useState(plate.color);
+  const colorFade = useSharedValue(1);
+
+  useEffect(() => {
+    if (plate.color === toColor) return;
+    fromColorRef.current = toColor;
+    setToColor(plate.color);
+    colorFade.value = 0;
+    colorFade.value = withTiming(1, { duration: COLOR_FADE_MS });
+  }, [plate.color]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const colorFadeStyle = useAnimatedStyle(() => ({ opacity: colorFade.value }));
+
   useEffect(() => {
     if (phase === "exiting") {
       // Outermost plate exits first.
@@ -198,10 +215,15 @@ function AnimatedPlate({ plate, side, index, total, phase, maxPlateHeight, plate
           {
             width,
             height,
-            backgroundColor: plate.color,
+            backgroundColor: fromColorRef.current,
+            overflow: "hidden",
           },
         ]}
-      />
+      >
+        <Animated.View
+          style={[StyleSheet.absoluteFill, colorFadeStyle, { backgroundColor: toColor }]}
+        />
+      </View>
     </Animated.View>
   );
 }
@@ -254,6 +276,30 @@ const SUMMARY_WRAP_GAP = 6;
 const SUMMARY_LABEL_MARGIN_BOTTOM = 6;
 /** Gap between rows within a column (mirrors summaryColumn.gap style) */
 const SUMMARY_COLUMN_GAP = 6;
+
+/** Small colored dot in the plate summary list. Crossfades between colors when color changes. */
+function AnimatedSummaryDot({ color }: { color: string }) {
+  const fromColorRef = useRef(color);
+  const [toColor, setToColor] = useState(color);
+  const fade = useSharedValue(1);
+
+  useEffect(() => {
+    if (color === toColor) return;
+    fromColorRef.current = toColor;
+    setToColor(color);
+    fade.value = 0;
+    fade.value = withTiming(1, { duration: COLOR_FADE_MS });
+  }, [color]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const fadeStyle = useAnimatedStyle(() => ({ opacity: fade.value }));
+
+  return (
+    <View style={[styles.summaryDot, { backgroundColor: fromColorRef.current }]}>
+      <Animated.View style={[StyleSheet.absoluteFill, fadeStyle, { backgroundColor: toColor }]} />
+    </View>
+  );
+}
+
 /** Fallback label text height used before the first onLayout measurement fires */
 const FALLBACK_LABEL_HEIGHT = 14;
 /** Fallback plate-row content height used before the first onLayout measurement fires */
@@ -748,7 +794,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
                           : undefined
                       }
                     >
-                      <View style={[styles.summaryDot, { backgroundColor: plate.color }]} />
+                      <AnimatedSummaryDot color={plate.color} />
                       <Text style={styles.summaryText}>{plate.weight} {unit}</Text>
                     </View>
                   ))}
@@ -882,6 +928,7 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
+    overflow: "hidden",
   },
   summaryText: {
     fontSize: 17,

@@ -12,6 +12,7 @@ import {
   Platform,
   TextInput,
   Dimensions,
+  ScrollView,
 } from "react-native";
 import { BlurView } from "expo-blur";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -416,7 +417,11 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
               })}
             </View>
             {(plateColorMode === "gradient" || plateColorMode === "solid") && (
-              <View style={styles.colorSwatchRow}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.colorSwatchRow}
+              >
                 {PLATE_COLOR_OPTIONS.filter(hex =>
                   // White is excluded from gradient mode (gradient shading of white is not meaningful)
                   !(plateColorMode === "gradient" && hex === "#E5E5EA")
@@ -445,7 +450,7 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
                     </Pressable>
                   );
                 })}
-              </View>
+              </ScrollView>
             )}
           </View>
 
@@ -696,9 +701,9 @@ const styles = StyleSheet.create({
   // Plate color swatches
   colorSwatchRow: {
     flexDirection: "row",
-    flexWrap: "wrap",
     gap: 10,
     marginTop: 4,
+    paddingBottom: 2,
   },
   colorSwatch: {
     width: 36,

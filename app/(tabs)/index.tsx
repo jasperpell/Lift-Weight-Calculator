@@ -1,4 +1,4 @@
-import React, { useRef, useCallback, useState } from "react";
+import React, { useRef, useCallback, useState, useMemo } from "react";
 import {
   View,
   Text,
@@ -18,8 +18,9 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import Animated, { FadeIn } from "react-native-reanimated";
 
-import { Colors } from "@/constants/colors";
+import { ColorPalette } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
+import { useTheme } from "@/hooks/useTheme";
 import { calculate, MAX_WEIGHT_KG, MAX_WEIGHT_LB } from "@/lib/calculator";
 import { BarbellVisual } from "@/components/BarbellVisual";
 import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
@@ -33,13 +34,16 @@ function TargetWeightAndroidModal({
   initialValue,
   onConfirm,
   onClose,
+  C,
 }: {
   unit: string;
   initialValue: string;
   onConfirm: (value: string) => void;
   onClose: () => void;
+  C: ColorPalette;
 }) {
   const [value, setValue] = useState(initialValue);
+  const styles = useMemo(() => makeStyles(C), [C]);
 
   const handleConfirm = () => {
     const clean = cleanWeightInput(value);
@@ -64,7 +68,7 @@ function TargetWeightAndroidModal({
             onChangeText={(t) => setValue(cleanWeightInput(t))}
             keyboardType="decimal-pad"
             placeholder={`Weight (${unit})`}
-            placeholderTextColor={Colors.textTertiary}
+            placeholderTextColor={C.textTertiary}
             autoFocus
             returnKeyType="done"
             onSubmitEditing={handleConfirm}
@@ -86,6 +90,8 @@ function TargetWeightAndroidModal({
 export default function CalculatorScreen() {
   const insets = useSafeAreaInsets();
   const { unit, targetInput, setTargetInput, barWeight, inventory, result } = useCalculator();
+  const C = useTheme();
+  const styles = useMemo(() => makeStyles(C), [C]);
   const inputRef = useRef<TextInput>(null);
   const [showAndroidPrompt, setShowAndroidPrompt] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
@@ -163,7 +169,7 @@ export default function CalculatorScreen() {
   return (
     <View style={styles.root}>
       <LinearGradient
-        colors={[Colors.gradientTop, Colors.gradientMid, Colors.gradientBottom]}
+        colors={[C.gradientTop, C.gradientMid, C.gradientBottom]}
         locations={[0, 0.5, 1]}
         style={StyleSheet.absoluteFill}
       />
@@ -183,15 +189,14 @@ export default function CalculatorScreen() {
               accessibilityHint="Open calculator settings"
             >
               {Platform.OS === "ios" && (
-                <BlurView intensity={30} tint="systemUltraThinMaterialDark" style={StyleSheet.absoluteFill} />
+                <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
               )}
               <View style={[StyleSheet.absoluteFill, styles.settingsBtnOverlay]} />
-              <Ionicons name="settings-outline" size={20} color={Colors.text} />
+              <Ionicons name="settings-outline" size={20} color={C.text} />
             </Pressable>
           </View>
         </Animated.View>
 
-        {/* Barbell — fills remaining space */}
         <View style={styles.barbellContainer}>
           <BarbellVisual
             plates={result?.plates ?? []}
@@ -213,12 +218,11 @@ export default function CalculatorScreen() {
 
       </View>
 
-      {/* Target weight — sticky footer above nav bar */}
       <View style={[styles.targetFooter, { paddingBottom: footerPad + 12 }]}>
         {Platform.OS === "ios" && (
           <BlurView
             intensity={80}
-            tint="systemUltraThinMaterialDark"
+            tint={C.blurTintUltraThin}
             style={StyleSheet.absoluteFill}
           />
         )}
@@ -232,10 +236,10 @@ export default function CalculatorScreen() {
               onPress={() => adjust(-1)}
             >
               {Platform.OS === "ios" && (
-                <BlurView intensity={40} tint="systemUltraThinMaterialDark" style={StyleSheet.absoluteFill} />
+                <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
               )}
               <View style={[StyleSheet.absoluteFill, styles.glassCardOverlay, { borderRadius: 14 }]} />
-              <Ionicons name="remove" size={22} color={Colors.text} />
+              <Ionicons name="remove" size={22} color={C.text} />
               <Text style={styles.adjBtnLabelMinus}>{selectedIncrement * 2}</Text>
             </Pressable>
           )}
@@ -248,7 +252,7 @@ export default function CalculatorScreen() {
             accessibilityValue={{ text: targetInput ? `${targetInput} ${unit}` : "not set" }}
           >
             {Platform.OS === "ios" && (
-              <BlurView intensity={40} tint="systemUltraThinMaterialDark" style={StyleSheet.absoluteFill} />
+              <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
             )}
             <View style={[StyleSheet.absoluteFill, styles.glassCardOverlay, { borderRadius: 14 }]} />
             {Platform.OS === "web" ? (
@@ -259,13 +263,13 @@ export default function CalculatorScreen() {
                 onChangeText={handleInputChange}
                 keyboardType="decimal-pad"
                 placeholder="0"
-                placeholderTextColor={Colors.textTertiary}
+                placeholderTextColor={C.textTertiary}
                 returnKeyType="done"
                 onSubmitEditing={() => Keyboard.dismiss()}
                 selectTextOnFocus
               />
             ) : (
-              <Text style={[styles.bigInput, !targetInput && { color: Colors.textTertiary }]}>
+              <Text style={[styles.bigInput, !targetInput && { color: C.textTertiary }]}>
                 {targetInput || "0"}
               </Text>
             )}
@@ -291,6 +295,7 @@ export default function CalculatorScreen() {
           initialValue=""
           onConfirm={(v) => setTargetInput(v)}
           onClose={() => setShowAndroidPrompt(false)}
+          C={C}
         />
       )}
 
@@ -302,199 +307,196 @@ export default function CalculatorScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-  },
-  content: {
-    flex: 1,
-    paddingHorizontal: 20,
-    paddingBottom: 12,
-    gap: 16,
-  },
-  heading: {
-    fontSize: 34,
-    fontFamily: "Inter_700Bold",
-    color: Colors.text,
-    letterSpacing: 0.37,
-  },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  settingsBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: Colors.glassBorder,
-    backgroundColor: Platform.OS !== "ios" ? Colors.glassBg : "transparent",
-  },
-  settingsBtnOverlay: {
-    backgroundColor: Colors.glassHighlight,
-    borderRadius: 18,
-  },
-
-  barbellContainer: {
-    flex: 1,
-  },
-  glassCardOverlay: {
-    backgroundColor: Colors.glassBg,
-    borderRadius: 16,
-  },
-
-  // Footer
-  targetFooter: {
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    gap: 10,
-    overflow: "hidden",
-  },
-  footerOverlay: {
-    backgroundColor: "rgba(0, 0, 0, 0.4)",
-  },
-  footerBorderTop: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: Colors.glassBorder,
-  },
-  targetFooterLabel: {
-    fontSize: 12,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.textSecondary,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-    textAlign: "center",
-  },
-  targetInputRow: {
-    flexDirection: "row",
-    alignItems: "stretch",
-    gap: 10,
-  },
-  bigInputWrap: {
-    flex: 2,
-    borderRadius: 14,
-    paddingHorizontal: 18,
-    paddingVertical: 14,
-    justifyContent: "center",
-    overflow: "hidden",
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: Colors.glassBorder,
-    backgroundColor: Platform.OS !== "ios" ? Colors.glassBg : "transparent",
-  },
-  bigInput: {
-    fontSize: 44,
-    fontFamily: "Inter_700Bold",
-    color: Colors.text,
-    letterSpacing: -1,
-    textAlign: "center",
-    paddingVertical: 0,
-  },
-  bigInputUnitWrap: {
-    position: "absolute",
-    right: 18,
-    top: 0,
-    bottom: 0,
-    justifyContent: "center",
-  },
-  bigInputUnit: {
-    fontSize: 22,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.textSecondary,
-  },
-  adjBtn: {
-    flex: 1,
-    borderRadius: 14,
-    paddingVertical: 16,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 3,
-    overflow: "hidden",
-  },
-  adjBtnMinus: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: Colors.glassBorder,
-    backgroundColor: Platform.OS !== "ios" ? Colors.glassBg : "transparent",
-  },
-  adjBtnPlus: {
-    backgroundColor: Colors.accent,
-  },
-  adjBtnPressed: {
-    opacity: 0.6,
-  },
-  adjBtnLabel: {
-    fontSize: 12,
-    fontFamily: "Inter_600SemiBold",
-    color: "#fff",
-  },
-  adjBtnLabelMinus: {
-    fontSize: 12,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.textSecondary,
-  },
-
-  // Android target weight prompt dialog
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.5)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  androidDialog: {
-    width: "80%",
-    backgroundColor: Colors.card,
-    borderRadius: 14,
-    padding: 20,
-    gap: 16,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: Colors.glassBorder,
-  },
-  androidDialogTitle: {
-    fontSize: 17,
-    fontFamily: "Inter_700Bold",
-    fontWeight: "700",
-    color: Colors.text,
-  },
-  androidDialogInput: {
-    backgroundColor: Colors.surface,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 18,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.text,
-  },
-  androidDialogActions: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    gap: 8,
-  },
-  androidDialogCancel: {
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderRadius: 10,
-  },
-  androidDialogCancelText: {
-    fontSize: 16,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.textSecondary,
-  },
-  androidDialogConfirm: {
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderRadius: 10,
-    backgroundColor: Colors.accent,
-  },
-  androidDialogConfirmText: {
-    fontSize: 16,
-    fontFamily: "Inter_600SemiBold",
-    color: "#fff",
-  },
-});
+function makeStyles(C: ColorPalette) {
+  return StyleSheet.create({
+    root: {
+      flex: 1,
+    },
+    content: {
+      flex: 1,
+      paddingHorizontal: 20,
+      paddingBottom: 12,
+      gap: 16,
+    },
+    heading: {
+      fontSize: 34,
+      fontFamily: "Inter_700Bold",
+      color: C.text,
+      letterSpacing: 0.37,
+    },
+    headerRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+    settingsBtn: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      alignItems: "center",
+      justifyContent: "center",
+      overflow: "hidden",
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: C.glassBorder,
+      backgroundColor: Platform.OS !== "ios" ? C.glassBg : "transparent",
+    },
+    settingsBtnOverlay: {
+      backgroundColor: C.glassHighlight,
+      borderRadius: 18,
+    },
+    barbellContainer: {
+      flex: 1,
+    },
+    glassCardOverlay: {
+      backgroundColor: C.glassBg,
+      borderRadius: 16,
+    },
+    targetFooter: {
+      paddingHorizontal: 20,
+      paddingTop: 12,
+      gap: 10,
+      overflow: "hidden",
+    },
+    footerOverlay: {
+      backgroundColor: C.isDark ? "rgba(0, 0, 0, 0.4)" : "rgba(255, 255, 255, 0.4)",
+    },
+    footerBorderTop: {
+      position: "absolute",
+      top: 0,
+      left: 0,
+      right: 0,
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: C.glassBorder,
+    },
+    targetFooterLabel: {
+      fontSize: 12,
+      fontFamily: "Inter_600SemiBold",
+      color: C.textSecondary,
+      textTransform: "uppercase",
+      letterSpacing: 0.5,
+      textAlign: "center",
+    },
+    targetInputRow: {
+      flexDirection: "row",
+      alignItems: "stretch",
+      gap: 10,
+    },
+    bigInputWrap: {
+      flex: 2,
+      borderRadius: 14,
+      paddingHorizontal: 18,
+      paddingVertical: 14,
+      justifyContent: "center",
+      overflow: "hidden",
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: C.glassBorder,
+      backgroundColor: Platform.OS !== "ios" ? C.glassBg : "transparent",
+    },
+    bigInput: {
+      fontSize: 44,
+      fontFamily: "Inter_700Bold",
+      color: C.text,
+      letterSpacing: -1,
+      textAlign: "center",
+      paddingVertical: 0,
+    },
+    bigInputUnitWrap: {
+      position: "absolute",
+      right: 18,
+      top: 0,
+      bottom: 0,
+      justifyContent: "center",
+    },
+    bigInputUnit: {
+      fontSize: 22,
+      fontFamily: "Inter_600SemiBold",
+      color: C.textSecondary,
+    },
+    adjBtn: {
+      flex: 1,
+      borderRadius: 14,
+      paddingVertical: 16,
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 3,
+      overflow: "hidden",
+    },
+    adjBtnMinus: {
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: C.glassBorder,
+      backgroundColor: Platform.OS !== "ios" ? C.glassBg : "transparent",
+    },
+    adjBtnPlus: {
+      backgroundColor: C.accent,
+    },
+    adjBtnPressed: {
+      opacity: 0.6,
+    },
+    adjBtnLabel: {
+      fontSize: 12,
+      fontFamily: "Inter_600SemiBold",
+      color: "#fff",
+    },
+    adjBtnLabelMinus: {
+      fontSize: 12,
+      fontFamily: "Inter_600SemiBold",
+      color: C.textSecondary,
+    },
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: "rgba(0,0,0,0.5)",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    androidDialog: {
+      width: "80%",
+      backgroundColor: C.card,
+      borderRadius: 14,
+      padding: 20,
+      gap: 16,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: C.glassBorder,
+    },
+    androidDialogTitle: {
+      fontSize: 17,
+      fontFamily: "Inter_700Bold",
+      fontWeight: "700",
+      color: C.text,
+    },
+    androidDialogInput: {
+      backgroundColor: C.surface,
+      borderRadius: 10,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      fontSize: 18,
+      fontFamily: "Inter_600SemiBold",
+      color: C.text,
+    },
+    androidDialogActions: {
+      flexDirection: "row",
+      justifyContent: "flex-end",
+      gap: 8,
+    },
+    androidDialogCancel: {
+      paddingVertical: 10,
+      paddingHorizontal: 16,
+      borderRadius: 10,
+    },
+    androidDialogCancelText: {
+      fontSize: 16,
+      fontFamily: "Inter_600SemiBold",
+      color: C.textSecondary,
+    },
+    androidDialogConfirm: {
+      paddingVertical: 10,
+      paddingHorizontal: 16,
+      borderRadius: 10,
+      backgroundColor: C.accent,
+    },
+    androidDialogConfirmText: {
+      fontSize: 16,
+      fontFamily: "Inter_600SemiBold",
+      color: "#fff",
+    },
+  });
+}

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -19,13 +19,14 @@ import Animated, { FadeInDown, FadeOutUp, Layout } from "react-native-reanimated
 
 import { Colors } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
-import { getPlateColor } from "@/lib/calculator";
+import { generateSpectrumColors } from "@/lib/calculator";
 import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
 
 function PlateRow({
   weight,
   quantity,
   unit,
+  color,
   onQuantityChange,
   onRemove,
   index,
@@ -34,12 +35,12 @@ function PlateRow({
   weight: number;
   quantity: number;
   unit: string;
+  color: string;
   onQuantityChange: (q: number) => void;
   onRemove: () => void;
   index: number;
   isLast: boolean;
 }) {
-  const color = getPlateColor(weight);
   const shouldShowTrash = quantity <= 2;
 
   const decrement = () => {
@@ -210,6 +211,18 @@ export default function InventoryScreen() {
   const [showResetModal, setShowResetModal] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
 
+  const colorMap = useMemo(() => {
+    // Mirror calculate() behavior: only positive weights, and dedupe by weight
+    const sortedPositiveWeights = [...inventory]
+      .filter((p) => p.weight > 0)
+      .sort((a, b) => b.weight - a.weight)
+      .map((p) => p.weight);
+
+    const uniqueWeights = Array.from(new Set(sortedPositiveWeights));
+
+    return generateSpectrumColors(uniqueWeights);
+  }, [inventory]);
+
   const handleResetPress = () => {
     Haptics.selectionAsync();
     if (Platform.OS === "ios") {
@@ -357,6 +370,7 @@ export default function InventoryScreen() {
                 weight={plate.weight}
                 quantity={plate.quantity}
                 unit={unit}
+                color={colorMap[plate.weight] ?? "#64748B"}
                 index={i}
                 isLast={i === inventory.length - 1}
                 onQuantityChange={(q) => updatePlateQuantity(plate.weight, q)}

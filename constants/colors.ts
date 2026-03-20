@@ -39,18 +39,6 @@ export const Colors = {
   error: "#FF453A",
   errorDim: "rgba(255, 69, 58, 0.15)",
   errorGlass: "rgba(255, 69, 58, 0.20)",
-
-  plateColors: {
-    45: "#FF453A",
-    35: "#0A84FF",
-    25: "#FFD60A",
-    20: "#FF9F0A",
-    15: "#FFD60A",
-    10: "#30D158",
-    5: "#BF5AF2",
-    2.5: "#5AC8FA",
-    1.25: "#8E8E93",
-  } as Record<number, string>,
 };
 
 export default {

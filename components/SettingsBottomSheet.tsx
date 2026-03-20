@@ -32,9 +32,10 @@ interface Props {
 }
 
 const SCREEN_HEIGHT = Dimensions.get("window").height;
-const CARD_TRANSPARENT = "rgba(28, 28, 30, 0)";
+const BG_TRANSPARENT = "rgba(0, 0, 0, 0)";
 const SWATCH_OVERFLOW_TOLERANCE = 1;
 const SWATCH_FADE_EDGE_THRESHOLD = 2;
+const SWATCH_FADE_ANIM_MS = 180;
 
 // Rejects inputs like "1.2.3" — requires digits with at most one decimal point
 const VALID_DECIMAL_RE = /^\d+(\.\d*)?$/;
@@ -134,6 +135,8 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
   const [swatchScrollX, setSwatchScrollX] = useState(0);
   const [swatchContainerWidth, setSwatchContainerWidth] = useState(0);
   const [swatchContentWidth, setSwatchContentWidth] = useState(0);
+  const leftFadeOpacity = useRef(new Animated.Value(0)).current;
+  const rightFadeOpacity = useRef(new Animated.Value(0)).current;
 
   // Separate animations: overlay fades in, sheet slides up
   const translateY = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
@@ -237,6 +240,22 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
   const showRightFade =
     hasSwatchOverflow &&
     swatchScrollX < swatchContentWidth - swatchContainerWidth - SWATCH_FADE_EDGE_THRESHOLD;
+
+  useEffect(() => {
+    Animated.timing(leftFadeOpacity, {
+      toValue: showLeftFade ? 1 : 0,
+      duration: SWATCH_FADE_ANIM_MS,
+      useNativeDriver: true,
+    }).start();
+  }, [showLeftFade, leftFadeOpacity]);
+
+  useEffect(() => {
+    Animated.timing(rightFadeOpacity, {
+      toValue: showRightFade ? 1 : 0,
+      duration: SWATCH_FADE_ANIM_MS,
+      useNativeDriver: true,
+    }).start();
+  }, [showRightFade, rightFadeOpacity]);
 
   const handleSwatchLayout = (event: LayoutChangeEvent) => {
     setSwatchContainerWidth(event.nativeEvent.layout.width);
@@ -481,24 +500,38 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
                     );
                   })}
                 </ScrollView>
-                {showLeftFade && (
+                <Animated.View
+                  pointerEvents="none"
+                  style={[
+                    styles.colorSwatchEdgeFade,
+                    styles.colorSwatchEdgeFadeLeft,
+                    { opacity: leftFadeOpacity },
+                  ]}
+                >
                   <LinearGradient
                     pointerEvents="none"
-                    colors={[Colors.card, CARD_TRANSPARENT]}
+                    colors={[Colors.background, BG_TRANSPARENT]}
                     start={{ x: 0, y: 0.5 }}
                     end={{ x: 1, y: 0.5 }}
-                    style={[styles.colorSwatchEdgeFade, styles.colorSwatchEdgeFadeLeft]}
+                    style={StyleSheet.absoluteFill}
                   />
-                )}
-                {showRightFade && (
+                </Animated.View>
+                <Animated.View
+                  pointerEvents="none"
+                  style={[
+                    styles.colorSwatchEdgeFade,
+                    styles.colorSwatchEdgeFadeRight,
+                    { opacity: rightFadeOpacity },
+                  ]}
+                >
                   <LinearGradient
                     pointerEvents="none"
-                    colors={[CARD_TRANSPARENT, Colors.card]}
+                    colors={[BG_TRANSPARENT, Colors.background]}
                     start={{ x: 0, y: 0.5 }}
                     end={{ x: 1, y: 0.5 }}
-                    style={[styles.colorSwatchEdgeFade, styles.colorSwatchEdgeFadeRight]}
+                    style={StyleSheet.absoluteFill}
                   />
-                )}
+                </Animated.View>
               </View>
             )}
           </View>

@@ -19,13 +19,13 @@ import Animated, { FadeInDown, FadeOutUp, Layout } from "react-native-reanimated
 
 import { Colors } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
-import { getPlateColor } from "@/lib/calculator";
 import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
 
 function PlateRow({
   weight,
   quantity,
   unit,
+  color,
   onQuantityChange,
   onRemove,
   index,
@@ -34,12 +34,12 @@ function PlateRow({
   weight: number;
   quantity: number;
   unit: string;
+  color: string;
   onQuantityChange: (q: number) => void;
   onRemove: () => void;
   index: number;
   isLast: boolean;
 }) {
-  const color = getPlateColor(weight);
   const shouldShowTrash = quantity <= 2;
 
   const decrement = () => {
@@ -205,7 +205,7 @@ const HIT_SLOP = { top: 4, bottom: 4, left: 4, right: 4 };
 
 export default function InventoryScreen() {
   const insets = useSafeAreaInsets();
-  const { unit, inventory, updatePlateQuantity, addPlate, removePlate, resetInventory } = useCalculator();
+  const { unit, inventory, updatePlateQuantity, addPlate, removePlate, resetInventory, getPlateColorForWeight } = useCalculator();
   const [showAndroidModal, setShowAndroidModal] = useState(false);
   const [showResetModal, setShowResetModal] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
@@ -357,6 +357,7 @@ export default function InventoryScreen() {
                 weight={plate.weight}
                 quantity={plate.quantity}
                 unit={unit}
+                color={getPlateColorForWeight(plate.weight)}
                 index={i}
                 isLast={i === inventory.length - 1}
                 onQuantityChange={(q) => updatePlateQuantity(plate.weight, q)}

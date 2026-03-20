@@ -35,7 +35,104 @@ export const PLATE_COLORS: Record<string, string> = {
   "0.25": "#FF375F", // systemPink
 };
 
-export function getPlateColor(weight: number): string {
+export type ColorMode = "rainbow" | "gradient" | "solid";
+
+export const DEFAULT_PLATE_COLOR = "#0A84FF";
+
+export const COLOR_SWATCHES = [
+  "#FF453A",
+  "#FF9F0A",
+  "#FFD60A",
+  "#30D158",
+  "#5AC8FA",
+  "#0A84FF",
+  "#BF5AF2",
+  "#FF375F",
+  "#FFFFFF",
+  "#8E8E93",
+];
+
+function hexToHsl(hex: string): [number, number, number] {
+  const r = parseInt(hex.slice(1, 3), 16) / 255;
+  const g = parseInt(hex.slice(3, 5), 16) / 255;
+  const b = parseInt(hex.slice(5, 7), 16) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  let h = 0;
+  let s = 0;
+  const l = (max + min) / 2;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+    else if (max === g) h = ((b - r) / d + 2) / 6;
+    else h = ((r - g) / d + 4) / 6;
+  }
+  return [h * 360, s * 100, l * 100];
+}
+
+function hslToHex(h: number, s: number, l: number): string {
+  const hNorm = h / 360;
+  const sNorm = s / 100;
+  const lNorm = l / 100;
+  const hue2rgb = (p: number, q: number, t: number) => {
+    let tVal = t;
+    if (tVal < 0) tVal += 1;
+    if (tVal > 1) tVal -= 1;
+    if (tVal < 1 / 6) return p + (q - p) * 6 * tVal;
+    if (tVal < 1 / 2) return q;
+    if (tVal < 2 / 3) return p + (q - p) * (2 / 3 - tVal) * 6;
+    return p;
+  };
+  const q = lNorm < 0.5 ? lNorm * (1 + sNorm) : lNorm + sNorm - lNorm * sNorm;
+  const p = 2 * lNorm - q;
+  const rVal = hue2rgb(p, q, hNorm + 1 / 3);
+  const gVal = hue2rgb(p, q, hNorm);
+  const bVal = hue2rgb(p, q, hNorm - 1 / 3);
+  const toHex = (x: number) => Math.round(x * 255).toString(16).padStart(2, "0");
+  return `#${toHex(rVal)}${toHex(gVal)}${toHex(bVal)}`;
+}
+
+/** Lightness (%) for a single plate when there's only one plate in the gradient */
+const GRADIENT_SINGLE_LIGHTNESS = 50;
+/** Darkest lightness (%) for the heaviest plate in a gradient */
+const GRADIENT_MIN_LIGHTNESS = 25;
+/** Range of lightness across all plates in a gradient */
+const GRADIENT_LIGHTNESS_RANGE = 45;
+
+/**
+ * Builds a weight → color map for the given sorted (heaviest→lightest) weights
+ * based on the chosen color mode and selected color.
+ */
+export function buildPlateColorMap(
+  sortedWeights: number[],
+  colorMode: ColorMode,
+  plateColor: string
+): Record<number, string> {
+  if (colorMode === "rainbow") {
+    return Object.fromEntries(
+      sortedWeights.map((w) => [w, PLATE_COLORS[w.toString()] ?? "#64748B"])
+    );
+  }
+  if (colorMode === "solid") {
+    return Object.fromEntries(sortedWeights.map((w) => [w, plateColor]));
+  }
+  // gradient: heaviest plate gets darkest shade, lightest gets brightest
+  const [h, s] = hexToHsl(plateColor);
+  const n = sortedWeights.length;
+  return Object.fromEntries(
+    sortedWeights.map((w, i) => {
+      const l =
+        n <= 1
+          ? GRADIENT_SINGLE_LIGHTNESS
+          : GRADIENT_MIN_LIGHTNESS + (i / (n - 1)) * GRADIENT_LIGHTNESS_RANGE;
+      return [w, hslToHex(h, Math.min(s, 90), l)];
+    })
+  );
+}
+
+export function getPlateColor(weight: number, colorMap?: Record<number, string>): string {
+  if (colorMap) return colorMap[weight] ?? "#64748B";
   const key = weight.toString();
   return PLATE_COLORS[key] ?? "#64748B";
 }
@@ -49,7 +146,9 @@ export function calculate(
   barWeight: number,
   inventory: PlateEntry[],
   maxTotalWeight?: number,
-  unit?: string
+  unit?: string,
+  colorMode: ColorMode = "rainbow",
+  plateColor: string = DEFAULT_PLATE_COLOR
 ): CalculationResult {
   if (maxTotalWeight !== undefined && targetTotal > maxTotalWeight) {
     return {
@@ -89,6 +188,9 @@ export function calculate(
     .filter((p) => p.quantity > 0 && p.weight > 0)
     .sort((a, b) => b.weight - a.weight);
 
+  const sortedWeights = sorted.map((p) => p.weight);
+  const colorMap = buildPlateColorMap(sortedWeights, colorMode, plateColor);
+
   let remaining = Math.round(perSide * 1000) / 1000;
   const usedPlates: PlateResult[] = [];
 
@@ -101,7 +203,7 @@ export function calculate(
       usedPlates.push({
         weight: plate.weight,
         count,
-        color: getPlateColor(plate.weight),
+        color: colorMap[plate.weight] ?? "#64748B",
       });
     }
   }

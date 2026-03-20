@@ -31,8 +31,8 @@ interface Props {
 }
 
 const SCREEN_HEIGHT = Dimensions.get("window").height;
-const SWATCH_EDGE_FADE_DARK = "rgba(0, 0, 0, 0.88)";
-const SWATCH_EDGE_FADE_CLEAR = "rgba(0, 0, 0, 0)";
+const SWATCH_EDGE_OVERLAY_DARK = "rgba(0, 0, 0, 0.88)";
+const SWATCH_EDGE_OVERLAY_CLEAR = "rgba(0, 0, 0, 0)";
 
 // Rejects inputs like "1.2.3" — requires digits with at most one decimal point
 const VALID_DECIMAL_RE = /^\d+(\.\d*)?$/;
@@ -460,7 +460,7 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
                 >
                   <LinearGradient
                     pointerEvents="none"
-                    colors={[SWATCH_EDGE_FADE_DARK, SWATCH_EDGE_FADE_CLEAR]}
+                    colors={[SWATCH_EDGE_OVERLAY_DARK, SWATCH_EDGE_OVERLAY_CLEAR]}
                     start={{ x: 0, y: 0.5 }}
                     end={{ x: 1, y: 0.5 }}
                     style={StyleSheet.absoluteFill}
@@ -472,7 +472,7 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
                 >
                   <LinearGradient
                     pointerEvents="none"
-                    colors={[SWATCH_EDGE_FADE_CLEAR, SWATCH_EDGE_FADE_DARK]}
+                    colors={[SWATCH_EDGE_OVERLAY_CLEAR, SWATCH_EDGE_OVERLAY_DARK]}
                     start={{ x: 0, y: 0.5 }}
                     end={{ x: 1, y: 0.5 }}
                     style={StyleSheet.absoluteFill}

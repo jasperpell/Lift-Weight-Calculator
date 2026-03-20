@@ -542,7 +542,7 @@ function makeStyles(C: ColorPalette) {
       overflow: "hidden",
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: C.glassBorder,
-      backgroundColor: Platform.OS !== "ios" ? C.glassBg : C.isDark ? "transparent" : C.systemFill,
+      backgroundColor: Platform.OS !== "ios" ? C.glassBg : C.isDark ? "transparent" : C.glassHighlight,
     },
     qBtnOverlay: {
       backgroundColor: C.glassHighlight,

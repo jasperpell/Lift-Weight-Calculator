@@ -152,17 +152,21 @@ function AnimatedPlate({ plate, side, index, total, phase, maxPlateHeight, plate
   }, [hapticStyle]);
 
   // Color crossfade: when color changes (without structural change), animate between old and new.
-  const fromColorRef = useRef(plate.color);
-  const [toColor, setToColor] = useState(plate.color);
+  const [colorPair, setColorPair] = useState({ from: plate.color, to: plate.color });
   const colorFade = useSharedValue(1);
 
   useEffect(() => {
-    if (plate.color === toColor) return;
-    fromColorRef.current = toColor;
-    setToColor(plate.color);
+    setColorPair((prev) => {
+      if (prev.to === plate.color) return prev;
+      return { from: prev.to, to: plate.color };
+    });
+  }, [plate.color]);
+
+  useEffect(() => {
+    if (colorPair.from === colorPair.to) return;
     colorFade.value = 0;
     colorFade.value = withTiming(1, { duration: COLOR_FADE_MS });
-  }, [plate.color]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [colorPair.from, colorPair.to, colorFade]);
 
   const colorFadeStyle = useAnimatedStyle(() => ({ opacity: colorFade.value }));
 
@@ -215,13 +219,13 @@ function AnimatedPlate({ plate, side, index, total, phase, maxPlateHeight, plate
           {
             width,
             height,
-            backgroundColor: fromColorRef.current,
+            backgroundColor: colorPair.from,
             overflow: "hidden",
           },
         ]}
       >
         <Animated.View
-          style={[StyleSheet.absoluteFill, colorFadeStyle, { backgroundColor: toColor }]}
+          style={[StyleSheet.absoluteFill, colorFadeStyle, { backgroundColor: colorPair.to }]}
         />
       </View>
     </Animated.View>
@@ -279,23 +283,27 @@ const SUMMARY_COLUMN_GAP = 6;
 
 /** Small colored dot in the plate summary list. Crossfades between colors when color changes. */
 function AnimatedSummaryDot({ color }: { color: string }) {
-  const fromColorRef = useRef(color);
-  const [toColor, setToColor] = useState(color);
+  const [colorPair, setColorPair] = useState({ from: color, to: color });
   const fade = useSharedValue(1);
 
   useEffect(() => {
-    if (color === toColor) return;
-    fromColorRef.current = toColor;
-    setToColor(color);
+    setColorPair((prev) => {
+      if (prev.to === color) return prev;
+      return { from: prev.to, to: color };
+    });
+  }, [color]);
+
+  useEffect(() => {
+    if (colorPair.from === colorPair.to) return;
     fade.value = 0;
     fade.value = withTiming(1, { duration: COLOR_FADE_MS });
-  }, [color]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [colorPair.from, colorPair.to, fade]);
 
   const fadeStyle = useAnimatedStyle(() => ({ opacity: fade.value }));
 
   return (
-    <View style={[styles.summaryDot, { backgroundColor: fromColorRef.current }]}>
-      <Animated.View style={[StyleSheet.absoluteFill, fadeStyle, { backgroundColor: toColor }]} />
+    <View style={[styles.summaryDot, { backgroundColor: colorPair.from }]}>
+      <Animated.View style={[StyleSheet.absoluteFill, fadeStyle, { backgroundColor: colorPair.to }]} />
     </View>
   );
 }

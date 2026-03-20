@@ -36,11 +36,12 @@ function isValidWeight(clean: string): boolean {
 }
 
 const APPEARANCE_OPTIONS: {
-  value: "light" | "dark";
-  icon: "sunny-outline" | "moon-outline";
+  value: "light" | "auto" | "dark";
+  icon: "sunny-outline" | "phone-portrait-outline" | "moon-outline";
   label: string;
 }[] = [
   { value: "light", icon: "sunny-outline", label: "Light" },
+  { value: "auto", icon: "phone-portrait-outline", label: "Auto" },
   { value: "dark", icon: "moon-outline", label: "Dark" },
 ];
 
@@ -213,8 +214,6 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
     }
   };
 
-  const isDark = appearance !== "light";
-
   return (
     <Modal
       visible={sheetVisible}
@@ -262,7 +261,7 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
             <Text style={styles.sectionLabel}>Appearance</Text>
             <View style={styles.appearanceRow}>
               {APPEARANCE_OPTIONS.map(({ value, icon, label }) => {
-                const isSelected = appearance === value || (value === "dark" && appearance === "auto");
+                const isSelected = appearance === value;
                 return (
                   <Pressable
                     key={value}

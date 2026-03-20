@@ -32,6 +32,9 @@ interface Props {
 }
 
 const SCREEN_HEIGHT = Dimensions.get("window").height;
+const CARD_TRANSPARENT = "rgba(28, 28, 30, 0)";
+const SWATCH_OVERFLOW_TOLERANCE = 1;
+const SWATCH_FADE_EDGE_THRESHOLD = 2;
 
 // Rejects inputs like "1.2.3" — requires digits with at most one decimal point
 const VALID_DECIMAL_RE = /^\d+(\.\d*)?$/;
@@ -229,9 +232,11 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
     setSwatchScrollX(0);
   }, [plateColorMode]);
 
-  const hasSwatchOverflow = swatchContentWidth > swatchContainerWidth + 1;
-  const showLeftFade = hasSwatchOverflow && swatchScrollX > 2;
-  const showRightFade = hasSwatchOverflow && swatchScrollX < swatchContentWidth - swatchContainerWidth - 2;
+  const hasSwatchOverflow = swatchContentWidth > swatchContainerWidth + SWATCH_OVERFLOW_TOLERANCE;
+  const showLeftFade = hasSwatchOverflow && swatchScrollX > SWATCH_FADE_EDGE_THRESHOLD;
+  const showRightFade =
+    hasSwatchOverflow &&
+    swatchScrollX < swatchContentWidth - swatchContainerWidth - SWATCH_FADE_EDGE_THRESHOLD;
 
   const handleSwatchLayout = (event: LayoutChangeEvent) => {
     setSwatchContainerWidth(event.nativeEvent.layout.width);
@@ -479,7 +484,7 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
                 {showLeftFade && (
                   <LinearGradient
                     pointerEvents="none"
-                    colors={[Colors.card, "rgba(28, 28, 30, 0)"]}
+                    colors={[Colors.card, CARD_TRANSPARENT]}
                     start={{ x: 0, y: 0.5 }}
                     end={{ x: 1, y: 0.5 }}
                     style={[styles.colorSwatchEdgeFade, styles.colorSwatchEdgeFadeLeft]}
@@ -488,7 +493,7 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
                 {showRightFade && (
                   <LinearGradient
                     pointerEvents="none"
-                    colors={["rgba(28, 28, 30, 0)", Colors.card]}
+                    colors={[CARD_TRANSPARENT, Colors.card]}
                     start={{ x: 0, y: 0.5 }}
                     end={{ x: 1, y: 0.5 }}
                     style={[styles.colorSwatchEdgeFade, styles.colorSwatchEdgeFadeRight]}

@@ -20,7 +20,7 @@ import {
 
 type Unit = "kg" | "lb";
 type InputMode = "total" | "perside";
-type AppearanceMode = "dark" | "light" | "auto";
+type AppearanceMode = "dark" | "light";
 
 interface CalculatorContextValue {
   unit: Unit;
@@ -71,7 +71,7 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   const [kgInventory, setKgInventoryState] = useState<PlateEntry[]>(DEFAULT_KG_INVENTORY);
   const [lbInventory, setLbInventoryState] = useState<PlateEntry[]>(DEFAULT_LB_INVENTORY);
   const [loaded, setLoaded] = useState(false);
-  const [appearance, setAppearanceState] = useState<AppearanceMode>("auto");
+  const [appearance, setAppearanceState] = useState<AppearanceMode>("dark");
 
   const inventory = unit === "kg" ? kgInventory : lbInventory;
   const targetInput = unit === "kg" ? targetInputKg : targetInputLb;
@@ -90,9 +90,9 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
             (saved.inputMode === "total" || saved.inputMode === "perside") ? saved.inputMode : "total";
 
           const savedAppearance: AppearanceMode =
-            (saved.appearance === "dark" || saved.appearance === "light" || saved.appearance === "auto")
+            (saved.appearance === "dark" || saved.appearance === "light")
               ? saved.appearance
-              : "auto";
+              : "dark";
 
           setUnitState(savedUnit);
           setInputModeState(savedInputMode);

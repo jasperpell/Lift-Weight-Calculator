@@ -36,12 +36,11 @@ function isValidWeight(clean: string): boolean {
 }
 
 const APPEARANCE_OPTIONS: {
-  value: "light" | "auto" | "dark";
-  icon: "sunny-outline" | "phone-portrait-outline" | "moon-outline";
+  value: "light" | "dark";
+  icon: "sunny-outline" | "moon-outline";
   label: string;
 }[] = [
   { value: "light", icon: "sunny-outline", label: "Light" },
-  { value: "auto", icon: "phone-portrait-outline", label: "Auto" },
   { value: "dark", icon: "moon-outline", label: "Dark" },
 ];
 

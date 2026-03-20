@@ -89,7 +89,7 @@ export const LightColors: ColorPalette = {
   blurTintBar: "light" as unknown as "dark",
 };
 
-export function getColors(appearance: "dark" | "light" | "auto"): ColorPalette {
+export function getColors(appearance: "dark" | "light"): ColorPalette {
   return appearance === "light" ? LightColors : DarkColors;
 }
 

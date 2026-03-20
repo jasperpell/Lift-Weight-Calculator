@@ -211,13 +211,17 @@ export default function InventoryScreen() {
   const [showResetModal, setShowResetModal] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
 
-  const colorMap = useMemo(
-    () =>
-      generateSpectrumColors(
-        [...inventory].sort((a, b) => b.weight - a.weight).map((p) => p.weight)
-      ),
-    [inventory]
-  );
+  const colorMap = useMemo(() => {
+    // Mirror calculate() behavior: only positive weights, and dedupe by weight
+    const sortedPositiveWeights = [...inventory]
+      .filter((p) => p.weight > 0)
+      .sort((a, b) => b.weight - a.weight)
+      .map((p) => p.weight);
+
+    const uniqueWeights = Array.from(new Set(sortedPositiveWeights));
+
+    return generateSpectrumColors(uniqueWeights);
+  }, [inventory]);
 
   const handleResetPress = () => {
     Haptics.selectionAsync();

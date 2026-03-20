@@ -41,11 +41,13 @@ function hslToHex(h: number, s: number, l: number): string {
  * @param sortedWeightsDesc - Plate weights sorted heaviest to lightest
  */
 export function generateSpectrumColors(sortedWeightsDesc: number[]): Record<number, string> {
-  const n = sortedWeightsDesc.length;
+  // Deduplicate while preserving order so hue spacing is based on distinct weights.
+  const uniqueWeightsDesc = Array.from(new Set(sortedWeightsDesc));
+  const n = uniqueWeightsDesc.length;
   const colorMap: Record<number, string> = {};
   for (let i = 0; i < n; i++) {
     const hue = n === 1 ? 0 : (i / (n - 1)) * 270;
-    colorMap[sortedWeightsDesc[i]] = hslToHex(hue, 85, 55);
+    colorMap[uniqueWeightsDesc[i]] = hslToHex(hue, 85, 55);
   }
   return colorMap;
 }

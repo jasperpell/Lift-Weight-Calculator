@@ -90,8 +90,8 @@ function hexToHsl(hex: string): { h: number; s: number; l: number } {
 
 /**
  * Generates gradient shades of a base color for a set of plate weights.
- * The heaviest plate gets the darkest shade and the lightest plate gets
- * the brightest shade, preserving the hue and saturation of the base color.
+ * The heaviest plate gets the lightest shade and the lightest plate gets
+ * the darkest shade, preserving the hue and saturation of the base color.
  *
  * @param sortedWeightsDesc - Plate weights sorted heaviest to lightest
  * @param baseHex - The base hex color to derive the gradient from
@@ -104,7 +104,8 @@ export function generateGradientColors(sortedWeightsDesc: number[], baseHex: str
   const darkL = 38;
   const lightL = 75;
   for (let i = 0; i < n; i++) {
-    const l = n === 1 ? (darkL + lightL) / 2 : darkL + (i / (n - 1)) * (lightL - darkL);
+    // i=0 is heaviest → lightL (bright); i=n-1 is lightest → darkL (dark)
+    const l = n === 1 ? (lightL + darkL) / 2 : lightL - (i / (n - 1)) * (lightL - darkL);
     colorMap[uniqueWeightsDesc[i]] = hslToHex(h, s, l);
   }
   return colorMap;

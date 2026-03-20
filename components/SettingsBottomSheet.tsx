@@ -417,7 +417,10 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
             </View>
             {(plateColorMode === "gradient" || plateColorMode === "solid") && (
               <View style={styles.colorSwatchRow}>
-                {PLATE_COLOR_OPTIONS.map((hex) => {
+                {PLATE_COLOR_OPTIONS.filter(hex =>
+                  // White is excluded from gradient mode (gradient shading of white is not meaningful)
+                  !(plateColorMode === "gradient" && hex === "#E5E5EA")
+                ).map((hex) => {
                   const isSelected = plateColorBase === hex;
                   return (
                     <Pressable

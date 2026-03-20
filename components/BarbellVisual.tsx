@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { View, StyleSheet, Text } from "react-native";
 import Animated, {
   useSharedValue,
@@ -386,6 +386,13 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   useEffect(() => {
     pendingRef.current = plates;
 
+    // Color-only change (same weight/count structure): update displayed plates and
+    // summary instantly without triggering the slide-out/in animation sequence.
+    if (platesKey(displayedPlatesRef.current) === platesKey(plates)) {
+      updateDisplayedPlates(plates);
+      return;
+    }
+
     if (!isFocusedRef.current) {
       // Not focused: skip the settle debounce and snap to settled immediately.
       // The isFocused effect will kick off the animation sequence on focus return.
@@ -407,7 +414,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
     if (!isAnimatingRef.current) {
       startExit();
     }
-  }, [plates, startExit, tryEnter]);
+  }, [plates, startExit, tryEnter, updateDisplayedPlates]);
 
   // When focus is lost, cancel all pending timers and snap displayed plates to the current
   // pending state so the barbell is up to date when the user returns. When focus is
@@ -523,6 +530,9 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   const plateListKey = platesKey(plates);
   const prevPlateListKeyRef = useRef(plateListKey);
 
+  // A key that changes whenever plate colors change (used to sync summary on color-only updates).
+  const plateColorsKey = useMemo(() => plates.map((p) => p.color).join(","), [plates]);
+
   useEffect(() => {
     if (prevPlateListKeyRef.current === plateListKey) return;
     prevPlateListKeyRef.current = plateListKey;
@@ -550,6 +560,14 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
     // `plates` is intentionally omitted from the deps array: it is captured as a snapshot
     // inside the closure. `plateListKey` already re-runs this effect whenever plates change.
   }, [plateListKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // When only plate colors change (structure unchanged), update the summary list immediately
+  // without the fade animation. The plateListKey effect handles structural changes.
+  useEffect(() => {
+    setDisplayedSummaryPlates((prev) =>
+      platesKey(prev) === platesKey(plates) ? plates : prev
+    );
+  }, [plateColorsKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const plateListAnimStyle = useAnimatedStyle(() => ({
     opacity: plateListOpacity.value,

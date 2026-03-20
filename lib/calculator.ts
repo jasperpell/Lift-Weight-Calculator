@@ -21,23 +21,33 @@ export interface CalculationResult {
 /** Floating-point tolerance used to detect a non-zero leftover after plate assignment. */
 export const PLATE_CALC_TOLERANCE = 0.001;
 
-export const PLATE_COLORS: Record<string, string> = {
-  "45": "#FF453A",  // systemRed
-  "35": "#0A84FF",  // systemBlue
-  "25": "#FFD60A",  // systemYellow
-  "20": "#FF9F0A",  // systemOrange
-  "15": "#FFD60A",  // systemYellow
-  "10": "#30D158",  // systemGreen
-  "5": "#BF5AF2",   // systemPurple
-  "2.5": "#5AC8FA", // systemTeal
-  "1.25": "#8E8E93", // systemGray
-  "0.5": "#A2845E",  // systemBrown
-  "0.25": "#FF375F", // systemPink
-};
+function hslToHex(h: number, s: number, l: number): string {
+  s /= 100;
+  l /= 100;
+  const a = s * Math.min(l, 1 - l);
+  const f = (n: number) => {
+    const k = (n + h / 30) % 12;
+    const color = l - a * Math.max(-1, Math.min(k - 3, Math.min(9 - k, 1)));
+    return Math.round(255 * color).toString(16).padStart(2, "0");
+  };
+  return `#${f(0)}${f(8)}${f(4)}`;
+}
 
-export function getPlateColor(weight: number): string {
-  const key = weight.toString();
-  return PLATE_COLORS[key] ?? "#64748B";
+/**
+ * Generates a spectrum of colors for a set of plate weights.
+ * The heaviest plate gets red (hue 0°) and colors descend through
+ * the rainbow to violet (hue 270°) for the lightest plate.
+ *
+ * @param sortedWeightsDesc - Plate weights sorted heaviest to lightest
+ */
+export function generateSpectrumColors(sortedWeightsDesc: number[]): Record<number, string> {
+  const n = sortedWeightsDesc.length;
+  const colorMap: Record<number, string> = {};
+  for (let i = 0; i < n; i++) {
+    const hue = n === 1 ? 0 : (i / (n - 1)) * 270;
+    colorMap[sortedWeightsDesc[i]] = hslToHex(hue, 85, 55);
+  }
+  return colorMap;
 }
 
 export const MAX_WEIGHT_KG = 1000;
@@ -85,6 +95,12 @@ export function calculate(
     };
   }
 
+  const allWeights = [...inventory]
+    .filter((p) => p.weight > 0)
+    .map((p) => p.weight)
+    .sort((a, b) => b - a);
+  const colorMap = generateSpectrumColors(allWeights);
+
   const sorted = [...inventory]
     .filter((p) => p.quantity > 0 && p.weight > 0)
     .sort((a, b) => b.weight - a.weight);
@@ -101,7 +117,7 @@ export function calculate(
       usedPlates.push({
         weight: plate.weight,
         count,
-        color: getPlateColor(plate.weight),
+        color: colorMap[plate.weight] ?? "#64748B",
       });
     }
   }

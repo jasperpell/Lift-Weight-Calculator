@@ -83,7 +83,7 @@ function PlateRow({
               }
             }}
           >
-            {Platform.OS === "ios" && (
+            {Platform.OS === "ios" && C.isDark && (
               <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
             )}
             <View style={[StyleSheet.absoluteFill, styles.qBtnOverlay]} />
@@ -97,7 +97,7 @@ function PlateRow({
           <Text style={styles.qValue}>{quantity}</Text>
 
           <Pressable style={styles.qBtn} onPress={increment}>
-            {Platform.OS === "ios" && (
+            {Platform.OS === "ios" && C.isDark && (
               <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
             )}
             <View style={[StyleSheet.absoluteFill, styles.qBtnOverlay]} />
@@ -325,7 +325,7 @@ export default function InventoryScreen() {
                 accessibilityLabel="Settings"
                 accessibilityHint="Open settings"
               >
-                {Platform.OS === "ios" && (
+                {Platform.OS === "ios" && C.isDark && (
                   <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
                 )}
                 <View style={[StyleSheet.absoluteFill, styles.glassButtonOverlay]} />
@@ -338,7 +338,7 @@ export default function InventoryScreen() {
                 accessibilityLabel="Reset inventory to defaults"
                 accessibilityHint="Resets the plate inventory to the default set of plates"
               >
-                {Platform.OS === "ios" && (
+                {Platform.OS === "ios" && C.isDark && (
                   <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
                 )}
                 <View style={[StyleSheet.absoluteFill, styles.glassButtonOverlay]} />
@@ -357,7 +357,7 @@ export default function InventoryScreen() {
         {inventory.length === 0 ? (
           <View style={styles.emptyState}>
             <View style={styles.emptyIcon}>
-              {Platform.OS === "ios" && (
+              {Platform.OS === "ios" && C.isDark && (
                 <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
               )}
               <View style={[StyleSheet.absoluteFill, styles.emptyIconOverlay]} />
@@ -368,7 +368,7 @@ export default function InventoryScreen() {
           </View>
         ) : (
           <View style={styles.listCard}>
-            {Platform.OS === "ios" && (
+            {Platform.OS === "ios" && C.isDark && (
               <BlurView
                 intensity={50}
                 tint={C.blurTintUltraThin}
@@ -478,7 +478,7 @@ function makeStyles(C: ColorPalette) {
       overflow: "hidden",
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: C.glassBorder,
-      backgroundColor: Platform.OS !== "ios" ? C.glassBg : "transparent",
+      backgroundColor: Platform.OS !== "ios" ? C.glassBg : C.isDark ? "transparent" : C.surface,
     },
     glassButtonOverlay: {
       backgroundColor: C.glassHighlight,
@@ -489,7 +489,7 @@ function makeStyles(C: ColorPalette) {
       overflow: "hidden",
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: C.glassBorder,
-      backgroundColor: Platform.OS !== "ios" ? C.glassBg : "transparent",
+      backgroundColor: Platform.OS !== "ios" ? C.glassBg : C.isDark ? "transparent" : C.surface,
     },
     listCardOverlay: {
       backgroundColor: C.glassBg,
@@ -542,7 +542,7 @@ function makeStyles(C: ColorPalette) {
       overflow: "hidden",
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: C.glassBorder,
-      backgroundColor: Platform.OS !== "ios" ? C.glassBg : "transparent",
+      backgroundColor: Platform.OS !== "ios" ? C.glassBg : C.isDark ? "transparent" : C.systemFill,
     },
     qBtnOverlay: {
       backgroundColor: C.glassHighlight,

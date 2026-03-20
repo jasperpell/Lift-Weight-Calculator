@@ -9,8 +9,10 @@ import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/hooks/useTheme";
 
 function NativeTabLayout() {
+  const C = useTheme();
+  const blurEffect = C.isDark ? "systemUltraThinMaterialDark" : "systemUltraThinMaterialLight";
   return (
-    <NativeTabs>
+    <NativeTabs blurEffect={blurEffect as any}>
       <NativeTabs.Trigger name="index">
         <Icon sf={{ default: "dumbbell", selected: "dumbbell.fill" }} />
         <Label>Barbell</Label>

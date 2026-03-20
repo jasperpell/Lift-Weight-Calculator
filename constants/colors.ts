@@ -53,7 +53,7 @@ export const LightColors: ColorPalette = {
   gradientBottom: "#FFFFFF",
 
   card: "#FFFFFF",
-  surface: "#F2F2F7",
+  surface: "#F8F8F8",
   surfaceLight: "#E5E5EA",
 
   glassBg: "rgba(0, 0, 0, 0.04)",

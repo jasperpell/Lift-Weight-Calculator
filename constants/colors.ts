@@ -1,7 +1,7 @@
 const accent = "#0A84FF";
 const accentLight = "#409CFF";
 
-export type ColorPalette = typeof DarkColors;
+export type ColorPalette = Omit<typeof DarkColors, 'isDark'> & { isDark: boolean };
 
 export const DarkColors = {
   background: "#000000",
@@ -82,7 +82,7 @@ export const LightColors: ColorPalette = {
   errorDim: "rgba(255, 59, 48, 0.10)",
   errorGlass: "rgba(255, 59, 48, 0.12)",
 
-  isDark: false as unknown as true,
+  isDark: false,
   blurTintUltraThin: "systemUltraThinMaterial" as unknown as "systemUltraThinMaterialDark",
   blurTintThin: "systemThinMaterial" as unknown as "systemThinMaterialDark",
   blurTintRegular: "systemMaterial" as unknown as "systemMaterialDark",

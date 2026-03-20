@@ -219,14 +219,14 @@ export default function CalculatorScreen() {
       </View>
 
       <View style={[styles.targetFooter, { paddingBottom: footerPad + 12 }]}>
-        {Platform.OS === "ios" && (
+        {Platform.OS === "ios" && C.isDark && (
           <BlurView
             intensity={80}
             tint={C.blurTintUltraThin}
             style={StyleSheet.absoluteFill}
           />
         )}
-        <View style={[StyleSheet.absoluteFill, styles.footerOverlay]} />
+        {C.isDark && <View style={[StyleSheet.absoluteFill, styles.footerOverlay]} />}
         <View style={styles.footerBorderTop} />
         <Text style={styles.targetFooterLabel}>Target weight</Text>
         <View style={styles.targetInputRow}>
@@ -235,7 +235,7 @@ export default function CalculatorScreen() {
               style={({ pressed }) => [styles.adjBtn, styles.adjBtnMinus, pressed && styles.adjBtnPressed]}
               onPress={() => adjust(-1)}
             >
-              {Platform.OS === "ios" && (
+              {Platform.OS === "ios" && C.isDark && (
                 <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
               )}
               <View style={[StyleSheet.absoluteFill, styles.glassCardOverlay, { borderRadius: 14 }]} />
@@ -251,7 +251,7 @@ export default function CalculatorScreen() {
             accessibilityHint="Tap to enter target weight"
             accessibilityValue={{ text: targetInput ? `${targetInput} ${unit}` : "not set" }}
           >
-            {Platform.OS === "ios" && (
+            {Platform.OS === "ios" && C.isDark && (
               <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
             )}
             <View style={[StyleSheet.absoluteFill, styles.glassCardOverlay, { borderRadius: 14 }]} />
@@ -356,6 +356,7 @@ function makeStyles(C: ColorPalette) {
       paddingTop: 12,
       gap: 10,
       overflow: "hidden",
+      backgroundColor: C.isDark ? "transparent" : C.background,
     },
     footerOverlay: {
       backgroundColor: C.isDark ? "rgba(0, 0, 0, 0.4)" : "rgba(255, 255, 255, 0.4)",

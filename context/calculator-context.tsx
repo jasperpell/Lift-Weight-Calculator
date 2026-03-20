@@ -7,7 +7,6 @@ import React, {
   ReactNode,
   useCallback,
 } from "react";
-import { Appearance } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   PlateEntry,
@@ -62,11 +61,6 @@ function initTargetInputs(
   return { kg: String(DEFAULT_KG_BAR_WEIGHT), lb: String(activeBarWeight) };
 }
 
-function applyAppearance(a: AppearanceMode) {
-  try {
-    Appearance.setColorScheme(a === "auto" ? null : a);
-  } catch {}
-}
 
 export function CalculatorProvider({ children }: { children: ReactNode }) {
   const [unit, setUnitState] = useState<Unit>("kg");
@@ -104,7 +98,6 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
           setInputModeState(savedInputMode);
           setBarWeightState(savedBarWeight);
           setAppearanceState(savedAppearance);
-          applyAppearance(savedAppearance);
 
           const targets = initTargetInputs(savedUnit, savedBarWeight);
           setTargetInputKgState(targets.kg);
@@ -206,7 +199,6 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
 
   const setAppearance = useCallback((a: AppearanceMode) => {
     setAppearanceState(a);
-    applyAppearance(a);
     persist({ appearance: a });
   }, [persist]);
 

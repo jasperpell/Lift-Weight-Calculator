@@ -519,7 +519,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
           if (Math.abs(w - rowWidth) > 1) setRowWidth(w);
         }}
       >
-        <View style={[staticStyles.barShaft, {
+        <View style={[styles.barShaft, {
           height: barThickness,
           marginTop: -barThickness / 2,
           borderRadius: barThickness / 2,
@@ -653,13 +653,6 @@ const staticStyles = StyleSheet.create({
     alignItems: "center",
     width: "100%",
   },
-  barShaft: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    top: "50%",
-    backgroundColor: "#8E8E93",
-  },
   sideWrap: {
     flex: 1,
     justifyContent: "center",
@@ -713,6 +706,13 @@ const staticStyles = StyleSheet.create({
 
 function makeStyles(C: ColorPalette) {
   return StyleSheet.create({
+    barShaft: {
+      position: "absolute",
+      left: 0,
+      right: 0,
+      top: "50%",
+      backgroundColor: C.isDark ? "#8E8E93" : "#C7C7CC",
+    },
     errorBox: {
       flexDirection: "row",
       alignItems: "center",

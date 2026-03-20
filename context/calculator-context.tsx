@@ -7,7 +7,6 @@ import React, {
   ReactNode,
   useCallback,
 } from "react";
-import { Appearance } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   PlateEntry,
@@ -23,7 +22,6 @@ import {
 
 type Unit = "kg" | "lb";
 type InputMode = "total" | "perside";
-type AppearanceMode = "dark" | "light" | "auto";
 
 interface CalculatorContextValue {
   unit: Unit;
@@ -44,8 +42,6 @@ interface CalculatorContextValue {
   effectiveTarget: number;
   kgInventory: PlateEntry[];
   lbInventory: PlateEntry[];
-  appearance: AppearanceMode;
-  setAppearance: (a: AppearanceMode) => void;
 }
 
 const CalculatorContext = createContext<CalculatorContextValue | null>(null);
@@ -85,7 +81,6 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   const [kgInventory, setKgInventoryState] = useState<PlateEntry[]>(DEFAULT_KG_INVENTORY);
   const [lbInventory, setLbInventoryState] = useState<PlateEntry[]>(DEFAULT_LB_INVENTORY);
   const [loaded, setLoaded] = useState(false);
-  const [appearance, setAppearanceState] = useState<AppearanceMode>("auto");
 
   const inventory = unit === "kg" ? kgInventory : lbInventory;
   const targetInput = unit === "kg" ? targetInputKg : targetInputLb;
@@ -103,16 +98,9 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
           const savedInputMode: InputMode =
             (saved.inputMode === "total" || saved.inputMode === "perside") ? saved.inputMode : "total";
 
-          const savedAppearance: AppearanceMode =
-            (saved.appearance === "dark" || saved.appearance === "light" || saved.appearance === "auto")
-              ? saved.appearance
-              : "auto";
-
           setUnitState(savedUnit);
           setInputModeState(savedInputMode);
           setBarWeightState(savedBarWeight);
-          setAppearanceState(savedAppearance);
-          applyAppearance(savedAppearance);
 
           const targets = initTargetInputs(savedUnit, savedBarWeight);
           setTargetInputKgState(targets.kg);
@@ -167,7 +155,7 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const persist = useCallback(
-    (patch: Partial<{ unit: Unit; inputMode: InputMode; barWeight: number; kgInventory: PlateEntry[]; lbInventory: PlateEntry[]; appearance: AppearanceMode }>) => {
+    (patch: Partial<{ unit: Unit; inputMode: InputMode; barWeight: number; kgInventory: PlateEntry[]; lbInventory: PlateEntry[] }>) => {
       AsyncStorage.getItem(STORAGE_KEY).then((raw) => {
         const current = raw ? JSON.parse(raw) : {};
         AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ ...current, ...patch }));
@@ -210,12 +198,6 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   const setBarWeight = useCallback((w: number) => {
     setBarWeightState(w);
     persist({ barWeight: w });
-  }, [persist]);
-
-  const setAppearance = useCallback((a: AppearanceMode) => {
-    setAppearanceState(a);
-    applyAppearance(a);
-    persist({ appearance: a });
   }, [persist]);
 
   const applyToUnitInventory = useCallback((updater: (prev: PlateEntry[]) => PlateEntry[]) => {

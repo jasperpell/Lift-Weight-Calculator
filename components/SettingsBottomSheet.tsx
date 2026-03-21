@@ -257,7 +257,7 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
 
           {/* Appearance section */}
           <View style={styles.section}>
-            <Text style={styles.sectionLabel}>Appearance</Text>
+            <Text style={styles.sectionLabel}>App Appearance</Text>
             <View style={styles.appearanceRow}>
               {APPEARANCE_OPTIONS.map(({ value, icon, label }) => {
                 const isSelected = appearance === value;

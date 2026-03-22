@@ -40,6 +40,8 @@ const PLATE_ENTER_DURATION_MS = 180;
 const OFF_SCREEN_DIST = 500;
 const ANIMATION_BUFFER_MS = 80;
 const SETTLE_DEBOUNCE_MS = 300;
+const COLOR_FADE_MS = 200;
+/** Duration (ms) for an element to fade out */
 const FADE_OUT_MS = 140;
 const FADE_IN_MS = 260;
 
@@ -111,6 +113,25 @@ function AnimatedPlate({ plate, side, index, total, phase, maxPlateHeight, plate
     Haptics.impactAsync(hapticStyle);
   }, [hapticStyle]);
 
+  // Color crossfade: when color changes (without structural change), animate between old and new.
+  const [colorPair, setColorPair] = useState({ from: plate.color, to: plate.color });
+  const colorFade = useSharedValue(1);
+
+  useEffect(() => {
+    setColorPair((prev) => {
+      if (prev.to === plate.color) return prev;
+      return { from: prev.to, to: plate.color };
+    });
+  }, [plate.color]);
+
+  useEffect(() => {
+    if (colorPair.from === colorPair.to) return;
+    colorFade.value = 0;
+    colorFade.value = withTiming(1, { duration: COLOR_FADE_MS });
+  }, [colorPair.from, colorPair.to, colorFade]);
+
+  const colorFadeStyle = useAnimatedStyle(() => ({ opacity: colorFade.value }));
+
   useEffect(() => {
     if (phase === "exiting") {
       const delay =
@@ -156,10 +177,15 @@ function AnimatedPlate({ plate, side, index, total, phase, maxPlateHeight, plate
           {
             width,
             height,
-            backgroundColor: plate.color,
+            backgroundColor: colorPair.from,
+            overflow: "hidden",
           },
         ]}
-      />
+      >
+        <Animated.View
+          style={[StyleSheet.absoluteFill, colorFadeStyle, { backgroundColor: colorPair.to }]}
+        />
+      </View>
     </Animated.View>
   );
 }
@@ -208,6 +234,34 @@ const SUMMARY_MARGIN_TOP = 14;
 const SUMMARY_WRAP_GAP = 6;
 const SUMMARY_LABEL_MARGIN_BOTTOM = 6;
 const SUMMARY_COLUMN_GAP = 6;
+
+function AnimatedSummaryDot({ color, styles }: { color: string; styles: ReturnType<typeof makeStyles> }) {
+  const [colorPair, setColorPair] = useState({ from: color, to: color });
+  const fade = useSharedValue(1);
+
+  useEffect(() => {
+    setColorPair((prev) => {
+      if (prev.to === color) return prev;
+      return { from: prev.to, to: color };
+    });
+  }, [color]);
+
+  useEffect(() => {
+    if (colorPair.from === colorPair.to) return;
+    fade.value = 0;
+    fade.value = withTiming(1, { duration: COLOR_FADE_MS });
+  }, [colorPair.from, colorPair.to, fade]);
+
+  const fadeStyle = useAnimatedStyle(() => ({ opacity: fade.value }));
+
+  return (
+    <View style={[styles.summaryDot, { backgroundColor: colorPair.from }]}>
+      <Animated.View style={[StyleSheet.absoluteFill, fadeStyle, { backgroundColor: colorPair.to }]} />
+    </View>
+  );
+}
+
+/** Fallback label text height used before the first onLayout measurement fires */
 const FALLBACK_LABEL_HEIGHT = 14;
 const FALLBACK_ROW_HEIGHT = 22;
 const FALLBACK_FOOTER_HEIGHT = 48;
@@ -317,6 +371,13 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   useEffect(() => {
     pendingRef.current = plates;
 
+    // Color-only change (same weight/count structure): update displayed plates and
+    // summary instantly without triggering the slide-out/in animation sequence.
+    if (platesKey(displayedPlatesRef.current) === platesKey(plates)) {
+      updateDisplayedPlates(plates);
+      return;
+    }
+
     if (!isFocusedRef.current) {
       if (settleTimerRef.current !== null) { clearTimeout(settleTimerRef.current); settleTimerRef.current = null; }
       hasSettledRef.current = true;
@@ -334,7 +395,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
     if (!isAnimatingRef.current) {
       startExit();
     }
-  }, [plates, startExit, tryEnter]);
+  }, [plates, startExit, tryEnter, updateDisplayedPlates]);
 
   useEffect(() => {
     if (!isFocused) {
@@ -425,6 +486,9 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   const plateListKey = platesKey(plates);
   const prevPlateListKeyRef = useRef(plateListKey);
 
+  // A key that changes whenever plate colors change (used to sync summary on color-only updates).
+  const plateColorsKey = useMemo(() => plates.map((p) => p.color).join(","), [plates]);
+
   useEffect(() => {
     if (prevPlateListKeyRef.current === plateListKey) return;
     prevPlateListKeyRef.current = plateListKey;
@@ -447,6 +511,14 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
       plateListOpacity.value = withTiming(1, { duration: FADE_IN_MS, easing: Easing.out(Easing.ease) });
     }, FADE_OUT_MS);
   }, [plateListKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // When only plate colors change (structure unchanged), update the summary list immediately
+  // without the fade animation. The plateListKey effect handles structural changes.
+  useEffect(() => {
+    setDisplayedSummaryPlates((prev) =>
+      platesKey(prev) === platesKey(plates) ? plates : prev
+    );
+  }, [plateColorsKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const plateListAnimStyle = useAnimatedStyle(() => ({
     opacity: plateListOpacity.value,
@@ -602,7 +674,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
                           : undefined
                       }
                     >
-                      <View style={[staticStyles.summaryDot, { backgroundColor: plate.color }]} />
+                      <AnimatedSummaryDot color={plate.color} styles={styles} />
                       <Text style={styles.summaryText}>{plate.weight} {unit}</Text>
                     </View>
                   ))}
@@ -697,11 +769,6 @@ const staticStyles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
   },
-  summaryDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-  },
 });
 
 function makeStyles(C: ColorPalette) {
@@ -740,6 +807,12 @@ function makeStyles(C: ColorPalette) {
       textTransform: "uppercase",
       letterSpacing: 0.5,
       marginBottom: 6,
+    },
+    summaryDot: {
+      width: 10,
+      height: 10,
+      borderRadius: 5,
+      overflow: "hidden",
     },
     summaryText: {
       fontSize: 17,

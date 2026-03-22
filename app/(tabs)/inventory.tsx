@@ -20,7 +20,7 @@ import Animated, { FadeInDown, FadeOutUp, Layout } from "react-native-reanimated
 import { ColorPalette } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
-import { generateSpectrumColors } from "@/lib/calculator";
+import { generateSpectrumColors, generateGradientColors, generateSolidColors } from "@/lib/calculator";
 import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
 
 function PlateRow({
@@ -217,7 +217,7 @@ const HIT_SLOP = { top: 4, bottom: 4, left: 4, right: 4 };
 
 export default function InventoryScreen() {
   const insets = useSafeAreaInsets();
-  const { unit, inventory, updatePlateQuantity, addPlate, removePlate, resetInventory } = useCalculator();
+  const { unit, inventory, updatePlateQuantity, addPlate, removePlate, resetInventory, plateColorMode, plateColorBase } = useCalculator();
   const C = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
   const [showAndroidModal, setShowAndroidModal] = useState(false);
@@ -232,8 +232,14 @@ export default function InventoryScreen() {
 
     const uniqueWeights = Array.from(new Set(sortedPositiveWeights));
 
+    if (plateColorMode === "gradient" && plateColorBase) {
+      return generateGradientColors(uniqueWeights, plateColorBase);
+    }
+    if (plateColorMode === "solid" && plateColorBase) {
+      return generateSolidColors(uniqueWeights, plateColorBase);
+    }
     return generateSpectrumColors(uniqueWeights);
-  }, [inventory]);
+  }, [inventory, plateColorMode, plateColorBase]);
 
   const handleResetPress = () => {
     Haptics.selectionAsync();
@@ -269,7 +275,7 @@ export default function InventoryScreen() {
           {
             text: "Add",
             style: "default",
-            onPress: (value) => {
+            onPress: (value?: string) => {
               const n = validatePlateWeight(value ?? "");
               if (n === null) {
                 Alert.alert("Invalid weight", "Please enter a valid weight greater than 0.");

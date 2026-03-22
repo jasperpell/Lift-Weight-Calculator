@@ -18,6 +18,25 @@ export interface CalculationResult {
   errorMessage?: string;
 }
 
+export type PlateColorMode = "rainbow" | "gradient" | "solid";
+
+/** Ordered list of selectable plate base colors (no black). */
+export const PLATE_COLOR_OPTIONS: string[] = [
+  "#FF453A", // Red
+  "#FF9F0A", // Orange
+  "#FFD60A", // Yellow
+  "#32D74B", // Green
+  "#64D2FF", // Sky Blue
+  "#0A84FF", // Blue
+  "#BF5AF2", // Purple
+  "#FF375F", // Pink
+  "#8E8E93", // Gray
+  "#E5E5EA", // White/Silver
+];
+
+/** Default base color used for gradient/solid modes. */
+export const DEFAULT_PLATE_COLOR_BASE = "#0A84FF";
+
 /** Floating-point tolerance used to detect a non-zero leftover after plate assignment. */
 export const PLATE_CALC_TOLERANCE = 0.001;
 
@@ -52,6 +71,61 @@ export function generateSpectrumColors(sortedWeightsDesc: number[]): Record<numb
   return colorMap;
 }
 
+function hexToHsl(hex: string): { h: number; s: number; l: number } {
+  const r = parseInt(hex.slice(1, 3), 16) / 255;
+  const g = parseInt(hex.slice(3, 5), 16) / 255;
+  const b = parseInt(hex.slice(5, 7), 16) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const lum = (max + min) / 2;
+  if (max === min) return { h: 0, s: 0, l: Math.round(lum * 100) };
+  const d = max - min;
+  const sat = lum > 0.5 ? d / (2 - max - min) : d / (max + min);
+  let hue = 0;
+  if (max === r) hue = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+  else if (max === g) hue = ((b - r) / d + 2) / 6;
+  else hue = ((r - g) / d + 4) / 6;
+  return { h: Math.round(hue * 360), s: Math.round(sat * 100), l: Math.round(lum * 100) };
+}
+
+/**
+ * Generates gradient shades of a base color for a set of plate weights.
+ * The heaviest plate gets the lightest shade and the lightest plate gets
+ * the darkest shade, preserving the hue and saturation of the base color.
+ *
+ * @param sortedWeightsDesc - Plate weights sorted heaviest to lightest
+ * @param baseHex - The base hex color to derive the gradient from
+ */
+export function generateGradientColors(sortedWeightsDesc: number[], baseHex: string): Record<number, string> {
+  const uniqueWeightsDesc = Array.from(new Set(sortedWeightsDesc));
+  const n = uniqueWeightsDesc.length;
+  const { h, s } = hexToHsl(baseHex);
+  const colorMap: Record<number, string> = {};
+  const darkL = 38;
+  const lightL = 75;
+  for (let i = 0; i < n; i++) {
+    // i=0 is heaviest → lightL (bright); i=n-1 is lightest → darkL (dark)
+    const l = n === 1 ? (lightL + darkL) / 2 : lightL - (i / (n - 1)) * (lightL - darkL);
+    colorMap[uniqueWeightsDesc[i]] = hslToHex(h, s, l);
+  }
+  return colorMap;
+}
+
+/**
+ * Assigns a single solid color to every plate weight.
+ *
+ * @param sortedWeightsDesc - Plate weights sorted heaviest to lightest
+ * @param solidHex - The hex color to use for every plate
+ */
+export function generateSolidColors(sortedWeightsDesc: number[], solidHex: string): Record<number, string> {
+  const uniqueWeightsDesc = Array.from(new Set(sortedWeightsDesc));
+  const colorMap: Record<number, string> = {};
+  for (const w of uniqueWeightsDesc) {
+    colorMap[w] = solidHex;
+  }
+  return colorMap;
+}
+
 export const MAX_WEIGHT_KG = 1000;
 export const MAX_WEIGHT_LB = 2200;
 export const MAX_PLATES_PER_SIDE = 10;
@@ -61,7 +135,9 @@ export function calculate(
   barWeight: number,
   inventory: PlateEntry[],
   maxTotalWeight?: number,
-  unit?: string
+  unit?: string,
+  plateColorMode?: PlateColorMode,
+  plateColorBase?: string,
 ): CalculationResult {
   if (maxTotalWeight !== undefined && targetTotal > maxTotalWeight) {
     return {
@@ -101,7 +177,14 @@ export function calculate(
     .filter((p) => p.weight > 0)
     .map((p) => p.weight)
     .sort((a, b) => b - a);
-  const colorMap = generateSpectrumColors(allWeights);
+  let colorMap: Record<number, string>;
+  if (plateColorMode === "gradient" && plateColorBase) {
+    colorMap = generateGradientColors(allWeights, plateColorBase);
+  } else if (plateColorMode === "solid" && plateColorBase) {
+    colorMap = generateSolidColors(allWeights, plateColorBase);
+  } else {
+    colorMap = generateSpectrumColors(allWeights);
+  }
 
   const sorted = [...inventory]
     .filter((p) => p.quantity > 0 && p.weight > 0)

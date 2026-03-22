@@ -12,8 +12,10 @@ import {
   Platform,
   TextInput,
   Dimensions,
+  ScrollView,
 } from "react-native";
 import { BlurView } from "expo-blur";
+import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
@@ -22,6 +24,7 @@ import { ColorPalette } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
 import { SegmentControl } from "@/components/SegmentControl";
+import { PlateColorMode, PLATE_COLOR_OPTIONS } from "@/lib/calculator";
 
 interface Props {
   visible: boolean;
@@ -43,6 +46,25 @@ const APPEARANCE_OPTIONS: {
   { value: "light", icon: "sunny-outline", label: "Light" },
   { value: "dark", icon: "moon-outline", label: "Dark" },
 ];
+
+const PLATE_COLOR_MODES: {
+  value: PlateColorMode;
+  icon: "color-palette-outline" | "layers-outline" | "ellipse-outline";
+  label: string;
+}[] = [
+  { value: "rainbow", icon: "color-palette-outline", label: "Rainbow" },
+  { value: "gradient", icon: "layers-outline", label: "Gradient" },
+  { value: "solid", icon: "ellipse-outline", label: "Solid" },
+];
+
+/** Returns black or white depending on which contrasts better against the given hex color. */
+function swatchCheckColor(hex: string): string {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.6 ? "#000000" : "#FFFFFF";
+}
 
 function BarWeightAndroidModal({
   unit,
@@ -103,13 +125,25 @@ function BarWeightAndroidModal({
 
 export function SettingsBottomSheet({ visible, onClose }: Props) {
   const insets = useSafeAreaInsets();
-  const { unit, setUnit, barWeight, setBarWeight, appearance, setAppearance } =
+  const { unit, setUnit, barWeight, setBarWeight, appearance, setAppearance, plateColorMode, setPlateColorMode, plateColorBase, setPlateColorBase } =
     useCalculator();
   const C = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
   const [sheetVisible, setSheetVisible] = useState(false);
   const [showBarWeightModal, setShowBarWeightModal] = useState(false);
+  const [swatchScrollX, setSwatchScrollX] = useState(0);
+  const [swatchViewWidth, setSwatchViewWidth] = useState(0);
+  const [swatchContentWidth, setSwatchContentWidth] = useState(0);
 
+  const swatchEdgeOverlayDark =
+    Platform.OS !== "ios"
+      ? C.card
+      : C.isDark
+      ? "rgba(0, 0, 0, 0.38)"
+      : "rgba(255, 255, 255, 0.42)";
+  const swatchEdgeOverlayClear = "rgba(0, 0, 0, 0)";
+
+  // Separate animations: overlay fades in, sheet slides up
   const translateY = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
   const overlayOpacity = useRef(new Animated.Value(0)).current;
 
@@ -185,7 +219,7 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
       skipOnCloseRef.current = true;
       animateCloseRef.current();
     }
-  }, [visible]);
+  }, [visible, sheetVisible, translateY, overlayOpacity]);
 
   const handleClose = animateCloseRef.current;
 
@@ -316,6 +350,139 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
                 );
               })}
             </View>
+          </View>
+
+          {/* Plate Colors section */}
+          <View style={styles.section}>
+            <Text style={styles.sectionLabel}>Plate Colors</Text>
+            <View style={styles.appearanceRow}>
+              {PLATE_COLOR_MODES.map(({ value, icon, label }) => {
+                const isSelected = plateColorMode === value;
+                return (
+                  <Pressable
+                    key={value}
+                    style={({ pressed }) => [
+                      styles.appearanceOption,
+                      isSelected && styles.appearanceOptionSelected,
+                      pressed && { opacity: 0.7 },
+                    ]}
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      setPlateColorMode(value);
+                    }}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: isSelected }}
+                    accessibilityLabel={`${label} plate color mode`}
+                  >
+                    {Platform.OS === "ios" && !isSelected && (
+                      <BlurView
+                        intensity={40}
+                        tint={C.blurTintUltraThin}
+                        style={StyleSheet.absoluteFill}
+                      />
+                    )}
+                    {isSelected && Platform.OS === "ios" && (
+                      <BlurView
+                        intensity={70}
+                        tint={C.blurTintThin}
+                        style={StyleSheet.absoluteFill}
+                      />
+                    )}
+                    {isSelected && (
+                      <View
+                        style={[
+                          StyleSheet.absoluteFill,
+                          styles.appearanceOptionOverlay,
+                        ]}
+                      />
+                    )}
+                    <Ionicons
+                      name={icon}
+                      size={22}
+                      color={isSelected ? C.text : C.textSecondary}
+                    />
+                    <Text
+                      style={[
+                        styles.appearanceLabel,
+                        isSelected && styles.appearanceLabelSelected,
+                      ]}
+                    >
+                      {label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            {(plateColorMode === "gradient" || plateColorMode === "solid") && (
+              <View style={styles.colorSwatchScrollWrap}>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.colorSwatchRow}
+                  scrollEventThrottle={16}
+                  onScroll={(e) => setSwatchScrollX(e.nativeEvent.contentOffset.x)}
+                  onLayout={(e) => setSwatchViewWidth(e.nativeEvent.layout.width)}
+                  onContentSizeChange={(w) => setSwatchContentWidth(w)}
+                >
+                  {PLATE_COLOR_OPTIONS.filter(hex =>
+                    // White is excluded from gradient mode (gradient shading of white is not meaningful)
+                    !(plateColorMode === "gradient" && hex === "#E5E5EA")
+                  ).map((hex) => {
+                    const isSelected = plateColorBase === hex;
+                    return (
+                      <Pressable
+                        key={hex}
+                        style={({ pressed }) => [
+                          styles.colorSwatch,
+                          { backgroundColor: hex },
+                          isSelected && styles.colorSwatchSelected,
+                          pressed && { opacity: 0.7 },
+                        ]}
+                        onPress={() => {
+                          Haptics.selectionAsync();
+                          setPlateColorBase(hex);
+                        }}
+                        accessibilityRole="radio"
+                        accessibilityState={{ selected: isSelected }}
+                        accessibilityLabel={`Select plate color ${hex}`}
+                      >
+                        {isSelected && (
+                          <Ionicons name="checkmark" size={16} color={swatchCheckColor(hex)} />
+                        )}
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+                {swatchScrollX > 2 && (
+                  <View
+                    pointerEvents="none"
+                    style={[styles.colorSwatchEdgeFade, styles.colorSwatchEdgeFadeLeft]}
+                  >
+                    <LinearGradient
+                      pointerEvents="none"
+                      colors={[swatchEdgeOverlayDark, swatchEdgeOverlayClear]}
+                      start={{ x: 0, y: 0.5 }}
+                      end={{ x: 1, y: 0.5 }}
+                      style={StyleSheet.absoluteFill}
+                    />
+                  </View>
+                )}
+                {swatchContentWidth - swatchViewWidth - swatchScrollX > 2 && (
+                  <View
+                    pointerEvents="none"
+                    style={[styles.colorSwatchEdgeFade, styles.colorSwatchEdgeFadeRight]}
+                  >
+                    <LinearGradient
+                      pointerEvents="none"
+                      colors={[swatchEdgeOverlayClear, swatchEdgeOverlayDark]}
+                      start={{ x: 0, y: 0.5 }}
+                      end={{ x: 1, y: 0.5 }}
+                      style={StyleSheet.absoluteFill}
+                    />
+                  </View>
+                )}
+              </View>
+            )}
           </View>
 
           {/* Unit section */}
@@ -560,6 +727,39 @@ function makeStyles(C: ColorPalette) {
       fontSize: 16,
       fontFamily: "Inter_600SemiBold",
       color: "#fff",
+    },
+    colorSwatchRow: {
+      flexDirection: "row",
+      gap: 10,
+      marginTop: 4,
+      paddingBottom: 2,
+    },
+    colorSwatchScrollWrap: {
+      position: "relative",
+    },
+    colorSwatchEdgeFade: {
+      position: "absolute",
+      top: 0,
+      bottom: 2,
+      width: 24,
+    },
+    colorSwatchEdgeFadeLeft: {
+      left: 0,
+    },
+    colorSwatchEdgeFadeRight: {
+      right: 0,
+    },
+    colorSwatch: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      alignItems: "center",
+      justifyContent: "center",
+      borderWidth: 2,
+      borderColor: "transparent",
+    },
+    colorSwatchSelected: {
+      borderColor: C.text,
     },
   });
 }

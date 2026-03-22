@@ -283,6 +283,7 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
               style={({ pressed }) => [styles.closeBtn, pressed && { opacity: 0.7 }]}
               hitSlop={{ top: 7, bottom: 7, left: 7, right: 7 }}
               onPress={handleClose}
+              accessibilityRole="button"
               accessibilityLabel="Close settings"
             >
               <Ionicons name="close" size={18} color={C.textSecondary} />
@@ -438,6 +439,7 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
                           isSelected && styles.colorSwatchSelected,
                           pressed && { opacity: 0.7 },
                         ]}
+                        hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
                         onPress={() => {
                           Haptics.selectionAsync();
                           setPlateColorBase(hex);

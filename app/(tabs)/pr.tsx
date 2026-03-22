@@ -391,8 +391,10 @@ function makeStyles(C: ColorPalette) {
       flex: 1,
     },
     scrollContent: {
+      flexGrow: 1,
+      justifyContent: "center",
       gap: 16,
-      paddingBottom: 8,
+      paddingVertical: 8,
     },
     resultCard: {
       borderRadius: 20,

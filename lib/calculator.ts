@@ -312,10 +312,10 @@ export function calculatePR(
   const avg = values.length > 0 ? values.reduce((sum, v) => sum + v, 0) / values.length : 0;
 
   return {
-    oneRepMax: Math.round(avg * 10) / 10,
-    epley: Math.round(epley * 10) / 10,
-    brzycki: brzycki !== null ? Math.round(brzycki * 10) / 10 : null,
-    lombardi: Math.round(lombardi * 10) / 10,
+    oneRepMax: Math.round(avg),
+    epley: Math.round(epley),
+    brzycki: brzycki !== null ? Math.round(brzycki) : null,
+    lombardi: Math.round(lombardi),
     algorithms,
   };
 }

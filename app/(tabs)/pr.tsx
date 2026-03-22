@@ -9,6 +9,8 @@ import {
   Alert,
   Modal,
   TextInput,
+  LayoutAnimation,
+  UIManager,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { BlurView } from "expo-blur";
@@ -22,6 +24,11 @@ import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
 import { calculatePR, PR_ALGORITHM_LABELS, PR_ALGORITHMS } from "@/lib/calculator";
 import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
+
+// Enable LayoutAnimation on Android
+if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
 
 const MIN_REPS = 1;
 const MAX_REPS = 36;
@@ -94,6 +101,7 @@ export default function PRScreen() {
   const [reps, setReps] = useState<number>(5);
   const [showSettings, setShowSettings] = useState(false);
   const [showWeightModal, setShowWeightModal] = useState(false);
+  const [breakdownOpen, setBreakdownOpen] = useState(false);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const TAB_BAR_HEIGHT = Platform.OS === "web" ? 84 : 49;
@@ -155,7 +163,7 @@ export default function PRScreen() {
         {/* Header */}
         <Animated.View entering={FadeIn.duration(400)}>
           <View style={styles.headerRow}>
-            <Text style={styles.screenTitle}>PR Calculator</Text>
+            <Text style={styles.screenTitle}>PR</Text>
             <Pressable
               style={({ pressed }) => [styles.settingsBtn, pressed && { opacity: 0.7 }]}
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
@@ -201,36 +209,58 @@ export default function PRScreen() {
             </View>
           </Animated.View>
 
-          {/* Algorithm breakdown */}
+          {/* Algorithm breakdown — collapsible */}
           {prResult && activeAlgos.length > 1 && (
             <Animated.View entering={FadeIn.duration(300)} style={styles.breakdownSection}>
-              <Text style={styles.breakdownSectionLabel}>Algorithm Breakdown</Text>
-              <View style={styles.breakdownCard}>
+              <Pressable
+                style={({ pressed }) => [styles.breakdownToggle, pressed && { opacity: 0.7 }]}
+                onPress={() => {
+                  LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+                  setBreakdownOpen((v) => !v);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={breakdownOpen ? "Hide algorithm breakdown" : "Show algorithm breakdown"}
+              >
                 {Platform.OS === "ios" && (
                   <BlurView intensity={60} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
                 )}
                 <View style={[StyleSheet.absoluteFill, styles.glassCardBg]} />
-                {activeAlgos.map((algo, index) => {
-                  const value =
-                    algo === "epley"
-                      ? prResult.epley
-                      : algo === "brzycki"
-                      ? prResult.brzycki
-                      : prResult.lombardi;
-                  const isLast = index === activeAlgos.length - 1;
-                  return (
-                    <View key={algo}>
-                      <View style={styles.breakdownRow}>
-                        <Text style={styles.breakdownLabel}>{PR_ALGORITHM_LABELS[algo]}</Text>
-                        <Text style={styles.breakdownValue}>
-                          {value !== null ? `${value} ${unit}` : "N/A"}
-                        </Text>
+                <Text style={styles.breakdownToggleLabel}>Algorithm Breakdown</Text>
+                <Ionicons
+                  name={breakdownOpen ? "chevron-up" : "chevron-down"}
+                  size={16}
+                  color={C.textSecondary}
+                />
+              </Pressable>
+
+              {breakdownOpen && (
+                <View style={styles.breakdownCard}>
+                  {Platform.OS === "ios" && (
+                    <BlurView intensity={60} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
+                  )}
+                  <View style={[StyleSheet.absoluteFill, styles.glassCardBg]} />
+                  {activeAlgos.map((algo, index) => {
+                    const value =
+                      algo === "epley"
+                        ? prResult.epley
+                        : algo === "brzycki"
+                        ? prResult.brzycki
+                        : prResult.lombardi;
+                    const isLast = index === activeAlgos.length - 1;
+                    return (
+                      <View key={algo}>
+                        <View style={styles.breakdownRow}>
+                          <Text style={styles.breakdownLabel}>{PR_ALGORITHM_LABELS[algo]}</Text>
+                          <Text style={styles.breakdownValue}>
+                            {value !== null ? `${value} ${unit}` : "N/A"}
+                          </Text>
+                        </View>
+                        {!isLast && <View style={styles.breakdownSeparator} />}
                       </View>
-                      {!isLast && <View style={styles.breakdownSeparator} />}
-                    </View>
-                  );
-                })}
-              </View>
+                    );
+                  })}
+                </View>
+              )}
             </Animated.View>
           )}
         </ScrollView>
@@ -415,13 +445,22 @@ function makeStyles(C: ColorPalette) {
     breakdownSection: {
       gap: 8,
     },
-    breakdownSectionLabel: {
-      fontSize: 12,
+    breakdownToggle: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      borderRadius: 14,
+      overflow: "hidden",
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: C.glassBorder,
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+      backgroundColor: Platform.OS !== "ios" ? C.glassBg : "transparent",
+    },
+    breakdownToggleLabel: {
+      fontSize: 15,
       fontFamily: "Inter_600SemiBold",
       color: C.textSecondary,
-      textTransform: "uppercase",
-      letterSpacing: 0.5,
-      paddingHorizontal: 2,
     },
     breakdownCard: {
       borderRadius: 16,

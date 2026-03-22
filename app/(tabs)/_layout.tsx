@@ -19,7 +19,7 @@ function NativeTabLayout() {
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="pr">
         <Icon sf={{ default: "trophy", selected: "trophy.fill" }} />
-        <Label>PR Calc</Label>
+        <Label>PR</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="inventory">
         <Icon sf={{ default: "list.bullet", selected: "list.bullet.fill" }} />
@@ -69,7 +69,7 @@ function ClassicTabLayout() {
       <Tabs.Screen
         name="pr"
         options={{
-          title: "PR Calc",
+          title: "PR",
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="trophy-outline" size={size} color={color} />
           ),

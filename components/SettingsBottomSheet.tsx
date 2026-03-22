@@ -31,8 +31,10 @@ interface Props {
 }
 
 const SCREEN_HEIGHT = Dimensions.get("window").height;
-const SWATCH_EDGE_OVERLAY_DARK = "rgba(0, 0, 0, 0.88)";
-const SWATCH_EDGE_OVERLAY_CLEAR = "rgba(0, 0, 0, 0)";
+const SWATCH_EDGE_OVERLAY_DARK =
+  Platform.OS !== "ios" ? Colors.card : "rgba(0, 0, 0, 0.62)";
+const SWATCH_EDGE_OVERLAY_CLEAR =
+  Platform.OS !== "ios" ? "rgba(28, 28, 30, 0)" : "rgba(0, 0, 0, 0)";
 
 // Rejects inputs like "1.2.3" — requires digits with at most one decimal point
 const VALID_DECIMAL_RE = /^\d+(\.\d*)?$/;

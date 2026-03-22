@@ -191,10 +191,10 @@ export default function PRScreen() {
               <View style={[StyleSheet.absoluteFill, styles.resultCardBg]} />
               <Text style={styles.resultLabel}>Estimated 1RM</Text>
               {prResult ? (
-                <>
+                <View style={styles.resultValueRow}>
                   <Text style={styles.resultValue}>{prResult.oneRepMax}</Text>
                   <Text style={styles.resultUnit}>{unit}</Text>
-                </>
+                </View>
               ) : (
                 <Text style={styles.resultPlaceholder}>—</Text>
               )}
@@ -387,6 +387,11 @@ function makeStyles(C: ColorPalette) {
       textTransform: "uppercase",
       letterSpacing: 1,
     },
+    resultValueRow: {
+      flexDirection: "row",
+      alignItems: "flex-end",
+      gap: 6,
+    },
     resultValue: {
       fontSize: 64,
       fontFamily: "Inter_700Bold",
@@ -395,9 +400,10 @@ function makeStyles(C: ColorPalette) {
       lineHeight: 72,
     },
     resultUnit: {
-      fontSize: 18,
-      fontFamily: "Inter_500Medium",
+      fontSize: 22,
+      fontFamily: "Inter_600SemiBold",
       color: C.textSecondary,
+      paddingBottom: 8,
     },
     resultPlaceholder: {
       fontSize: 64,

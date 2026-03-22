@@ -417,9 +417,7 @@ function makeStyles(C: ColorPalette) {
       backgroundColor: Platform.OS !== "ios" ? C.card : "transparent",
     },
     resultCardBg: {
-      backgroundColor: C.isDark
-        ? "rgba(10, 132, 255, 0.10)"
-        : "rgba(10, 132, 255, 0.06)",
+      backgroundColor: C.accentDim,
       borderRadius: 20,
     },
     resultLabel: {

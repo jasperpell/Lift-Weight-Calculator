@@ -8,6 +8,7 @@ import React, {
   useCallback,
 } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Appearance } from "react-native";
 import {
   PlateEntry,
   CalculationResult,
@@ -90,8 +91,10 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
             (saved.inputMode === "total" || saved.inputMode === "perside") ? saved.inputMode : "total";
 
           const savedAppearance: AppearanceMode =
-            (saved.appearance === "dark" || saved.appearance === "light")
+            saved.appearance === "dark" || saved.appearance === "light"
               ? saved.appearance
+              : saved.appearance === "auto"
+              ? (Appearance.getColorScheme() === "light" ? "light" : "dark")
               : "dark";
 
           setUnitState(savedUnit);

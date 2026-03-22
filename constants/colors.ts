@@ -1,9 +1,54 @@
 const accent = "#0A84FF";
 const accentLight = "#409CFF";
 
-export type ColorPalette = Omit<typeof DarkColors, 'isDark'> & { isDark: boolean };
+type BlurTint =
+  | "systemUltraThinMaterialDark"
+  | "systemThinMaterialDark"
+  | "systemMaterialDark"
+  | "systemUltraThinMaterialLight"
+  | "systemThinMaterialLight"
+  | "systemMaterialLight"
+  | "systemUltraThinMaterial"
+  | "systemThinMaterial"
+  | "systemMaterial";
+type BlurBarTint = "light" | "dark";
 
-export const DarkColors = {
+export interface ColorPalette {
+  background: string;
+  gradientTop: string;
+  gradientMid: string;
+  gradientBottom: string;
+  card: string;
+  surface: string;
+  surfaceLight: string;
+  glassBg: string;
+  glassBorder: string;
+  glassBorderStrong: string;
+  glassHighlight: string;
+  glassSeparator: string;
+  systemFill: string;
+  border: string;
+  borderLight: string;
+  accent: string;
+  accentLight: string;
+  accentDim: string;
+  accentGlass: string;
+  text: string;
+  textSecondary: string;
+  textTertiary: string;
+  success: string;
+  warning: string;
+  error: string;
+  errorDim: string;
+  errorGlass: string;
+  isDark: boolean;
+  blurTintUltraThin: BlurTint;
+  blurTintThin: BlurTint;
+  blurTintRegular: BlurTint;
+  blurTintBar: BlurBarTint;
+}
+
+export const DarkColors: ColorPalette = {
   background: "#000000",
   gradientTop: "#000000",
   gradientMid: "#000000",
@@ -83,10 +128,10 @@ export const LightColors: ColorPalette = {
   errorGlass: "rgba(255, 59, 48, 0.12)",
 
   isDark: false,
-  blurTintUltraThin: "systemUltraThinMaterial" as unknown as "systemUltraThinMaterialDark",
-  blurTintThin: "systemThinMaterial" as unknown as "systemThinMaterialDark",
-  blurTintRegular: "systemMaterial" as unknown as "systemMaterialDark",
-  blurTintBar: "light" as unknown as "dark",
+  blurTintUltraThin: "systemUltraThinMaterialLight",
+  blurTintThin: "systemThinMaterialLight",
+  blurTintRegular: "systemMaterialLight",
+  blurTintBar: "light",
 };
 
 export function getColors(appearance: "dark" | "light"): ColorPalette {
@@ -97,10 +142,10 @@ export const Colors = DarkColors;
 
 export default {
   light: {
-    text: DarkColors.text,
-    background: DarkColors.background,
-    tint: DarkColors.accent,
-    tabIconDefault: DarkColors.textTertiary,
-    tabIconSelected: DarkColors.accent,
+    text: LightColors.text,
+    background: LightColors.background,
+    tint: LightColors.accent,
+    tabIconDefault: LightColors.textTertiary,
+    tabIconSelected: LightColors.accent,
   },
 };

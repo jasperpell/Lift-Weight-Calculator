@@ -38,6 +38,10 @@ interface CalculatorContextValue {
   result: CalculationResult | null;
   appearance: AppearanceMode;
   setAppearance: (a: AppearanceMode) => void;
+  /** The appearance currently rendered — lags behind `appearance` during the cross-fade animation. */
+  displayedAppearance: AppearanceMode;
+  /** Called by the animation coordinator once the fade-out completes so all themed components switch simultaneously. */
+  setDisplayedAppearance: (a: AppearanceMode) => void;
 }
 
 const CalculatorContext = createContext<CalculatorContextValue | null>(null);
@@ -73,6 +77,7 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   const [lbInventory, setLbInventoryState] = useState<PlateEntry[]>(DEFAULT_LB_INVENTORY);
   const [loaded, setLoaded] = useState(false);
   const [appearance, setAppearanceState] = useState<AppearanceMode>("dark");
+  const [displayedAppearance, setDisplayedAppearanceState] = useState<AppearanceMode>("dark");
 
   const inventory = unit === "kg" ? kgInventory : lbInventory;
   const targetInput = unit === "kg" ? targetInputKg : targetInputLb;
@@ -101,6 +106,7 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
           setInputModeState(savedInputMode);
           setBarWeightState(savedBarWeight);
           setAppearanceState(savedAppearance);
+          setDisplayedAppearanceState(savedAppearance);
 
           const targets = initTargetInputs(savedUnit, savedBarWeight);
           setTargetInputKgState(targets.kg);
@@ -205,6 +211,10 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
     persist({ appearance: a });
   }, [persist]);
 
+  const setDisplayedAppearance = useCallback((a: AppearanceMode) => {
+    setDisplayedAppearanceState(a);
+  }, []);
+
   const applyToUnitInventory = useCallback((updater: (prev: PlateEntry[]) => PlateEntry[]) => {
     if (unit === "kg") {
       setKgInventoryState((prev) => updater(prev));
@@ -265,8 +275,10 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
       result,
       appearance,
       setAppearance,
+      displayedAppearance,
+      setDisplayedAppearance,
     }),
-    [unit, setUnit, targetInput, setTargetInput, barWeight, setBarWeight, inventory, updatePlateQuantity, addPlate, removePlate, resetInventory, result, appearance, setAppearance]
+    [unit, setUnit, targetInput, setTargetInput, barWeight, setBarWeight, inventory, updatePlateQuantity, addPlate, removePlate, resetInventory, result, appearance, setAppearance, displayedAppearance, setDisplayedAppearance]
   );
 
   return (

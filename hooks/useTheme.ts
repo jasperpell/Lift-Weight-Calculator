@@ -1,7 +1,9 @@
 import { useCalculator } from "@/context/calculator-context";
-import { getColors, ColorPalette } from "@/constants/colors";
+import { getColorsWithAccent, ColorPalette } from "@/constants/colors";
+import { getAccentColor } from "@/lib/calculator";
 
 export function useTheme(): ColorPalette {
-  const { appearance } = useCalculator();
-  return getColors(appearance);
+  const { appearance, plateColorMode, plateColorBase } = useCalculator();
+  const accentHex = getAccentColor(plateColorMode, plateColorBase);
+  return getColorsWithAccent(appearance, accentHex);
 }

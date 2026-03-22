@@ -138,6 +138,40 @@ export function getColors(appearance: "dark" | "light"): ColorPalette {
   return appearance === "light" ? LightColors : DarkColors;
 }
 
+/** Parses a 6-digit hex color string into its RGB integer components. */
+function hexToRgbComponents(hex: string): { r: number; g: number; b: number } | null {
+  const m = /^#?([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})$/.exec(hex);
+  if (!m) return null;
+  return { r: parseInt(m[1], 16), g: parseInt(m[2], 16), b: parseInt(m[3], 16) };
+}
+
+/** Lightens a hex color by blending it toward white by the given amount (0–1). */
+function lightenHex(hex: string, amount: number): string {
+  const c = hexToRgbComponents(hex);
+  if (!c) return hex;
+  const toHex = (n: number) => Math.round(n).toString(16).padStart(2, "0");
+  return `#${toHex(c.r + (255 - c.r) * amount)}${toHex(c.g + (255 - c.g) * amount)}${toHex(c.b + (255 - c.b) * amount)}`;
+}
+
+/**
+ * Returns a ColorPalette for the given appearance with accent-related fields
+ * overridden to match the provided accent hex color.
+ */
+export function getColorsWithAccent(appearance: "dark" | "light", accentHex: string): ColorPalette {
+  const base = getColors(appearance);
+  const rgb = hexToRgbComponents(accentHex);
+  const r = rgb?.r ?? 10;
+  const g = rgb?.g ?? 132;
+  const b = rgb?.b ?? 255;
+  return {
+    ...base,
+    accent: accentHex,
+    accentLight: lightenHex(accentHex, 0.25),
+    accentDim: `rgba(${r}, ${g}, ${b}, ${base.isDark ? 0.18 : 0.12})`,
+    accentGlass: `rgba(${r}, ${g}, ${b}, ${base.isDark ? 0.25 : 0.18})`,
+  };
+}
+
 export const Colors = DarkColors;
 
 export default {

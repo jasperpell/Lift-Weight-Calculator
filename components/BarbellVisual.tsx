@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { View, StyleSheet, Text } from "react-native";
 import Animated, {
   useSharedValue,
@@ -48,6 +48,8 @@ const OFF_SCREEN_DIST = 500;
 const ANIMATION_BUFFER_MS = 80;
 /** Debounce (ms): after plates change, wait this long before sliding new plates on */
 const SETTLE_DEBOUNCE_MS = 300;
+/** Duration (ms) for the crossfade when only plate colors change */
+const COLOR_FADE_MS = 200;
 /** Duration (ms) for an element to fade out */
 const FADE_OUT_MS = 140;
 /** Duration (ms) for an element to fade in */
@@ -149,6 +151,25 @@ function AnimatedPlate({ plate, side, index, total, phase, maxPlateHeight, plate
     Haptics.impactAsync(hapticStyle);
   }, [hapticStyle]);
 
+  // Color crossfade: when color changes (without structural change), animate between old and new.
+  const [colorPair, setColorPair] = useState({ from: plate.color, to: plate.color });
+  const colorFade = useSharedValue(1);
+
+  useEffect(() => {
+    setColorPair((prev) => {
+      if (prev.to === plate.color) return prev;
+      return { from: prev.to, to: plate.color };
+    });
+  }, [plate.color]);
+
+  useEffect(() => {
+    if (colorPair.from === colorPair.to) return;
+    colorFade.value = 0;
+    colorFade.value = withTiming(1, { duration: COLOR_FADE_MS });
+  }, [colorPair.from, colorPair.to, colorFade]);
+
+  const colorFadeStyle = useAnimatedStyle(() => ({ opacity: colorFade.value }));
+
   useEffect(() => {
     if (phase === "exiting") {
       // Outermost plate exits first.
@@ -198,10 +219,15 @@ function AnimatedPlate({ plate, side, index, total, phase, maxPlateHeight, plate
           {
             width,
             height,
-            backgroundColor: plate.color,
+            backgroundColor: colorPair.from,
+            overflow: "hidden",
           },
         ]}
-      />
+      >
+        <Animated.View
+          style={[StyleSheet.absoluteFill, colorFadeStyle, { backgroundColor: colorPair.to }]}
+        />
+      </View>
     </Animated.View>
   );
 }
@@ -254,6 +280,34 @@ const SUMMARY_WRAP_GAP = 6;
 const SUMMARY_LABEL_MARGIN_BOTTOM = 6;
 /** Gap between rows within a column (mirrors summaryColumn.gap style) */
 const SUMMARY_COLUMN_GAP = 6;
+
+/** Small colored dot in the plate summary list. Crossfades between colors when color changes. */
+function AnimatedSummaryDot({ color }: { color: string }) {
+  const [colorPair, setColorPair] = useState({ from: color, to: color });
+  const fade = useSharedValue(1);
+
+  useEffect(() => {
+    setColorPair((prev) => {
+      if (prev.to === color) return prev;
+      return { from: prev.to, to: color };
+    });
+  }, [color]);
+
+  useEffect(() => {
+    if (colorPair.from === colorPair.to) return;
+    fade.value = 0;
+    fade.value = withTiming(1, { duration: COLOR_FADE_MS });
+  }, [colorPair.from, colorPair.to, fade]);
+
+  const fadeStyle = useAnimatedStyle(() => ({ opacity: fade.value }));
+
+  return (
+    <View style={[styles.summaryDot, { backgroundColor: colorPair.from }]}>
+      <Animated.View style={[StyleSheet.absoluteFill, fadeStyle, { backgroundColor: colorPair.to }]} />
+    </View>
+  );
+}
+
 /** Fallback label text height used before the first onLayout measurement fires */
 const FALLBACK_LABEL_HEIGHT = 14;
 /** Fallback plate-row content height used before the first onLayout measurement fires */
@@ -386,6 +440,13 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   useEffect(() => {
     pendingRef.current = plates;
 
+    // Color-only change (same weight/count structure): update displayed plates and
+    // summary instantly without triggering the slide-out/in animation sequence.
+    if (platesKey(displayedPlatesRef.current) === platesKey(plates)) {
+      updateDisplayedPlates(plates);
+      return;
+    }
+
     if (!isFocusedRef.current) {
       // Not focused: skip the settle debounce and snap to settled immediately.
       // The isFocused effect will kick off the animation sequence on focus return.
@@ -407,7 +468,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
     if (!isAnimatingRef.current) {
       startExit();
     }
-  }, [plates, startExit, tryEnter]);
+  }, [plates, startExit, tryEnter, updateDisplayedPlates]);
 
   // When focus is lost, cancel all pending timers and snap displayed plates to the current
   // pending state so the barbell is up to date when the user returns. When focus is
@@ -523,6 +584,9 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   const plateListKey = platesKey(plates);
   const prevPlateListKeyRef = useRef(plateListKey);
 
+  // A key that changes whenever plate colors change (used to sync summary on color-only updates).
+  const plateColorsKey = useMemo(() => plates.map((p) => p.color).join(","), [plates]);
+
   useEffect(() => {
     if (prevPlateListKeyRef.current === plateListKey) return;
     prevPlateListKeyRef.current = plateListKey;
@@ -550,6 +614,14 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
     // `plates` is intentionally omitted from the deps array: it is captured as a snapshot
     // inside the closure. `plateListKey` already re-runs this effect whenever plates change.
   }, [plateListKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // When only plate colors change (structure unchanged), update the summary list immediately
+  // without the fade animation. The plateListKey effect handles structural changes.
+  useEffect(() => {
+    setDisplayedSummaryPlates((prev) =>
+      platesKey(prev) === platesKey(plates) ? plates : prev
+    );
+  }, [plateColorsKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const plateListAnimStyle = useAnimatedStyle(() => ({
     opacity: plateListOpacity.value,
@@ -730,7 +802,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
                           : undefined
                       }
                     >
-                      <View style={[styles.summaryDot, { backgroundColor: plate.color }]} />
+                      <AnimatedSummaryDot color={plate.color} />
                       <Text style={styles.summaryText}>{plate.weight} {unit}</Text>
                     </View>
                   ))}
@@ -864,6 +936,7 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
+    overflow: "hidden",
   },
   summaryText: {
     fontSize: 17,

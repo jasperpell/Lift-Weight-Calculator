@@ -209,9 +209,15 @@ export default function PRScreen() {
             </View>
           </Animated.View>
 
-          {/* Algorithm breakdown — collapsible */}
+          {/* Algorithm breakdown — single unified collapsible card */}
           {prResult && activeAlgos.length > 1 && (
-            <Animated.View entering={FadeIn.duration(300)} style={styles.breakdownSection}>
+            <Animated.View entering={FadeIn.duration(300)} style={styles.breakdownCard}>
+              {Platform.OS === "ios" && (
+                <BlurView intensity={60} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
+              )}
+              <View style={[StyleSheet.absoluteFill, styles.glassCardBg]} />
+
+              {/* Toggle header — sits inside the card */}
               <Pressable
                 style={({ pressed }) => [styles.breakdownToggle, pressed && { opacity: 0.7 }]}
                 onPress={() => {
@@ -221,10 +227,6 @@ export default function PRScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={breakdownOpen ? "Hide algorithm breakdown" : "Show algorithm breakdown"}
               >
-                {Platform.OS === "ios" && (
-                  <BlurView intensity={60} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
-                )}
-                <View style={[StyleSheet.absoluteFill, styles.glassCardBg]} />
                 <Text style={styles.breakdownToggleLabel}>Algorithm Breakdown</Text>
                 <Ionicons
                   name={breakdownOpen ? "chevron-up" : "chevron-down"}
@@ -233,12 +235,10 @@ export default function PRScreen() {
                 />
               </Pressable>
 
+              {/* Expandable rows — inside the same card */}
               {breakdownOpen && (
-                <View style={styles.breakdownCard}>
-                  {Platform.OS === "ios" && (
-                    <BlurView intensity={60} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
-                  )}
-                  <View style={[StyleSheet.absoluteFill, styles.glassCardBg]} />
+                <View>
+                  <View style={styles.breakdownSeparator} />
                   {activeAlgos.map((algo, index) => {
                     const value =
                       algo === "epley"
@@ -442,26 +442,6 @@ function makeStyles(C: ColorPalette) {
       letterSpacing: -2,
       lineHeight: 72,
     },
-    breakdownSection: {
-      gap: 8,
-    },
-    breakdownToggle: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      borderRadius: 14,
-      overflow: "hidden",
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: C.glassBorder,
-      paddingHorizontal: 16,
-      paddingVertical: 12,
-      backgroundColor: Platform.OS !== "ios" ? C.glassBg : "transparent",
-    },
-    breakdownToggleLabel: {
-      fontSize: 15,
-      fontFamily: "Inter_600SemiBold",
-      color: C.textSecondary,
-    },
     breakdownCard: {
       borderRadius: 16,
       overflow: "hidden",
@@ -472,6 +452,18 @@ function makeStyles(C: ColorPalette) {
     glassCardBg: {
       backgroundColor: C.glassBg,
       borderRadius: 16,
+    },
+    breakdownToggle: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingHorizontal: 20,
+      paddingVertical: 14,
+    },
+    breakdownToggleLabel: {
+      fontSize: 15,
+      fontFamily: "Inter_600SemiBold",
+      color: C.textSecondary,
     },
     breakdownRow: {
       flexDirection: "row",
@@ -493,7 +485,6 @@ function makeStyles(C: ColorPalette) {
     breakdownSeparator: {
       height: StyleSheet.hairlineWidth,
       backgroundColor: C.glassBorder,
-      marginLeft: 20,
     },
     // Bottom footer — mirrors barbell targetFooter
     inputFooter: {

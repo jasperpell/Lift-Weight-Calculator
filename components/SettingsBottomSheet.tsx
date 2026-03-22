@@ -290,67 +290,40 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
             </Pressable>
           </View>
 
-          {/* Appearance section */}
+          {/* Bar weight */}
           <View style={styles.section}>
-            <Text style={styles.sectionLabel}>App Appearance</Text>
-            <View style={styles.appearanceRow}>
-              {APPEARANCE_OPTIONS.map(({ value, icon, label }) => {
-                const isSelected = appearance === value;
-                return (
-                  <Pressable
-                    key={value}
-                    style={({ pressed }) => [
-                      styles.appearanceOption,
-                      isSelected && styles.appearanceOptionSelected,
-                      pressed && { opacity: 0.7 },
-                    ]}
-                    onPress={() => {
-                      Haptics.selectionAsync();
-                      setAppearance(value);
-                    }}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: isSelected }}
-                    accessibilityLabel={`${label} appearance`}
-                  >
-                    {Platform.OS === "ios" && !isSelected && (
-                      <BlurView
-                        intensity={40}
-                        tint={C.blurTintUltraThin}
-                        style={StyleSheet.absoluteFill}
-                      />
-                    )}
-                    {isSelected && Platform.OS === "ios" && (
-                      <BlurView
-                        intensity={70}
-                        tint={C.blurTintThin}
-                        style={StyleSheet.absoluteFill}
-                      />
-                    )}
-                    {isSelected && (
-                      <View
-                        style={[
-                          StyleSheet.absoluteFill,
-                          styles.appearanceOptionOverlay,
-                        ]}
-                      />
-                    )}
-                    <Ionicons
-                      name={icon}
-                      size={22}
-                      color={isSelected ? C.text : C.textSecondary}
-                    />
-                    <Text
-                      style={[
-                        styles.appearanceLabel,
-                        isSelected && styles.appearanceLabelSelected,
-                      ]}
-                    >
-                      {label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+            <Pressable
+              style={({ pressed }) => [styles.settingsRow, pressed && { opacity: 0.6 }]}
+              onPress={handleBarWeightPress}
+              accessibilityRole="button"
+              accessibilityLabel="Bar weight"
+              accessibilityHint="Tap to set bar weight"
+              accessibilityValue={{ text: `${barWeight} ${unit}` }}
+            >
+              {Platform.OS === "ios" && (
+                <BlurView
+                  intensity={70}
+                  tint={C.blurTintUltraThin}
+                  style={StyleSheet.absoluteFill}
+                />
+              )}
+              <View style={[StyleSheet.absoluteFill, styles.settingsRowBg]} />
+              <Text style={styles.settingsRowLabel}>Bar weight</Text>
+              <Text style={styles.settingsRowValue}>{barWeight} {unit}</Text>
+            </Pressable>
+          </View>
+
+          {/* Unit section */}
+          <View style={styles.section}>
+            <Text style={styles.sectionLabel}>Unit</Text>
+            <SegmentControl
+              options={[
+                { label: "kg", value: "kg" },
+                { label: "lb", value: "lb" },
+              ]}
+              selected={unit}
+              onSelect={(v) => setUnit(v as "kg" | "lb")}
+            />
           </View>
 
           {/* Plate Colors section */}
@@ -487,40 +460,67 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
             )}
           </View>
 
-          {/* Unit section */}
+          {/* Appearance section */}
           <View style={styles.section}>
-            <Text style={styles.sectionLabel}>Unit</Text>
-            <SegmentControl
-              options={[
-                { label: "kg", value: "kg" },
-                { label: "lb", value: "lb" },
-              ]}
-              selected={unit}
-              onSelect={(v) => setUnit(v as "kg" | "lb")}
-            />
-          </View>
-
-          {/* Bar weight */}
-          <View style={styles.section}>
-            <Pressable
-              style={({ pressed }) => [styles.settingsRow, pressed && { opacity: 0.6 }]}
-              onPress={handleBarWeightPress}
-              accessibilityRole="button"
-              accessibilityLabel="Bar weight"
-              accessibilityHint="Tap to set bar weight"
-              accessibilityValue={{ text: `${barWeight} ${unit}` }}
-            >
-              {Platform.OS === "ios" && (
-                <BlurView
-                  intensity={70}
-                  tint={C.blurTintUltraThin}
-                  style={StyleSheet.absoluteFill}
-                />
-              )}
-              <View style={[StyleSheet.absoluteFill, styles.settingsRowBg]} />
-              <Text style={styles.settingsRowLabel}>Bar weight</Text>
-              <Text style={styles.settingsRowValue}>{barWeight} {unit}</Text>
-            </Pressable>
+            <Text style={styles.sectionLabel}>App Appearance</Text>
+            <View style={styles.appearanceRow}>
+              {APPEARANCE_OPTIONS.map(({ value, icon, label }) => {
+                const isSelected = appearance === value;
+                return (
+                  <Pressable
+                    key={value}
+                    style={({ pressed }) => [
+                      styles.appearanceOption,
+                      isSelected && styles.appearanceOptionSelected,
+                      pressed && { opacity: 0.7 },
+                    ]}
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      setAppearance(value);
+                    }}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: isSelected }}
+                    accessibilityLabel={`${label} appearance`}
+                  >
+                    {Platform.OS === "ios" && !isSelected && (
+                      <BlurView
+                        intensity={40}
+                        tint={C.blurTintUltraThin}
+                        style={StyleSheet.absoluteFill}
+                      />
+                    )}
+                    {isSelected && Platform.OS === "ios" && (
+                      <BlurView
+                        intensity={70}
+                        tint={C.blurTintThin}
+                        style={StyleSheet.absoluteFill}
+                      />
+                    )}
+                    {isSelected && (
+                      <View
+                        style={[
+                          StyleSheet.absoluteFill,
+                          styles.appearanceOptionOverlay,
+                        ]}
+                      />
+                    )}
+                    <Ionicons
+                      name={icon}
+                      size={22}
+                      color={isSelected ? C.text : C.textSecondary}
+                    />
+                    <Text
+                      style={[
+                        styles.appearanceLabel,
+                        isSelected && styles.appearanceLabelSelected,
+                      ]}
+                    >
+                      {label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
           </View>
 
           <View style={{ height: insets.bottom + 16 }} />

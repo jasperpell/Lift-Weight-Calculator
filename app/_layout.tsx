@@ -14,6 +14,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { queryClient } from "@/lib/query-client";
 import { CalculatorProvider } from "@/context/calculator-context";
+import { ThemeTransitionOverlay } from "@/components/ThemeTransitionOverlay";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -49,6 +50,7 @@ export default function RootLayout() {
             <KeyboardProvider>
               <RootLayoutNav />
             </KeyboardProvider>
+            <ThemeTransitionOverlay />
           </GestureHandlerRootView>
         </CalculatorProvider>
       </QueryClientProvider>

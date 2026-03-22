@@ -444,6 +444,7 @@ export default function InventoryScreen() {
       <SettingsBottomSheet
         visible={showSettings}
         onClose={() => setShowSettings(false)}
+        page="inventory"
       />
     </View>
   );

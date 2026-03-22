@@ -312,6 +312,7 @@ export default function CalculatorScreen() {
       <SettingsBottomSheet
         visible={showSettings}
         onClose={() => setShowSettings(false)}
+        page="barbell"
       />
     </View>
   );

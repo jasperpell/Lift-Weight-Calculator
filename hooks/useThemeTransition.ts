@@ -2,8 +2,8 @@ import { useEffect, useRef } from "react";
 import { Animated } from "react-native";
 import { useCalculator } from "@/context/calculator-context";
 
-export const THEME_FADE_OUT_MS = 180;
-export const THEME_FADE_IN_MS = 280;
+export const THEME_FADE_OUT_MS = 120;
+export const THEME_FADE_IN_MS = 180;
 
 /**
  * Returns an `Animated.Value` (opacity) that automatically cross-fades whenever

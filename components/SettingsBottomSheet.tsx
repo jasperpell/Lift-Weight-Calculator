@@ -21,7 +21,6 @@ import * as Haptics from "expo-haptics";
 import { ColorPalette } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
-import { useThemeTransition } from "@/hooks/useThemeTransition";
 import { SegmentControl } from "@/components/SegmentControl";
 
 interface Props {
@@ -108,7 +107,6 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
     useCalculator();
   const C = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
-  const themeTransitionOpacity = useThemeTransition();
   const [sheetVisible, setSheetVisible] = useState(false);
   const [showBarWeightModal, setShowBarWeightModal] = useState(false);
 
@@ -227,7 +225,7 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
       </Animated.View>
 
       <Animated.View
-        style={[styles.sheetWrap, { transform: [{ translateY }], opacity: themeTransitionOpacity }]}
+        style={[styles.sheetWrap, { transform: [{ translateY }] }]}
         pointerEvents="box-none"
       >
         <View style={styles.sheet} {...panResponder.panHandlers}>

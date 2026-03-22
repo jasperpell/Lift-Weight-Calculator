@@ -24,7 +24,7 @@ import { ColorPalette } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
 import { SegmentControl } from "@/components/SegmentControl";
-import { PlateColorMode, PLATE_COLOR_OPTIONS, PRAlgorithm, PR_ALGORITHM_LABELS, PR_ALGORITHMS } from "@/lib/calculator";
+import { PlateColorMode, PLATE_COLOR_OPTIONS, PR_ALGORITHM_LABELS, PR_ALGORITHMS } from "@/lib/calculator";
 
 interface Props {
   visible: boolean;
@@ -544,8 +544,9 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
                           setPRAlgorithms(prAlgorithms.filter((a) => a !== algo));
                         }
                       }}
+                      disabled={isSelected && !canDeselect}
                       accessibilityRole="checkbox"
-                      accessibilityState={{ checked: isSelected }}
+                      accessibilityState={{ checked: isSelected, disabled: isSelected && !canDeselect }}
                       accessibilityLabel={`${PR_ALGORITHM_LABELS[algo]} algorithm`}
                     >
                       <Text style={styles.settingsRowLabel}>{PR_ALGORITHM_LABELS[algo]}</Text>
@@ -805,7 +806,7 @@ function makeStyles(C: ColorPalette) {
       overflow: "hidden",
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: C.glassBorder,
-      backgroundColor: Platform.OS !== "ios" ? C.glassBg : C.glassBg,
+      backgroundColor: C.glassBg,
     },
     algoRow: {
       flexDirection: "row",

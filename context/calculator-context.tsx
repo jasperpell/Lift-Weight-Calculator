@@ -85,7 +85,7 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   const [appearance, setAppearanceState] = useState<AppearanceMode>("dark");
   const [plateColorMode, setPlateColorModeState] = useState<PlateColorMode>("rainbow");
   const [plateColorBase, setPlateColorBaseState] = useState<string>(DEFAULT_PLATE_COLOR_BASE);
-  const [prAlgorithms, setPRAlgorithmsState] = useState<PRAlgorithm[]>(["epley", "brzycki", "lombardi"]);
+  const [prAlgorithms, setPRAlgorithmsState] = useState<PRAlgorithm[]>([...PR_ALGORITHMS]);
 
   const inventory = unit === "kg" ? kgInventory : lbInventory;
   const targetInput = unit === "kg" ? targetInputKg : targetInputLb;
@@ -249,9 +249,13 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   }, [persist]);
 
   const setPRAlgorithms = useCallback((a: PRAlgorithm[]) => {
-    if (a.length === 0) return;
-    setPRAlgorithmsState(a);
-    persist({ prAlgorithms: a });
+    const normalized = a.filter(
+      (alg, index, self) =>
+        PR_ALGORITHMS.includes(alg) && self.indexOf(alg) === index,
+    );
+    if (normalized.length === 0) return;
+    setPRAlgorithmsState(normalized);
+    persist({ prAlgorithms: normalized });
   }, [persist]);
 
   const applyToUnitInventory = useCallback((updater: (prev: PlateEntry[]) => PlateEntry[]) => {

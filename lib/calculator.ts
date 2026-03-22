@@ -300,14 +300,16 @@ export function calculatePR(
   reps: number,
   algorithms: PRAlgorithm[],
 ): PRResult {
+  const active = algorithms.length > 0 ? algorithms : [...PR_ALGORITHMS];
+
   const epley = weight * (1 + reps / 30);
   const brzycki = reps < 37 ? weight * (36 / (37 - reps)) : null;
   const lombardi = weight * Math.pow(reps, 0.10);
 
   const values: number[] = [];
-  if (algorithms.includes("epley")) values.push(epley);
-  if (algorithms.includes("brzycki") && brzycki !== null) values.push(brzycki);
-  if (algorithms.includes("lombardi")) values.push(lombardi);
+  if (active.includes("epley")) values.push(epley);
+  if (active.includes("brzycki") && brzycki !== null) values.push(brzycki);
+  if (active.includes("lombardi")) values.push(lombardi);
 
   const avg = values.length > 0 ? values.reduce((sum, v) => sum + v, 0) / values.length : 0;
 
@@ -316,7 +318,7 @@ export function calculatePR(
     epley: Math.round(epley),
     brzycki: brzycki !== null ? Math.round(brzycki) : null,
     lombardi: Math.round(lombardi),
-    algorithms,
+    algorithms: active,
   };
 }
 

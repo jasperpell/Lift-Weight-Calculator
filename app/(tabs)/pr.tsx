@@ -52,12 +52,17 @@ function WeightInputAndroidModal({
 
   const handleConfirm = () => {
     const clean = value.replace(/[^0-9.]/g, "");
+    const isValidFormat = clean === "" || /^\d*\.?\d*$/.test(clean);
+    if (!isValidFormat) {
+      Alert.alert("Invalid weight", "Please enter a valid number.");
+      return;
+    }
     const num = parseFloat(clean);
     if (!clean || isNaN(num) || num < MIN_WEIGHT) {
       Alert.alert("Invalid weight", `Please enter a weight of at least ${MIN_WEIGHT}.`);
       return;
     }
-    onConfirm(clean);
+    onConfirm(String(num));
     onClose();
   };
 
@@ -123,9 +128,14 @@ export default function PRScreen() {
         (text) => {
           if (text != null) {
             const clean = text.replace(/[^0-9.]/g, "");
+            const isValidFormat = clean === "" || /^\d*\.?\d*$/.test(clean);
+            if (!isValidFormat) {
+              Alert.alert("Invalid weight", "Please enter a valid number.");
+              return;
+            }
             const num = parseFloat(clean);
             if (clean && !isNaN(num) && num >= MIN_WEIGHT) {
-              setWeight(clean);
+              setWeight(String(num));
             } else if (clean) {
               Alert.alert("Invalid weight", `Please enter a weight of at least ${MIN_WEIGHT}.`);
             }

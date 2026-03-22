@@ -17,6 +17,10 @@ function NativeTabLayout() {
         <Icon sf={{ default: "dumbbell", selected: "dumbbell.fill" }} />
         <Label>Barbell</Label>
       </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="pr">
+        <Icon sf={{ default: "trophy", selected: "trophy.fill" }} />
+        <Label>PR Calc</Label>
+      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="inventory">
         <Icon sf={{ default: "list.bullet", selected: "list.bullet.fill" }} />
         <Label>Inventory</Label>
@@ -59,6 +63,15 @@ function ClassicTabLayout() {
           title: "Barbell",
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="barbell-outline" size={size} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="pr"
+        options={{
+          title: "PR Calc",
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="trophy-outline" size={size} color={color} />
           ),
         }}
       />

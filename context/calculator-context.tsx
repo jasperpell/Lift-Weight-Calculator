@@ -19,6 +19,8 @@ import {
   DEFAULT_PLATE_COLOR_BASE,
   MAX_WEIGHT_KG,
   MAX_WEIGHT_LB,
+  PRAlgorithm,
+  DEFAULT_PR_ALGORITHMS,
 } from "@/lib/calculator";
 
 type Unit = "kg" | "lb";
@@ -44,6 +46,8 @@ interface CalculatorContextValue {
   setPlateColorMode: (m: PlateColorMode) => void;
   plateColorBase: string;
   setPlateColorBase: (c: string) => void;
+  prAlgorithms: PRAlgorithm[];
+  setPrAlgorithms: (algs: PRAlgorithm[]) => void;
 }
 
 const CalculatorContext = createContext<CalculatorContextValue | null>(null);
@@ -81,6 +85,7 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   const [appearance, setAppearanceState] = useState<AppearanceMode>("dark");
   const [plateColorMode, setPlateColorModeState] = useState<PlateColorMode>("rainbow");
   const [plateColorBase, setPlateColorBaseState] = useState<string>(DEFAULT_PLATE_COLOR_BASE);
+  const [prAlgorithms, setPrAlgorithmsState] = useState<PRAlgorithm[]>(DEFAULT_PR_ALGORITHMS);
 
   const inventory = unit === "kg" ? kgInventory : lbInventory;
   const targetInput = unit === "kg" ? targetInputKg : targetInputLb;
@@ -120,6 +125,13 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
               : DEFAULT_PLATE_COLOR_BASE;
           setPlateColorModeState(savedPlateColorMode);
           setPlateColorBaseState(savedPlateColorBase);
+
+          const savedPrAlgorithms: PRAlgorithm[] = Array.isArray(saved.prAlgorithms)
+            ? (saved.prAlgorithms as string[]).filter((a): a is PRAlgorithm =>
+                a === "epley" || a === "brzycki" || a === "lombardi"
+              )
+            : DEFAULT_PR_ALGORITHMS;
+          setPrAlgorithmsState(savedPrAlgorithms.length > 0 ? savedPrAlgorithms : DEFAULT_PR_ALGORITHMS);
 
           const targets = initTargetInputs(savedUnit, savedBarWeight);
           setTargetInputKgState(targets.kg);
@@ -174,7 +186,7 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const persist = useCallback(
-    (patch: Partial<{ unit: Unit; inputMode: InputMode; barWeight: number; kgInventory: PlateEntry[]; lbInventory: PlateEntry[]; appearance: AppearanceMode; plateColorMode: PlateColorMode; plateColorBase: string }>) => {
+    (patch: Partial<{ unit: Unit; inputMode: InputMode; barWeight: number; kgInventory: PlateEntry[]; lbInventory: PlateEntry[]; appearance: AppearanceMode; plateColorMode: PlateColorMode; plateColorBase: string; prAlgorithms: PRAlgorithm[] }>) => {
       AsyncStorage.getItem(STORAGE_KEY).then((raw) => {
         const current = raw ? JSON.parse(raw) : {};
         AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ ...current, ...patch }));
@@ -232,6 +244,12 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   const setPlateColorBase = useCallback((c: string) => {
     setPlateColorBaseState(c);
     persist({ plateColorBase: c });
+  }, [persist]);
+
+  const setPrAlgorithms = useCallback((algs: PRAlgorithm[]) => {
+    if (algs.length === 0) return;
+    setPrAlgorithmsState(algs);
+    persist({ prAlgorithms: algs });
   }, [persist]);
 
   const applyToUnitInventory = useCallback((updater: (prev: PlateEntry[]) => PlateEntry[]) => {
@@ -298,8 +316,10 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
       setPlateColorMode,
       plateColorBase,
       setPlateColorBase,
+      prAlgorithms,
+      setPrAlgorithms,
     }),
-    [unit, setUnit, targetInput, setTargetInput, barWeight, setBarWeight, inventory, updatePlateQuantity, addPlate, removePlate, resetInventory, result, appearance, setAppearance, plateColorMode, setPlateColorMode, plateColorBase, setPlateColorBase]
+    [unit, setUnit, targetInput, setTargetInput, barWeight, setBarWeight, inventory, updatePlateQuantity, addPlate, removePlate, resetInventory, result, appearance, setAppearance, plateColorMode, setPlateColorMode, plateColorBase, setPlateColorBase, prAlgorithms, setPrAlgorithms]
   );
 
   return (

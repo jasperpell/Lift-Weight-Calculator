@@ -280,3 +280,64 @@ export const BAR_PRESETS_LB = [
   { name: "Safety", weight: 45 },
 ];
 
+// ─── PR / 1-Rep-Max Estimation ────────────────────────────────────────────────
+
+export type PRAlgorithm = "epley" | "brzycki" | "lombardi";
+
+export const ALL_PR_ALGORITHMS: PRAlgorithm[] = ["epley", "brzycki", "lombardi"];
+
+export const DEFAULT_PR_ALGORITHMS: PRAlgorithm[] = ["epley", "brzycki", "lombardi"];
+
+/** Epley formula: weight × (1 + reps / 30) */
+export function epley1RM(weight: number, reps: number): number {
+  return weight * (1 + reps / 30);
+}
+
+/**
+ * Brzycki formula: weight × 36 / (37 − reps).
+ * Returns null when reps ≥ 37 (denominator ≤ 0).
+ */
+export function brzycki1RM(weight: number, reps: number): number | null {
+  if (reps >= 37) return null;
+  return (weight * 36) / (37 - reps);
+}
+
+/** Lombardi formula: weight × reps^0.10 */
+export function lombardi1RM(weight: number, reps: number): number {
+  return weight * Math.pow(reps, 0.1);
+}
+
+export interface PRResult {
+  estimated1RM: number;
+  epley: number | null;
+  brzycki: number | null;
+  lombardi: number | null;
+}
+
+/**
+ * Calculates the estimated 1RM as the average of the selected algorithms.
+ * Returns null when inputs are invalid or no algorithm produces a result.
+ */
+export function calculatePR(
+  weight: number,
+  reps: number,
+  algorithms: PRAlgorithm[]
+): PRResult | null {
+  if (weight <= 0 || reps <= 0 || algorithms.length === 0) return null;
+
+  const epleyVal = algorithms.includes("epley") ? epley1RM(weight, reps) : null;
+  const brzyckiVal = algorithms.includes("brzycki") ? brzycki1RM(weight, reps) : null;
+  const lombardiVal = algorithms.includes("lombardi") ? lombardi1RM(weight, reps) : null;
+
+  const validResults: number[] = [];
+  if (epleyVal !== null) validResults.push(epleyVal);
+  if (brzyckiVal !== null) validResults.push(brzyckiVal);
+  if (lombardiVal !== null) validResults.push(lombardiVal);
+
+  if (validResults.length === 0) return null;
+
+  const estimated1RM = validResults.reduce((a, b) => a + b, 0) / validResults.length;
+
+  return { estimated1RM, epley: epleyVal, brzycki: brzyckiVal, lombardi: lombardiVal };
+}
+

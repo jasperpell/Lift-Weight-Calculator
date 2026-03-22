@@ -32,7 +32,7 @@ interface Props {
 
 const SCREEN_HEIGHT = Dimensions.get("window").height;
 const SWATCH_EDGE_OVERLAY_DARK =
-  Platform.OS !== "ios" ? Colors.card : "rgba(0, 0, 0, 0.62)";
+  Platform.OS !== "ios" ? Colors.card : "rgba(0, 0, 0, 0.38)";
 const SWATCH_EDGE_OVERLAY_CLEAR =
   Platform.OS !== "ios" ? "rgba(28, 28, 30, 0)" : "rgba(0, 0, 0, 0)";
 
@@ -131,6 +131,9 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
     useCalculator();
   const [sheetVisible, setSheetVisible] = useState(false);
   const [showBarWeightModal, setShowBarWeightModal] = useState(false);
+  const [swatchScrollX, setSwatchScrollX] = useState(0);
+  const [swatchViewWidth, setSwatchViewWidth] = useState(0);
+  const [swatchContentWidth, setSwatchContentWidth] = useState(0);
   // Separate animations: overlay fades in, sheet slides up
   const translateY = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
   const overlayOpacity = useRef(new Animated.Value(0)).current;
@@ -426,6 +429,10 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
                   horizontal
                   showsHorizontalScrollIndicator={false}
                   contentContainerStyle={styles.colorSwatchRow}
+                  scrollEventThrottle={16}
+                  onScroll={(e) => setSwatchScrollX(e.nativeEvent.contentOffset.x)}
+                  onLayout={(e) => setSwatchViewWidth(e.nativeEvent.layout.width)}
+                  onContentSizeChange={(w) => setSwatchContentWidth(w)}
                 >
                   {PLATE_COLOR_OPTIONS.filter(hex =>
                     // White is excluded from gradient mode (gradient shading of white is not meaningful)
@@ -456,30 +463,34 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
                     );
                   })}
                 </ScrollView>
-                <View
-                  pointerEvents="none"
-                  style={[styles.colorSwatchEdgeFade, styles.colorSwatchEdgeFadeLeft]}
-                >
-                  <LinearGradient
+                {swatchScrollX > 2 && (
+                  <View
                     pointerEvents="none"
-                    colors={[SWATCH_EDGE_OVERLAY_DARK, SWATCH_EDGE_OVERLAY_CLEAR]}
-                    start={{ x: 0, y: 0.5 }}
-                    end={{ x: 1, y: 0.5 }}
-                    style={StyleSheet.absoluteFill}
-                  />
-                </View>
-                <View
-                  pointerEvents="none"
-                  style={[styles.colorSwatchEdgeFade, styles.colorSwatchEdgeFadeRight]}
-                >
-                  <LinearGradient
+                    style={[styles.colorSwatchEdgeFade, styles.colorSwatchEdgeFadeLeft]}
+                  >
+                    <LinearGradient
+                      pointerEvents="none"
+                      colors={[SWATCH_EDGE_OVERLAY_DARK, SWATCH_EDGE_OVERLAY_CLEAR]}
+                      start={{ x: 0, y: 0.5 }}
+                      end={{ x: 1, y: 0.5 }}
+                      style={StyleSheet.absoluteFill}
+                    />
+                  </View>
+                )}
+                {swatchContentWidth - swatchViewWidth - swatchScrollX > 2 && (
+                  <View
                     pointerEvents="none"
-                    colors={[SWATCH_EDGE_OVERLAY_CLEAR, SWATCH_EDGE_OVERLAY_DARK]}
-                    start={{ x: 0, y: 0.5 }}
-                    end={{ x: 1, y: 0.5 }}
-                    style={StyleSheet.absoluteFill}
-                  />
-                </View>
+                    style={[styles.colorSwatchEdgeFade, styles.colorSwatchEdgeFadeRight]}
+                  >
+                    <LinearGradient
+                      pointerEvents="none"
+                      colors={[SWATCH_EDGE_OVERLAY_CLEAR, SWATCH_EDGE_OVERLAY_DARK]}
+                      start={{ x: 0, y: 0.5 }}
+                      end={{ x: 1, y: 0.5 }}
+                      style={StyleSheet.absoluteFill}
+                    />
+                  </View>
+                )}
               </View>
             )}
           </View>

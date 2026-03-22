@@ -373,7 +373,7 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
                     <Ionicons
                       name={icon}
                       size={22}
-                      color={isSelected ? C.text : C.textSecondary}
+                      color={isSelected ? C.accent : C.textSecondary}
                     />
                     <Text
                       style={[
@@ -507,7 +507,7 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
                     <Ionicons
                       name={icon}
                       size={22}
-                      color={isSelected ? C.text : C.textSecondary}
+                      color={isSelected ? C.accent : C.textSecondary}
                     />
                     <Text
                       style={[
@@ -672,7 +672,7 @@ function makeStyles(C: ColorPalette) {
       backgroundColor: Platform.OS !== "ios" ? C.glassBg : "transparent",
     },
     appearanceOptionSelected: {
-      borderColor: C.glassBorderStrong,
+      borderColor: C.accent,
     },
     appearanceOptionOverlay: {
       backgroundColor: C.glassHighlight,
@@ -684,7 +684,7 @@ function makeStyles(C: ColorPalette) {
       color: C.textSecondary,
     },
     appearanceLabelSelected: {
-      color: C.text,
+      color: C.accent,
     },
     settingsRow: {
       flexDirection: "row",
@@ -799,7 +799,7 @@ function makeStyles(C: ColorPalette) {
       borderColor: "transparent",
     },
     colorSwatchSelected: {
-      borderColor: C.text,
+      borderColor: C.accent,
     },
     algoGroup: {
       borderRadius: 12,

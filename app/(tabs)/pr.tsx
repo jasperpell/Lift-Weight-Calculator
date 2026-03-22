@@ -96,6 +96,8 @@ export default function PRScreen() {
   const [showWeightModal, setShowWeightModal] = useState(false);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
+  const TAB_BAR_HEIGHT = Platform.OS === "web" ? 84 : 49;
+  const footerPad = TAB_BAR_HEIGHT + insets.bottom;
 
   const weightNum = parseFloat(weight);
   const hasValidInput = !isNaN(weightNum) && weightNum >= MIN_WEIGHT && reps >= MIN_REPS;
@@ -134,7 +136,7 @@ export default function PRScreen() {
     setReps((prev) => {
       const next = prev + delta;
       if (next < MIN_REPS || next > MAX_REPS) return prev;
-      Haptics.selectionAsync();
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       return next;
     });
   }, []);
@@ -142,139 +144,166 @@ export default function PRScreen() {
   const activeAlgos = PR_ALGORITHMS.filter((a) => prAlgorithms.includes(a));
 
   return (
-    <View style={styles.container}>
+    <View style={styles.root}>
       <LinearGradient
         colors={[C.gradientTop, C.gradientMid, C.gradientBottom]}
         style={StyleSheet.absoluteFill}
       />
 
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={[styles.scrollContent, { paddingTop: topPad + 16, paddingBottom: insets.bottom + 100 }]}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
+      {/* Main scrollable content */}
+      <View style={[styles.content, { paddingTop: topPad + 20 }]}>
         {/* Header */}
-        <View style={styles.header}>
-          <Text style={styles.screenTitle}>PR Calculator</Text>
-          <Pressable
-            style={({ pressed }) => [styles.settingsBtn, pressed && { opacity: 0.6 }]}
-            onPress={() => setShowSettings(true)}
-            accessibilityRole="button"
-            accessibilityLabel="Open settings"
-          >
-            {Platform.OS === "ios" && (
-              <BlurView intensity={60} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
-            )}
-            <View style={[StyleSheet.absoluteFill, styles.settingsBtnBg]} />
-            <Ionicons name="settings-outline" size={20} color={C.textSecondary} />
-          </Pressable>
-        </View>
-
-        {/* Result card */}
         <Animated.View entering={FadeIn.duration(400)}>
-          <View style={styles.resultCard}>
-            {Platform.OS === "ios" && (
-              <BlurView intensity={80} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
-            )}
-            <View style={[StyleSheet.absoluteFill, styles.resultCardBg]} />
-            <Text style={styles.resultLabel}>Estimated 1RM</Text>
-            {prResult ? (
-              <>
-                <Text style={styles.resultValue}>
-                  {prResult.oneRepMax}
-                </Text>
-                <Text style={styles.resultUnit}>{unit}</Text>
-              </>
-            ) : (
-              <Text style={styles.resultPlaceholder}>—</Text>
-            )}
+          <View style={styles.headerRow}>
+            <Text style={styles.screenTitle}>PR Calculator</Text>
+            <Pressable
+              style={({ pressed }) => [styles.settingsBtn, pressed && { opacity: 0.7 }]}
+              hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+              onPress={() => {
+                Haptics.selectionAsync();
+                setShowSettings(true);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Open settings"
+            >
+              {Platform.OS === "ios" && (
+                <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
+              )}
+              <View style={[StyleSheet.absoluteFill, styles.settingsBtnOverlay]} />
+              <Ionicons name="settings-outline" size={20} color={C.text} />
+            </Pressable>
           </View>
         </Animated.View>
 
-        {/* Weight input */}
-        <View style={styles.inputSection}>
-          <Text style={styles.inputLabel}>Weight Lifted</Text>
-          <Pressable
-            style={({ pressed }) => [styles.weightCard, pressed && { opacity: 0.8 }]}
-            onPress={handleWeightPress}
-            accessibilityRole="button"
-            accessibilityLabel="Lift weight input"
-            accessibilityHint="Tap to enter weight"
-          >
-            {Platform.OS === "ios" && (
-              <BlurView intensity={60} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
-            )}
-            <View style={[StyleSheet.absoluteFill, styles.glassCardBg]} />
-            <Text style={[styles.weightValue, !weight && styles.weightPlaceholder]}>
-              {weight || "0"}
-            </Text>
-            <Text style={styles.weightUnitLabel}>{unit}</Text>
-          </Pressable>
-        </View>
-
-        {/* Reps input */}
-        <View style={styles.inputSection}>
-          <Text style={styles.inputLabel}>Reps Performed</Text>
-          <View style={styles.repsCard}>
-            {Platform.OS === "ios" && (
-              <BlurView intensity={60} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
-            )}
-            <View style={[StyleSheet.absoluteFill, styles.glassCardBg]} />
-            <Pressable
-              style={({ pressed }) => [styles.repsBtn, pressed && styles.repsBtnPressed, reps <= MIN_REPS && styles.repsBtnDisabled]}
-              onPress={() => adjustReps(-1)}
-              disabled={reps <= MIN_REPS}
-              accessibilityRole="button"
-              accessibilityLabel="Decrease reps"
-            >
-              <Ionicons name="remove" size={22} color={reps <= MIN_REPS ? C.textTertiary : C.accent} />
-            </Pressable>
-            <Text style={styles.repsValue}>{reps}</Text>
-            <Pressable
-              style={({ pressed }) => [styles.repsBtn, pressed && styles.repsBtnPressed, reps >= MAX_REPS && styles.repsBtnDisabled]}
-              onPress={() => adjustReps(1)}
-              disabled={reps >= MAX_REPS}
-              accessibilityRole="button"
-              accessibilityLabel="Increase reps"
-            >
-              <Ionicons name="add" size={22} color={reps >= MAX_REPS ? C.textTertiary : C.accent} />
-            </Pressable>
-          </View>
-        </View>
-
-        {/* Algorithm breakdown */}
-        {prResult && activeAlgos.length > 1 && (
-          <Animated.View entering={FadeIn.duration(300)} style={styles.breakdownSection}>
-            <Text style={styles.inputLabel}>Algorithm Breakdown</Text>
-            <View style={styles.breakdownCard}>
+        {/* Scrollable area: result + breakdown */}
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          {/* Result card */}
+          <Animated.View entering={FadeIn.duration(400)}>
+            <View style={styles.resultCard}>
               {Platform.OS === "ios" && (
-                <BlurView intensity={60} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
+                <BlurView intensity={80} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
               )}
-              <View style={[StyleSheet.absoluteFill, styles.glassCardBg]} />
-              {activeAlgos.map((algo, index) => {
-                const value = algo === "epley"
-                  ? prResult.epley
-                  : algo === "brzycki"
-                  ? prResult.brzycki
-                  : prResult.lombardi;
-                const isLast = index === activeAlgos.length - 1;
-                return (
-                  <View key={algo}>
-                    <View style={styles.breakdownRow}>
-                      <Text style={styles.breakdownLabel}>{PR_ALGORITHM_LABELS[algo]}</Text>
-                      <Text style={styles.breakdownValue}>
-                        {value !== null ? `${value} ${unit}` : "N/A"}
-                      </Text>
-                    </View>
-                    {!isLast && <View style={styles.breakdownSeparator} />}
-                  </View>
-                );
-              })}
+              <View style={[StyleSheet.absoluteFill, styles.resultCardBg]} />
+              <Text style={styles.resultLabel}>Estimated 1RM</Text>
+              {prResult ? (
+                <>
+                  <Text style={styles.resultValue}>{prResult.oneRepMax}</Text>
+                  <Text style={styles.resultUnit}>{unit}</Text>
+                </>
+              ) : (
+                <Text style={styles.resultPlaceholder}>—</Text>
+              )}
             </View>
           </Animated.View>
+
+          {/* Algorithm breakdown */}
+          {prResult && activeAlgos.length > 1 && (
+            <Animated.View entering={FadeIn.duration(300)} style={styles.breakdownSection}>
+              <Text style={styles.breakdownSectionLabel}>Algorithm Breakdown</Text>
+              <View style={styles.breakdownCard}>
+                {Platform.OS === "ios" && (
+                  <BlurView intensity={60} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
+                )}
+                <View style={[StyleSheet.absoluteFill, styles.glassCardBg]} />
+                {activeAlgos.map((algo, index) => {
+                  const value =
+                    algo === "epley"
+                      ? prResult.epley
+                      : algo === "brzycki"
+                      ? prResult.brzycki
+                      : prResult.lombardi;
+                  const isLast = index === activeAlgos.length - 1;
+                  return (
+                    <View key={algo}>
+                      <View style={styles.breakdownRow}>
+                        <Text style={styles.breakdownLabel}>{PR_ALGORITHM_LABELS[algo]}</Text>
+                        <Text style={styles.breakdownValue}>
+                          {value !== null ? `${value} ${unit}` : "N/A"}
+                        </Text>
+                      </View>
+                      {!isLast && <View style={styles.breakdownSeparator} />}
+                    </View>
+                  );
+                })}
+              </View>
+            </Animated.View>
+          )}
+        </ScrollView>
+      </View>
+
+      {/* Bottom input footer — mirrors the barbell screen's targetFooter */}
+      <View style={[styles.inputFooter, { paddingBottom: footerPad + 12 }]}>
+        {Platform.OS === "ios" && (
+          <BlurView intensity={80} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
         )}
-      </ScrollView>
+        {C.isDark && <View style={[StyleSheet.absoluteFill, styles.footerOverlay]} />}
+        <View style={styles.footerBorderTop} />
+
+        {/* Weight Lifted row */}
+        <Text style={styles.footerLabel}>Weight Lifted</Text>
+        <Pressable
+          style={styles.bigInputWrap}
+          onPress={handleWeightPress}
+          accessibilityRole="button"
+          accessibilityLabel="Lift weight input"
+          accessibilityHint="Tap to enter weight"
+          accessibilityValue={{ text: weight ? `${weight} ${unit}` : "not set" }}
+        >
+          {Platform.OS === "ios" && (
+            <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
+          )}
+          <View style={[StyleSheet.absoluteFill, styles.glassCardOverlay]} />
+          <Text style={[styles.bigInput, !weight && { color: C.textTertiary }]}>
+            {weight || "0"}
+          </Text>
+          <View style={styles.bigInputUnitWrap} pointerEvents="none">
+            <Text style={styles.bigInputUnit}>{unit}</Text>
+          </View>
+        </Pressable>
+
+        {/* Reps row */}
+        <Text style={styles.footerLabel}>Reps Performed</Text>
+        <View style={styles.repsRow}>
+          <Pressable
+            style={({ pressed }) => [styles.adjBtn, styles.adjBtnMinus, pressed && styles.adjBtnPressed]}
+            onPress={() => adjustReps(-1)}
+            disabled={reps <= MIN_REPS}
+            accessibilityRole="button"
+            accessibilityLabel="Decrease reps"
+          >
+            {Platform.OS === "ios" && (
+              <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
+            )}
+            <View style={[StyleSheet.absoluteFill, styles.glassCardOverlay, { borderRadius: 14 }]} />
+            <Ionicons name="remove" size={22} color={reps <= MIN_REPS ? C.textTertiary : C.text} />
+            <Text style={[styles.adjBtnLabelMinus, reps <= MIN_REPS && { color: C.textTertiary }]}>1</Text>
+          </Pressable>
+
+          <View style={styles.repsDisplay}>
+            {Platform.OS === "ios" && (
+              <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
+            )}
+            <View style={[StyleSheet.absoluteFill, styles.glassCardOverlay]} />
+            <Text style={styles.repsValue}>{reps}</Text>
+          </View>
+
+          <Pressable
+            style={({ pressed }) => [styles.adjBtn, styles.adjBtnPlus, pressed && styles.adjBtnPressed]}
+            onPress={() => adjustReps(1)}
+            disabled={reps >= MAX_REPS}
+            accessibilityRole="button"
+            accessibilityLabel="Increase reps"
+          >
+            <Ionicons name="add" size={22} color="#fff" />
+            <Text style={[styles.adjBtnLabel, reps >= MAX_REPS && { opacity: 0.4 }]}>1</Text>
+          </Pressable>
+        </View>
+      </View>
 
       <SettingsBottomSheet visible={showSettings} onClose={() => setShowSettings(false)} />
 
@@ -293,27 +322,25 @@ export default function PRScreen() {
 
 function makeStyles(C: ColorPalette) {
   return StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: C.background,
-    },
-    scroll: {
+    root: {
       flex: 1,
     },
-    scrollContent: {
+    content: {
+      flex: 1,
       paddingHorizontal: 20,
-      gap: 20,
+      paddingBottom: 12,
+      gap: 16,
     },
-    header: {
+    headerRow: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
     },
     screenTitle: {
-      fontSize: 28,
+      fontSize: 34,
       fontFamily: "Inter_700Bold",
       color: C.text,
-      letterSpacing: -0.5,
+      letterSpacing: 0.37,
     },
     settingsBtn: {
       width: 36,
@@ -324,11 +351,18 @@ function makeStyles(C: ColorPalette) {
       overflow: "hidden",
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: C.glassBorder,
-      backgroundColor: Platform.OS !== "ios" ? C.surface : "transparent",
+      backgroundColor: Platform.OS !== "ios" ? C.glassBg : "transparent",
     },
-    settingsBtnBg: {
-      backgroundColor: C.glassBg,
+    settingsBtnOverlay: {
+      backgroundColor: C.glassHighlight,
       borderRadius: 18,
+    },
+    scroll: {
+      flex: 1,
+    },
+    scrollContent: {
+      gap: 16,
+      paddingBottom: 8,
     },
     resultCard: {
       borderRadius: 20,
@@ -372,13 +406,10 @@ function makeStyles(C: ColorPalette) {
       letterSpacing: -2,
       lineHeight: 72,
     },
-    inputSection: {
-      gap: 8,
-    },
     breakdownSection: {
       gap: 8,
     },
-    inputLabel: {
+    breakdownSectionLabel: {
       fontSize: 12,
       fontFamily: "Inter_600SemiBold",
       color: C.textSecondary,
@@ -386,75 +417,16 @@ function makeStyles(C: ColorPalette) {
       letterSpacing: 0.5,
       paddingHorizontal: 2,
     },
-    weightCard: {
-      flexDirection: "row",
-      alignItems: "center",
-      borderRadius: 16,
-      overflow: "hidden",
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: C.glassBorder,
-      paddingHorizontal: 20,
-      paddingVertical: 18,
-      backgroundColor: Platform.OS !== "ios" ? C.card : "transparent",
-      gap: 8,
-    },
-    glassCardBg: {
-      backgroundColor: C.glassBg,
-      borderRadius: 16,
-    },
-    weightValue: {
-      flex: 1,
-      fontSize: 34,
-      fontFamily: "Inter_700Bold",
-      color: C.text,
-      letterSpacing: -1,
-    },
-    weightPlaceholder: {
-      color: C.textTertiary,
-    },
-    weightUnitLabel: {
-      fontSize: 20,
-      fontFamily: "Inter_500Medium",
-      color: C.textSecondary,
-    },
-    repsCard: {
-      flexDirection: "row",
-      alignItems: "center",
-      borderRadius: 16,
-      overflow: "hidden",
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: C.glassBorder,
-      paddingHorizontal: 8,
-      paddingVertical: 10,
-      backgroundColor: Platform.OS !== "ios" ? C.card : "transparent",
-    },
-    repsBtn: {
-      width: 48,
-      height: 48,
-      borderRadius: 24,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    repsBtnPressed: {
-      backgroundColor: C.surface,
-    },
-    repsBtnDisabled: {
-      opacity: 0.4,
-    },
-    repsValue: {
-      flex: 1,
-      textAlign: "center",
-      fontSize: 34,
-      fontFamily: "Inter_700Bold",
-      color: C.text,
-      letterSpacing: -1,
-    },
     breakdownCard: {
       borderRadius: 16,
       overflow: "hidden",
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: C.glassBorder,
       backgroundColor: Platform.OS !== "ios" ? C.card : "transparent",
+    },
+    glassCardBg: {
+      backgroundColor: C.glassBg,
+      borderRadius: 16,
     },
     breakdownRow: {
       flexDirection: "row",
@@ -478,6 +450,123 @@ function makeStyles(C: ColorPalette) {
       backgroundColor: C.glassBorder,
       marginLeft: 20,
     },
+    // Bottom footer — mirrors barbell targetFooter
+    inputFooter: {
+      paddingHorizontal: 20,
+      paddingTop: 12,
+      gap: 10,
+      overflow: "hidden",
+      backgroundColor: Platform.OS === "ios" || C.isDark ? "transparent" : C.background,
+    },
+    footerOverlay: {
+      backgroundColor: "rgba(0, 0, 0, 0.4)",
+    },
+    footerBorderTop: {
+      position: "absolute",
+      top: 0,
+      left: 0,
+      right: 0,
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: C.glassBorder,
+    },
+    footerLabel: {
+      fontSize: 13,
+      fontFamily: "Inter_500Medium",
+      color: C.textSecondary,
+      textAlign: "center",
+    },
+    // Weight input (same as barbell bigInputWrap)
+    bigInputWrap: {
+      borderRadius: 14,
+      paddingHorizontal: 18,
+      paddingVertical: 14,
+      justifyContent: "center",
+      overflow: "hidden",
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: C.glassBorder,
+      backgroundColor: Platform.OS !== "ios" ? C.glassBg : "transparent",
+    },
+    glassCardOverlay: {
+      backgroundColor: C.glassBg,
+      borderRadius: 14,
+    },
+    bigInput: {
+      fontSize: 44,
+      fontFamily: "Inter_700Bold",
+      color: C.text,
+      letterSpacing: -1,
+      textAlign: "center",
+      paddingVertical: 0,
+    },
+    bigInputUnitWrap: {
+      position: "absolute",
+      right: 18,
+      top: 0,
+      bottom: 0,
+      justifyContent: "center",
+    },
+    bigInputUnit: {
+      fontSize: 22,
+      fontFamily: "Inter_600SemiBold",
+      color: C.textSecondary,
+    },
+    // Reps row (same pattern as barbell targetInputRow)
+    repsRow: {
+      flexDirection: "row",
+      alignItems: "stretch",
+      gap: 10,
+    },
+    adjBtn: {
+      flex: 1,
+      borderRadius: 14,
+      paddingVertical: 16,
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 3,
+      overflow: "hidden",
+    },
+    adjBtnMinus: {
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: C.glassBorder,
+      backgroundColor: Platform.OS !== "ios" ? C.glassBg : "transparent",
+    },
+    adjBtnPlus: {
+      backgroundColor: C.accent,
+    },
+    adjBtnPressed: {
+      opacity: 0.6,
+    },
+    adjBtnLabel: {
+      fontSize: 12,
+      fontFamily: "Inter_600SemiBold",
+      color: "#fff",
+    },
+    adjBtnLabelMinus: {
+      fontSize: 12,
+      fontFamily: "Inter_600SemiBold",
+      color: C.textSecondary,
+    },
+    repsDisplay: {
+      flex: 2,
+      borderRadius: 14,
+      paddingHorizontal: 18,
+      paddingVertical: 14,
+      justifyContent: "center",
+      alignItems: "center",
+      overflow: "hidden",
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: C.glassBorder,
+      backgroundColor: Platform.OS !== "ios" ? C.glassBg : "transparent",
+    },
+    repsValue: {
+      fontSize: 44,
+      fontFamily: "Inter_700Bold",
+      color: C.text,
+      letterSpacing: -1,
+      textAlign: "center",
+      paddingVertical: 0,
+    },
+    // Android modal
     modalOverlay: {
       flex: 1,
       backgroundColor: "rgba(0,0,0,0.5)",

@@ -245,6 +245,40 @@ export function calculate(
   };
 }
 
+export interface OneRepMaxResult {
+  epley: number;
+  brzycki: number;
+  lombardi: number;
+  average: number;
+}
+
+/**
+ * Calculates estimated one-rep max using three well-known formulas:
+ * - Epley:    weight * (1 + reps / 30)
+ * - Brzycki:  weight * 36 / (37 - reps)
+ * - Lombardi: weight * reps ^ 0.10
+ *
+ * Returns the individual estimates and their average.
+ * Returns null if inputs are invalid (weight ≤ 0, reps < 1, or reps > 36).
+ */
+export function calculateOneRepMax(weight: number, reps: number): OneRepMaxResult | null {
+  if (weight <= 0 || !Number.isFinite(weight)) return null;
+  if (reps < 1 || reps > 36 || !Number.isInteger(reps)) return null;
+
+  const epley = weight * (1 + reps / 30);
+  const brzycki = weight * (36 / (37 - reps));
+  const lombardi = weight * Math.pow(reps, 0.1);
+  const average = (epley + brzycki + lombardi) / 3;
+
+  const round2 = (v: number) => Math.round(v * 100) / 100;
+  return {
+    epley: round2(epley),
+    brzycki: round2(brzycki),
+    lombardi: round2(lombardi),
+    average: round2(average),
+  };
+}
+
 export const DEFAULT_KG_INVENTORY: PlateEntry[] = [
   { weight: 25, quantity: 4 },
   { weight: 20, quantity: 4 },

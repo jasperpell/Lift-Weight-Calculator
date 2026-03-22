@@ -21,6 +21,10 @@ function NativeTabLayout() {
         <Icon sf={{ default: "list.bullet", selected: "list.bullet.fill" }} />
         <Label>Inventory</Label>
       </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="pr">
+        <Icon sf={{ default: "trophy", selected: "trophy.fill" }} />
+        <Label>PR</Label>
+      </NativeTabs.Trigger>
     </NativeTabs>
   );
 }
@@ -68,6 +72,15 @@ function ClassicTabLayout() {
           title: "Inventory",
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="list-outline" size={size} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="pr"
+        options={{
+          title: "PR",
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="trophy-outline" size={size} color={color} />
           ),
         }}
       />

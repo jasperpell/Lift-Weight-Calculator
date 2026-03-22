@@ -264,6 +264,64 @@ export const DEFAULT_LB_INVENTORY: PlateEntry[] = [
   { weight: 2.5, quantity: 4 },
 ];
 
+export type PRAlgorithm = "epley" | "brzycki" | "lombardi";
+
+export const PR_ALGORITHMS: readonly PRAlgorithm[] = ["epley", "brzycki", "lombardi"];
+
+export const PR_ALGORITHM_LABELS: Record<PRAlgorithm, string> = {
+  epley: "Epley",
+  brzycki: "Brzycki",
+  lombardi: "Lombardi",
+};
+
+export interface PRResult {
+  oneRepMax: number;
+  epley: number;
+  brzycki: number | null;
+  lombardi: number;
+  algorithms: PRAlgorithm[];
+}
+
+/**
+ * Calculates the estimated 1 rep max using the selected algorithms,
+ * returning the average of the chosen formulas.
+ *
+ * Formulas:
+ *   Epley:    1RM = weight × (1 + reps / 30)
+ *   Brzycki:  1RM = weight × (36 / (37 − reps))  [undefined for reps ≥ 37]
+ *   Lombardi: 1RM = weight × reps^0.10
+ *
+ * @param weight - Weight lifted (must be > 0)
+ * @param reps - Number of reps performed (must be ≥ 1)
+ * @param algorithms - Which algorithms to average (at least one)
+ */
+export function calculatePR(
+  weight: number,
+  reps: number,
+  algorithms: PRAlgorithm[],
+): PRResult {
+  const active = algorithms.length > 0 ? algorithms : [...PR_ALGORITHMS];
+
+  const epley = weight * (1 + reps / 30);
+  const brzycki = reps < 37 ? weight * (36 / (37 - reps)) : null;
+  const lombardi = weight * Math.pow(reps, 0.10);
+
+  const values: number[] = [];
+  if (active.includes("epley")) values.push(epley);
+  if (active.includes("brzycki") && brzycki !== null) values.push(brzycki);
+  if (active.includes("lombardi")) values.push(lombardi);
+
+  const avg = values.length > 0 ? values.reduce((sum, v) => sum + v, 0) / values.length : 0;
+
+  return {
+    oneRepMax: Math.round(avg),
+    epley: Math.round(epley),
+    brzycki: brzycki !== null ? Math.round(brzycki) : null,
+    lombardi: Math.round(lombardi),
+    algorithms: active,
+  };
+}
+
 export const BAR_PRESETS_KG = [
   { name: "Olympic", weight: 20 },
   { name: "Women's", weight: 15 },

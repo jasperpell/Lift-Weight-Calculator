@@ -13,6 +13,8 @@ import {
   PlateEntry,
   CalculationResult,
   PlateColorMode,
+  PRAlgorithm,
+  PR_ALGORITHMS,
   calculate,
   DEFAULT_KG_INVENTORY,
   DEFAULT_LB_INVENTORY,
@@ -44,6 +46,8 @@ interface CalculatorContextValue {
   setPlateColorMode: (m: PlateColorMode) => void;
   plateColorBase: string;
   setPlateColorBase: (c: string) => void;
+  prAlgorithms: PRAlgorithm[];
+  setPRAlgorithms: (a: PRAlgorithm[]) => void;
 }
 
 const CalculatorContext = createContext<CalculatorContextValue | null>(null);
@@ -81,6 +85,7 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   const [appearance, setAppearanceState] = useState<AppearanceMode>("dark");
   const [plateColorMode, setPlateColorModeState] = useState<PlateColorMode>("rainbow");
   const [plateColorBase, setPlateColorBaseState] = useState<string>(DEFAULT_PLATE_COLOR_BASE);
+  const [prAlgorithms, setPRAlgorithmsState] = useState<PRAlgorithm[]>([...PR_ALGORITHMS]);
 
   const inventory = unit === "kg" ? kgInventory : lbInventory;
   const targetInput = unit === "kg" ? targetInputKg : targetInputLb;
@@ -120,6 +125,15 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
               : DEFAULT_PLATE_COLOR_BASE;
           setPlateColorModeState(savedPlateColorMode);
           setPlateColorBaseState(savedPlateColorBase);
+
+          const savedPRAlgorithms: PRAlgorithm[] = Array.isArray(saved.prAlgorithms)
+            ? (saved.prAlgorithms as string[]).filter((v): v is PRAlgorithm =>
+                (PR_ALGORITHMS as readonly string[]).includes(v)
+              )
+            : [];
+          if (savedPRAlgorithms.length > 0) {
+            setPRAlgorithmsState(savedPRAlgorithms);
+          }
 
           const targets = initTargetInputs(savedUnit, savedBarWeight);
           setTargetInputKgState(targets.kg);
@@ -174,7 +188,7 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const persist = useCallback(
-    (patch: Partial<{ unit: Unit; inputMode: InputMode; barWeight: number; kgInventory: PlateEntry[]; lbInventory: PlateEntry[]; appearance: AppearanceMode; plateColorMode: PlateColorMode; plateColorBase: string }>) => {
+    (patch: Partial<{ unit: Unit; inputMode: InputMode; barWeight: number; kgInventory: PlateEntry[]; lbInventory: PlateEntry[]; appearance: AppearanceMode; plateColorMode: PlateColorMode; plateColorBase: string; prAlgorithms: PRAlgorithm[] }>) => {
       AsyncStorage.getItem(STORAGE_KEY).then((raw) => {
         const current = raw ? JSON.parse(raw) : {};
         AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ ...current, ...patch }));
@@ -232,6 +246,16 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   const setPlateColorBase = useCallback((c: string) => {
     setPlateColorBaseState(c);
     persist({ plateColorBase: c });
+  }, [persist]);
+
+  const setPRAlgorithms = useCallback((a: PRAlgorithm[]) => {
+    const normalized = a.filter(
+      (alg, index, self) =>
+        PR_ALGORITHMS.includes(alg) && self.indexOf(alg) === index,
+    );
+    if (normalized.length === 0) return;
+    setPRAlgorithmsState(normalized);
+    persist({ prAlgorithms: normalized });
   }, [persist]);
 
   const applyToUnitInventory = useCallback((updater: (prev: PlateEntry[]) => PlateEntry[]) => {
@@ -298,8 +322,10 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
       setPlateColorMode,
       plateColorBase,
       setPlateColorBase,
+      prAlgorithms,
+      setPRAlgorithms,
     }),
-    [unit, setUnit, targetInput, setTargetInput, barWeight, setBarWeight, inventory, updatePlateQuantity, addPlate, removePlate, resetInventory, result, appearance, setAppearance, plateColorMode, setPlateColorMode, plateColorBase, setPlateColorBase]
+    [unit, setUnit, targetInput, setTargetInput, barWeight, setBarWeight, inventory, updatePlateQuantity, addPlate, removePlate, resetInventory, result, appearance, setAppearance, plateColorMode, setPlateColorMode, plateColorBase, setPlateColorBase, prAlgorithms, setPRAlgorithms]
   );
 
   return (

@@ -24,7 +24,7 @@ import { ColorPalette } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
 import { SegmentControl } from "@/components/SegmentControl";
-import { PlateColorMode, PLATE_COLOR_OPTIONS } from "@/lib/calculator";
+import { PlateColorMode, PLATE_COLOR_OPTIONS, PR_ALGORITHM_LABELS, PR_ALGORITHMS } from "@/lib/calculator";
 
 interface Props {
   visible: boolean;
@@ -125,7 +125,7 @@ function BarWeightAndroidModal({
 
 export function SettingsBottomSheet({ visible, onClose }: Props) {
   const insets = useSafeAreaInsets();
-  const { unit, setUnit, barWeight, setBarWeight, appearance, setAppearance, plateColorMode, setPlateColorMode, plateColorBase, setPlateColorBase } =
+  const { unit, setUnit, barWeight, setBarWeight, appearance, setAppearance, plateColorMode, setPlateColorMode, plateColorBase, setPlateColorBase, prAlgorithms, setPRAlgorithms } =
     useCalculator();
   const C = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
@@ -523,6 +523,44 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
             </View>
           </View>
 
+          {/* 1RM Algorithms section */}
+          <View style={styles.section}>
+            <Text style={styles.sectionLabel}>1RM Algorithms</Text>
+            <View style={styles.algoGroup}>
+              {PR_ALGORITHMS.map((algo, index, arr) => {
+                const isSelected = prAlgorithms.includes(algo);
+                const isLast = index === arr.length - 1;
+                const canDeselect = prAlgorithms.length > 1;
+                return (
+                  <React.Fragment key={algo}>
+                    <Pressable
+                      style={({ pressed }) => [styles.algoRow, pressed && { opacity: 0.6 }]}
+                      onPress={() => {
+                        if (!isSelected) {
+                          Haptics.selectionAsync();
+                          setPRAlgorithms([...prAlgorithms, algo]);
+                        } else if (canDeselect) {
+                          Haptics.selectionAsync();
+                          setPRAlgorithms(prAlgorithms.filter((a) => a !== algo));
+                        }
+                      }}
+                      disabled={isSelected && !canDeselect}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: isSelected, disabled: isSelected && !canDeselect }}
+                      accessibilityLabel={`${PR_ALGORITHM_LABELS[algo]} algorithm`}
+                    >
+                      <Text style={styles.settingsRowLabel}>{PR_ALGORITHM_LABELS[algo]}</Text>
+                      <View style={[styles.algoCheckbox, isSelected && styles.algoCheckboxSelected]}>
+                        {isSelected && <Ionicons name="checkmark" size={14} color="#FFFFFF" />}
+                      </View>
+                    </Pressable>
+                    {!isLast && <View style={styles.algoSeparator} />}
+                  </React.Fragment>
+                );
+              })}
+            </View>
+          </View>
+
           <View style={{ height: insets.bottom + 16 }} />
         </View>
       </Animated.View>
@@ -762,6 +800,39 @@ function makeStyles(C: ColorPalette) {
     },
     colorSwatchSelected: {
       borderColor: C.text,
+    },
+    algoGroup: {
+      borderRadius: 12,
+      overflow: "hidden",
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: C.glassBorder,
+      backgroundColor: C.glassBg,
+    },
+    algoRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingHorizontal: 14,
+      paddingVertical: 13,
+      minHeight: 44,
+    },
+    algoSeparator: {
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: C.glassBorder,
+      marginLeft: 14,
+    },
+    algoCheckbox: {
+      width: 22,
+      height: 22,
+      borderRadius: 11,
+      borderWidth: 2,
+      borderColor: C.border,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: "transparent",
+    },
+    algoCheckboxSelected: {
+      backgroundColor: C.accent,
+      borderColor: C.accent,
     },
   });
 }

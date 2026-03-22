@@ -17,8 +17,9 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import Animated, { FadeInDown, FadeOutUp, Layout } from "react-native-reanimated";
 
-import { Colors } from "@/constants/colors";
+import { ColorPalette } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
+import { useTheme } from "@/hooks/useTheme";
 import { generateSpectrumColors, generateGradientColors, generateSolidColors } from "@/lib/calculator";
 import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
 
@@ -31,6 +32,8 @@ function PlateRow({
   onRemove,
   index,
   isLast,
+  C,
+  styles,
 }: {
   weight: number;
   quantity: number;
@@ -40,6 +43,8 @@ function PlateRow({
   onRemove: () => void;
   index: number;
   isLast: boolean;
+  C: ColorPalette;
+  styles: ReturnType<typeof makeStyles>;
 }) {
   const shouldShowTrash = quantity <= 2;
 
@@ -78,25 +83,25 @@ function PlateRow({
               }
             }}
           >
-            {Platform.OS === "ios" && (
-              <BlurView intensity={30} tint="systemUltraThinMaterialDark" style={StyleSheet.absoluteFill} />
+            {Platform.OS === "ios" && C.isDark && (
+              <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
             )}
             <View style={[StyleSheet.absoluteFill, styles.qBtnOverlay]} />
             <Ionicons
               name={shouldShowTrash ? "trash-outline" : "remove"}
               size={16}
-              color={shouldShowTrash ? Colors.textTertiary : Colors.text}
+              color={shouldShowTrash ? C.textTertiary : C.text}
             />
           </Pressable>
 
           <Text style={styles.qValue}>{quantity}</Text>
 
           <Pressable style={styles.qBtn} onPress={increment}>
-            {Platform.OS === "ios" && (
-              <BlurView intensity={30} tint="systemUltraThinMaterialDark" style={StyleSheet.absoluteFill} />
+            {Platform.OS === "ios" && C.isDark && (
+              <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
             )}
             <View style={[StyleSheet.absoluteFill, styles.qBtnOverlay]} />
-            <Ionicons name="add" size={16} color={Colors.accent} />
+            <Ionicons name="add" size={16} color={C.accent} />
           </Pressable>
         </View>
       </View>
@@ -116,10 +121,12 @@ function ResetConfirmModal({
   unit,
   onConfirm,
   onClose,
+  styles,
 }: {
   unit: string;
   onConfirm: () => void;
   onClose: () => void;
+  styles: ReturnType<typeof makeStyles>;
 }) {
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose}>
@@ -154,10 +161,14 @@ function AddPlateModalAndroid({
   unit,
   onAdd,
   onClose,
+  C,
+  styles,
 }: {
   unit: string;
   onAdd: (weight: number) => void;
   onClose: () => void;
+  C: ColorPalette;
+  styles: ReturnType<typeof makeStyles>;
 }) {
   const [value, setValue] = useState("");
 
@@ -183,7 +194,7 @@ function AddPlateModalAndroid({
             onChangeText={setValue}
             keyboardType="decimal-pad"
             placeholder={`Weight (${unit})`}
-            placeholderTextColor={Colors.textTertiary}
+            placeholderTextColor={C.textTertiary}
             autoFocus
             returnKeyType="done"
             onSubmitEditing={handleAdd}
@@ -207,12 +218,13 @@ const HIT_SLOP = { top: 4, bottom: 4, left: 4, right: 4 };
 export default function InventoryScreen() {
   const insets = useSafeAreaInsets();
   const { unit, inventory, updatePlateQuantity, addPlate, removePlate, resetInventory, plateColorMode, plateColorBase } = useCalculator();
+  const C = useTheme();
+  const styles = useMemo(() => makeStyles(C), [C]);
   const [showAndroidModal, setShowAndroidModal] = useState(false);
   const [showResetModal, setShowResetModal] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
 
   const colorMap = useMemo(() => {
-    // Mirror calculate() behavior: only positive weights, and dedupe by weight
     const sortedPositiveWeights = [...inventory]
       .filter((p) => p.weight > 0)
       .sort((a, b) => b.weight - a.weight)
@@ -263,7 +275,7 @@ export default function InventoryScreen() {
           {
             text: "Add",
             style: "default",
-            onPress: (value) => {
+            onPress: (value?: string) => {
               const n = validatePlateWeight(value ?? "");
               if (n === null) {
                 Alert.alert("Invalid weight", "Please enter a valid weight greater than 0.");
@@ -291,7 +303,7 @@ export default function InventoryScreen() {
   return (
     <View style={styles.root}>
       <LinearGradient
-        colors={[Colors.gradientTop, Colors.gradientMid, Colors.gradientBottom]}
+        colors={[C.gradientTop, C.gradientMid, C.gradientBottom]}
         locations={[0, 0.5, 1]}
         style={StyleSheet.absoluteFill}
       />
@@ -319,11 +331,11 @@ export default function InventoryScreen() {
                 accessibilityLabel="Settings"
                 accessibilityHint="Open settings"
               >
-                {Platform.OS === "ios" && (
-                  <BlurView intensity={30} tint="systemUltraThinMaterialDark" style={StyleSheet.absoluteFill} />
+                {Platform.OS === "ios" && C.isDark && (
+                  <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
                 )}
                 <View style={[StyleSheet.absoluteFill, styles.glassButtonOverlay]} />
-                <Ionicons name="settings-outline" size={18} color={Colors.text} />
+                <Ionicons name="settings-outline" size={18} color={C.text} />
               </Pressable>
               <Pressable
                 style={({ pressed }) => [styles.glassButton, pressed && { opacity: 0.7 }]}
@@ -332,11 +344,11 @@ export default function InventoryScreen() {
                 accessibilityLabel="Reset inventory to defaults"
                 accessibilityHint="Resets the plate inventory to the default set of plates"
               >
-                {Platform.OS === "ios" && (
-                  <BlurView intensity={30} tint="systemUltraThinMaterialDark" style={StyleSheet.absoluteFill} />
+                {Platform.OS === "ios" && C.isDark && (
+                  <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
                 )}
                 <View style={[StyleSheet.absoluteFill, styles.glassButtonOverlay]} />
-                <Ionicons name="refresh-outline" size={18} color={Colors.text} style={{ transform: [{ scaleX: -1 }] }} />
+                <Ionicons name="refresh-outline" size={18} color={C.text} style={{ transform: [{ scaleX: -1 }] }} />
               </Pressable>
               <Pressable
                 style={({ pressed }) => [styles.addButton, pressed && { opacity: 0.7 }]}
@@ -351,21 +363,21 @@ export default function InventoryScreen() {
         {inventory.length === 0 ? (
           <View style={styles.emptyState}>
             <View style={styles.emptyIcon}>
-              {Platform.OS === "ios" && (
-                <BlurView intensity={40} tint="systemUltraThinMaterialDark" style={StyleSheet.absoluteFill} />
+              {Platform.OS === "ios" && C.isDark && (
+                <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
               )}
               <View style={[StyleSheet.absoluteFill, styles.emptyIconOverlay]} />
-              <Ionicons name="layers-outline" size={32} color={Colors.textTertiary} />
+              <Ionicons name="layers-outline" size={32} color={C.textTertiary} />
             </View>
             <Text style={styles.emptyTitle}>No plates</Text>
             <Text style={styles.emptyText}>Tap + to add plate denominations</Text>
           </View>
         ) : (
           <View style={styles.listCard}>
-            {Platform.OS === "ios" && (
+            {Platform.OS === "ios" && C.isDark && (
               <BlurView
                 intensity={50}
-                tint="systemUltraThinMaterialDark"
+                tint={C.blurTintUltraThin}
                 style={StyleSheet.absoluteFill}
               />
             )}
@@ -381,6 +393,8 @@ export default function InventoryScreen() {
                 isLast={i === inventory.length - 1}
                 onQuantityChange={(q) => updatePlateQuantity(plate.weight, q)}
                 onRemove={() => removePlate(plate.weight)}
+                C={C}
+                styles={styles}
               />
             ))}
           </View>
@@ -396,6 +410,8 @@ export default function InventoryScreen() {
           unit={unit}
           onAdd={addPlate}
           onClose={() => setShowAndroidModal(false)}
+          C={C}
+          styles={styles}
         />
       )}
 
@@ -404,6 +420,7 @@ export default function InventoryScreen() {
           unit={unit}
           onConfirm={resetInventory}
           onClose={() => setShowResetModal(false)}
+          styles={styles}
         />
       )}
 
@@ -415,240 +432,237 @@ export default function InventoryScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-  },
-  scroll: {
-    paddingHorizontal: 20,
-    gap: 16,
-  },
-  header: {
-    gap: 12,
-    marginBottom: 4,
-  },
-  headerTop: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  heading: {
-    fontSize: 34,
-    fontFamily: "Inter_700Bold",
-    color: Colors.text,
-    letterSpacing: 0.37,
-  },
-  subheading: {
-    fontSize: 13,
-    fontFamily: "Inter_400Regular",
-    color: Colors.textSecondary,
-    marginTop: 2,
-  },
-  addButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: Colors.accent,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  headerActions: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  glassButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: Colors.glassBorder,
-    backgroundColor: Platform.OS !== "ios" ? Colors.glassBg : "transparent",
-  },
-  glassButtonOverlay: {
-    backgroundColor: Colors.glassHighlight,
-    borderRadius: 18,
-  },
-
-  // Glass list card
-  listCard: {
-    borderRadius: 16,
-    overflow: "hidden",
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: Colors.glassBorder,
-    backgroundColor: Platform.OS !== "ios" ? Colors.glassBg : "transparent",
-  },
-  listCardOverlay: {
-    backgroundColor: Colors.glassBg,
-    borderRadius: 16,
-  },
-  separator: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: Colors.glassSeparator,
-    marginLeft: 52,
-  },
-  plateRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 13,
-    gap: 12,
-  },
-  colorDot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-  },
-  plateInfo: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "baseline",
-    gap: 3,
-  },
-  plateWeight: {
-    fontSize: 17,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.text,
-  },
-  plateUnit: {
-    fontSize: 13,
-    fontFamily: "Inter_400Regular",
-    color: Colors.textSecondary,
-  },
-  quantityControl: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  qBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: Colors.glassBorder,
-    backgroundColor: Platform.OS !== "ios" ? Colors.glassBg : "transparent",
-  },
-  qBtnOverlay: {
-    backgroundColor: Colors.glassHighlight,
-    borderRadius: 14,
-  },
-  qValue: {
-    fontSize: 17,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.text,
-    minWidth: 28,
-    textAlign: "center",
-  },
-  emptyState: {
-    alignItems: "center",
-    paddingVertical: 60,
-    gap: 10,
-  },
-  emptyIcon: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-    marginBottom: 4,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: Colors.glassBorder,
-    backgroundColor: Platform.OS !== "ios" ? Colors.glassBg : "transparent",
-  },
-  emptyIconOverlay: {
-    backgroundColor: Colors.glassBg,
-    borderRadius: 32,
-  },
-  emptyTitle: {
-    fontSize: 17,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.text,
-  },
-  emptyText: {
-    fontSize: 14,
-    fontFamily: "Inter_400Regular",
-    color: Colors.textSecondary,
-  },
-
-  footnote: {
-    fontSize: 13,
-    fontFamily: "Inter_400Regular",
-    color: Colors.textTertiary,
-    paddingHorizontal: 4,
-    lineHeight: 18,
-  },
-
-  // Android fallback dialog
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.5)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  androidDialog: {
-    width: "80%",
-    backgroundColor: Colors.card,
-    borderRadius: 14,
-    padding: 20,
-    gap: 16,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: Colors.glassBorder,
-  },
-  androidDialogTitle: {
-    fontSize: 17,
-    fontFamily: "Inter_700Bold",
-    fontWeight: "700",
-    color: Colors.text,
-  },
-  androidDialogInput: {
-    backgroundColor: Colors.surface,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 18,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.text,
-  },
-  androidDialogActions: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    gap: 8,
-  },
-  androidDialogCancel: {
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderRadius: 10,
-  },
-  androidDialogCancelText: {
-    fontSize: 16,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.textSecondary,
-  },
-  androidDialogConfirm: {
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderRadius: 10,
-    backgroundColor: Colors.accent,
-  },
-  androidDialogConfirmDestructive: {
-    backgroundColor: Colors.error,
-  },
-  androidDialogConfirmText: {
-    fontSize: 16,
-    fontFamily: "Inter_600SemiBold",
-    color: "#fff",
-  },
-  resetConfirmText: {
-    fontSize: 14,
-    fontFamily: "Inter_400Regular",
-    color: Colors.textSecondary,
-    lineHeight: 20,
-  },
-});
+function makeStyles(C: ColorPalette) {
+  return StyleSheet.create({
+    root: {
+      flex: 1,
+    },
+    scroll: {
+      paddingHorizontal: 20,
+      gap: 16,
+    },
+    header: {
+      gap: 12,
+      marginBottom: 4,
+    },
+    headerTop: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+    heading: {
+      fontSize: 34,
+      fontFamily: "Inter_700Bold",
+      color: C.text,
+      letterSpacing: 0.37,
+    },
+    subheading: {
+      fontSize: 13,
+      fontFamily: "Inter_400Regular",
+      color: C.textSecondary,
+      marginTop: 2,
+    },
+    addButton: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      backgroundColor: C.accent,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    headerActions: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+    },
+    glassButton: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      alignItems: "center",
+      justifyContent: "center",
+      overflow: "hidden",
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: C.glassBorder,
+      backgroundColor: Platform.OS !== "ios" ? C.glassBg : C.isDark ? "transparent" : C.surface,
+    },
+    glassButtonOverlay: {
+      backgroundColor: C.glassHighlight,
+      borderRadius: 18,
+    },
+    listCard: {
+      borderRadius: 16,
+      overflow: "hidden",
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: C.glassBorder,
+      backgroundColor: Platform.OS !== "ios" ? C.glassBg : C.isDark ? "transparent" : C.surface,
+    },
+    listCardOverlay: {
+      backgroundColor: C.glassBg,
+      borderRadius: 16,
+    },
+    separator: {
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: C.glassSeparator,
+      marginLeft: 52,
+    },
+    plateRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingHorizontal: 16,
+      paddingVertical: 13,
+      gap: 12,
+    },
+    colorDot: {
+      width: 12,
+      height: 12,
+      borderRadius: 6,
+    },
+    plateInfo: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "baseline",
+      gap: 3,
+    },
+    plateWeight: {
+      fontSize: 17,
+      fontFamily: "Inter_600SemiBold",
+      color: C.text,
+    },
+    plateUnit: {
+      fontSize: 13,
+      fontFamily: "Inter_400Regular",
+      color: C.textSecondary,
+    },
+    quantityControl: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+    },
+    qBtn: {
+      width: 28,
+      height: 28,
+      borderRadius: 14,
+      alignItems: "center",
+      justifyContent: "center",
+      overflow: "hidden",
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: C.glassBorder,
+      backgroundColor: Platform.OS !== "ios" ? C.glassBg : C.isDark ? "transparent" : C.glassHighlight,
+    },
+    qBtnOverlay: {
+      backgroundColor: C.glassHighlight,
+      borderRadius: 14,
+    },
+    qValue: {
+      fontSize: 17,
+      fontFamily: "Inter_600SemiBold",
+      color: C.text,
+      minWidth: 28,
+      textAlign: "center",
+    },
+    emptyState: {
+      alignItems: "center",
+      paddingVertical: 60,
+      gap: 10,
+    },
+    emptyIcon: {
+      width: 64,
+      height: 64,
+      borderRadius: 32,
+      alignItems: "center",
+      justifyContent: "center",
+      overflow: "hidden",
+      marginBottom: 4,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: C.glassBorder,
+      backgroundColor: Platform.OS !== "ios" ? C.glassBg : "transparent",
+    },
+    emptyIconOverlay: {
+      backgroundColor: C.glassBg,
+      borderRadius: 32,
+    },
+    emptyTitle: {
+      fontSize: 17,
+      fontFamily: "Inter_600SemiBold",
+      color: C.text,
+    },
+    emptyText: {
+      fontSize: 14,
+      fontFamily: "Inter_400Regular",
+      color: C.textSecondary,
+    },
+    footnote: {
+      fontSize: 13,
+      fontFamily: "Inter_400Regular",
+      color: C.textTertiary,
+      paddingHorizontal: 4,
+      lineHeight: 18,
+    },
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: "rgba(0,0,0,0.5)",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    androidDialog: {
+      width: "80%",
+      backgroundColor: C.card,
+      borderRadius: 14,
+      padding: 20,
+      gap: 16,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: C.glassBorder,
+    },
+    androidDialogTitle: {
+      fontSize: 17,
+      fontFamily: "Inter_700Bold",
+      fontWeight: "700",
+      color: C.text,
+    },
+    androidDialogInput: {
+      backgroundColor: C.surface,
+      borderRadius: 10,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      fontSize: 18,
+      fontFamily: "Inter_600SemiBold",
+      color: C.text,
+    },
+    androidDialogActions: {
+      flexDirection: "row",
+      justifyContent: "flex-end",
+      gap: 8,
+    },
+    androidDialogCancel: {
+      paddingVertical: 10,
+      paddingHorizontal: 16,
+      borderRadius: 10,
+    },
+    androidDialogCancelText: {
+      fontSize: 16,
+      fontFamily: "Inter_600SemiBold",
+      color: C.textSecondary,
+    },
+    androidDialogConfirm: {
+      paddingVertical: 10,
+      paddingHorizontal: 16,
+      borderRadius: 10,
+      backgroundColor: C.accent,
+    },
+    androidDialogConfirmDestructive: {
+      backgroundColor: C.error,
+    },
+    androidDialogConfirmText: {
+      fontSize: 16,
+      fontFamily: "Inter_600SemiBold",
+      color: "#fff",
+    },
+    resetConfirmText: {
+      fontSize: 14,
+      fontFamily: "Inter_400Regular",
+      color: C.textSecondary,
+      lineHeight: 20,
+    },
+  });
+}

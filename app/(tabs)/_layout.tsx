@@ -6,11 +6,13 @@ import { Platform, StyleSheet, View } from "react-native";
 import React from "react";
 import { Ionicons } from "@expo/vector-icons";
 
-import { Colors } from "@/constants/colors";
+import { useTheme } from "@/hooks/useTheme";
 
 function NativeTabLayout() {
+  const C = useTheme();
+  const blurEffect = C.isDark ? "systemUltraThinMaterialDark" : "systemUltraThinMaterialLight";
   return (
-    <NativeTabs>
+    <NativeTabs blurEffect={blurEffect as any} screenOptions={{ disableTransparentOnScrollEdge: true } as any}>
       <NativeTabs.Trigger name="index">
         <Icon sf={{ default: "dumbbell", selected: "dumbbell.fill" }} />
         <Label>Barbell</Label>
@@ -24,29 +26,30 @@ function NativeTabLayout() {
 }
 
 function ClassicTabLayout() {
+  const C = useTheme();
   const isWeb = Platform.OS === "web";
   const isIOS = Platform.OS === "ios";
 
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: Colors.accent,
-        tabBarInactiveTintColor: Colors.textTertiary,
+        tabBarActiveTintColor: C.accent,
+        tabBarInactiveTintColor: C.textTertiary,
         headerShown: false,
         tabBarStyle: {
           position: "absolute",
-          backgroundColor: isIOS ? "transparent" : Colors.card,
+          backgroundColor: isIOS ? "transparent" : C.card,
           borderTopWidth: 0,
           elevation: 0,
-          ...(isWeb ? { height: 84, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.border } : {}),
+          ...(isWeb ? { height: 84, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.border } : {}),
         },
         tabBarBackground: () =>
           isIOS ? (
-            <BlurView intensity={100} tint="systemUltraThinMaterialDark" style={StyleSheet.absoluteFill} />
+            <BlurView intensity={100} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
           ) : isWeb ? (
-            <View style={[StyleSheet.absoluteFill, { backgroundColor: Colors.card }]} />
+            <View style={[StyleSheet.absoluteFill, { backgroundColor: C.card }]} />
           ) : (
-            <BlurView intensity={80} tint="dark" style={StyleSheet.absoluteFill} />
+            <BlurView intensity={80} tint={C.blurTintBar} style={StyleSheet.absoluteFill} />
           ),
       }}
     >

@@ -7,8 +7,8 @@ import React, {
   ReactNode,
   useCallback,
 } from "react";
-import { Appearance } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Appearance } from "react-native";
 import {
   PlateEntry,
   CalculationResult,
@@ -23,7 +23,7 @@ import {
 
 type Unit = "kg" | "lb";
 type InputMode = "total" | "perside";
-type AppearanceMode = "dark" | "light" | "auto";
+type AppearanceMode = "dark" | "light";
 
 interface CalculatorContextValue {
   unit: Unit;
@@ -68,11 +68,6 @@ function initTargetInputs(
   return { kg: String(DEFAULT_KG_BAR_WEIGHT), lb: String(activeBarWeight) };
 }
 
-function applyAppearance(a: AppearanceMode) {
-  try {
-    Appearance.setColorScheme(a === "auto" ? null : a);
-  } catch {}
-}
 
 export function CalculatorProvider({ children }: { children: ReactNode }) {
   const [unit, setUnitState] = useState<Unit>("kg");
@@ -83,7 +78,7 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   const [kgInventory, setKgInventoryState] = useState<PlateEntry[]>(DEFAULT_KG_INVENTORY);
   const [lbInventory, setLbInventoryState] = useState<PlateEntry[]>(DEFAULT_LB_INVENTORY);
   const [loaded, setLoaded] = useState(false);
-  const [appearance, setAppearanceState] = useState<AppearanceMode>("auto");
+  const [appearance, setAppearanceState] = useState<AppearanceMode>("dark");
   const [plateColorMode, setPlateColorModeState] = useState<PlateColorMode>("rainbow");
   const [plateColorBase, setPlateColorBaseState] = useState<string>(DEFAULT_PLATE_COLOR_BASE);
 
@@ -104,15 +99,16 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
             (saved.inputMode === "total" || saved.inputMode === "perside") ? saved.inputMode : "total";
 
           const savedAppearance: AppearanceMode =
-            (saved.appearance === "dark" || saved.appearance === "light" || saved.appearance === "auto")
+            saved.appearance === "dark" || saved.appearance === "light"
               ? saved.appearance
-              : "auto";
+              : saved.appearance === "auto"
+              ? (Appearance.getColorScheme() === "light" ? "light" : "dark")
+              : "dark";
 
           setUnitState(savedUnit);
           setInputModeState(savedInputMode);
           setBarWeightState(savedBarWeight);
           setAppearanceState(savedAppearance);
-          applyAppearance(savedAppearance);
 
           const savedPlateColorMode: PlateColorMode =
             (saved.plateColorMode === "rainbow" || saved.plateColorMode === "gradient" || saved.plateColorMode === "solid")
@@ -225,7 +221,6 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
 
   const setAppearance = useCallback((a: AppearanceMode) => {
     setAppearanceState(a);
-    applyAppearance(a);
     persist({ appearance: a });
   }, [persist]);
 

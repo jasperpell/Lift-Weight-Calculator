@@ -74,6 +74,7 @@ function PlateRow({
         <View style={styles.quantityControl}>
           <Pressable
             style={styles.qBtn}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             onPress={() => {
               if (shouldShowTrash) {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -82,8 +83,11 @@ function PlateRow({
                 decrement();
               }
             }}
+            accessibilityRole="button"
+            accessibilityLabel={shouldShowTrash ? `Remove ${weight} ${unit} plate` : `Decrease ${weight} ${unit} plate count`}
+            accessibilityHint={shouldShowTrash ? "Removes this plate denomination from the inventory" : "Decreases plate count by 2"}
           >
-            {Platform.OS === "ios" && C.isDark && (
+            {Platform.OS === "ios" && (
               <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
             )}
             <View style={[StyleSheet.absoluteFill, styles.qBtnOverlay]} />
@@ -94,10 +98,17 @@ function PlateRow({
             />
           </Pressable>
 
-          <Text style={styles.qValue}>{quantity}</Text>
+          <Text style={styles.qValue} accessibilityLabel={`${quantity} plates`}>{quantity}</Text>
 
-          <Pressable style={styles.qBtn} onPress={increment}>
-            {Platform.OS === "ios" && C.isDark && (
+          <Pressable
+            style={styles.qBtn}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            onPress={increment}
+            accessibilityRole="button"
+            accessibilityLabel={`Increase ${weight} ${unit} plate count`}
+            accessibilityHint="Increases plate count by 2"
+          >
+            {Platform.OS === "ios" && (
               <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
             )}
             <View style={[StyleSheet.absoluteFill, styles.qBtnOverlay]} />
@@ -328,10 +339,11 @@ export default function InventoryScreen() {
                   Haptics.selectionAsync();
                   setShowSettings(true);
                 }}
+                accessibilityRole="button"
                 accessibilityLabel="Settings"
                 accessibilityHint="Open settings"
               >
-                {Platform.OS === "ios" && C.isDark && (
+                {Platform.OS === "ios" && (
                   <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
                 )}
                 <View style={[StyleSheet.absoluteFill, styles.glassButtonOverlay]} />
@@ -341,10 +353,11 @@ export default function InventoryScreen() {
                 style={({ pressed }) => [styles.glassButton, pressed && { opacity: 0.7 }]}
                 hitSlop={HIT_SLOP}
                 onPress={handleResetPress}
+                accessibilityRole="button"
                 accessibilityLabel="Reset inventory to defaults"
                 accessibilityHint="Resets the plate inventory to the default set of plates"
               >
-                {Platform.OS === "ios" && C.isDark && (
+                {Platform.OS === "ios" && (
                   <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
                 )}
                 <View style={[StyleSheet.absoluteFill, styles.glassButtonOverlay]} />
@@ -352,7 +365,11 @@ export default function InventoryScreen() {
               </Pressable>
               <Pressable
                 style={({ pressed }) => [styles.addButton, pressed && { opacity: 0.7 }]}
+                hitSlop={HIT_SLOP}
                 onPress={handleAddPlatePress}
+                accessibilityRole="button"
+                accessibilityLabel="Add plate"
+                accessibilityHint="Add a new plate denomination to the inventory"
               >
                 <Ionicons name="add" size={22} color="#fff" />
               </Pressable>
@@ -363,7 +380,7 @@ export default function InventoryScreen() {
         {inventory.length === 0 ? (
           <View style={styles.emptyState}>
             <View style={styles.emptyIcon}>
-              {Platform.OS === "ios" && C.isDark && (
+              {Platform.OS === "ios" && (
                 <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
               )}
               <View style={[StyleSheet.absoluteFill, styles.emptyIconOverlay]} />
@@ -374,7 +391,7 @@ export default function InventoryScreen() {
           </View>
         ) : (
           <View style={styles.listCard}>
-            {Platform.OS === "ios" && C.isDark && (
+            {Platform.OS === "ios" && (
               <BlurView
                 intensity={50}
                 tint={C.blurTintUltraThin}
@@ -484,7 +501,7 @@ function makeStyles(C: ColorPalette) {
       overflow: "hidden",
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: C.glassBorder,
-      backgroundColor: Platform.OS !== "ios" ? C.glassBg : C.isDark ? "transparent" : C.surface,
+      backgroundColor: Platform.OS !== "ios" ? C.glassBg : "transparent",
     },
     glassButtonOverlay: {
       backgroundColor: C.glassHighlight,
@@ -495,7 +512,7 @@ function makeStyles(C: ColorPalette) {
       overflow: "hidden",
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: C.glassBorder,
-      backgroundColor: Platform.OS !== "ios" ? C.glassBg : C.isDark ? "transparent" : C.surface,
+      backgroundColor: Platform.OS !== "ios" ? C.glassBg : "transparent",
     },
     listCardOverlay: {
       backgroundColor: C.glassBg,
@@ -548,7 +565,7 @@ function makeStyles(C: ColorPalette) {
       overflow: "hidden",
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: C.glassBorder,
-      backgroundColor: Platform.OS !== "ios" ? C.glassBg : C.isDark ? "transparent" : C.glassHighlight,
+      backgroundColor: Platform.OS !== "ios" ? C.glassBg : "transparent",
     },
     qBtnOverlay: {
       backgroundColor: C.glassHighlight,

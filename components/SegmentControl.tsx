@@ -37,6 +37,9 @@ export function SegmentControl({
                 Haptics.selectionAsync();
                 onSelect(opt.value);
               }}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: isSelected }}
+              accessibilityLabel={opt.label}
             >
               {isSelected && Platform.OS === "ios" && (
                 <BlurView

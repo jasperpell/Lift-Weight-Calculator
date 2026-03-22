@@ -185,6 +185,7 @@ export default function CalculatorScreen() {
                 Haptics.selectionAsync();
                 setShowSettings(true);
               }}
+              accessibilityRole="button"
               accessibilityLabel="Settings"
               accessibilityHint="Open calculator settings"
             >
@@ -219,7 +220,7 @@ export default function CalculatorScreen() {
       </View>
 
       <View style={[styles.targetFooter, { paddingBottom: footerPad + 12 }]}>
-        {Platform.OS === "ios" && C.isDark && (
+        {Platform.OS === "ios" && (
           <BlurView
             intensity={80}
             tint={C.blurTintUltraThin}
@@ -234,8 +235,11 @@ export default function CalculatorScreen() {
             <Pressable
               style={({ pressed }) => [styles.adjBtn, styles.adjBtnMinus, pressed && styles.adjBtnPressed]}
               onPress={() => adjust(-1)}
+              accessibilityRole="button"
+              accessibilityLabel={`Decrease weight by ${selectedIncrement * 2} ${unit}`}
+              accessibilityHint="Reduces the target weight"
             >
-              {Platform.OS === "ios" && C.isDark && (
+              {Platform.OS === "ios" && (
                 <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
               )}
               <View style={[StyleSheet.absoluteFill, styles.glassCardOverlay, { borderRadius: 14 }]} />
@@ -251,7 +255,7 @@ export default function CalculatorScreen() {
             accessibilityHint="Tap to enter target weight"
             accessibilityValue={{ text: targetInput ? `${targetInput} ${unit}` : "not set" }}
           >
-            {Platform.OS === "ios" && C.isDark && (
+            {Platform.OS === "ios" && (
               <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
             )}
             <View style={[StyleSheet.absoluteFill, styles.glassCardOverlay, { borderRadius: 14 }]} />
@@ -281,7 +285,13 @@ export default function CalculatorScreen() {
             <Pressable
               style={({ pressed }) => [styles.adjBtn, styles.adjBtnPlus, pressed && styles.adjBtnPressed]}
               onPress={() => adjust(1)}
+              accessibilityRole="button"
+              accessibilityLabel={`Increase weight by ${selectedIncrement * 2} ${unit}`}
+              accessibilityHint="Increases the target weight"
             >
+              {Platform.OS === "ios" && (
+                <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
+              )}
               <Ionicons name="add" size={22} color="#fff" />
               <Text style={styles.adjBtnLabel}>{selectedIncrement * 2}</Text>
             </Pressable>
@@ -356,7 +366,7 @@ function makeStyles(C: ColorPalette) {
       paddingTop: 12,
       gap: 10,
       overflow: "hidden",
-      backgroundColor: C.isDark ? "transparent" : C.background,
+      backgroundColor: Platform.OS === "ios" || C.isDark ? "transparent" : C.background,
     },
     footerOverlay: {
       backgroundColor: C.isDark ? "rgba(0, 0, 0, 0.4)" : "rgba(255, 255, 255, 0.4)",
@@ -370,11 +380,9 @@ function makeStyles(C: ColorPalette) {
       backgroundColor: C.glassBorder,
     },
     targetFooterLabel: {
-      fontSize: 12,
-      fontFamily: "Inter_600SemiBold",
+      fontSize: 13,
+      fontFamily: "Inter_500Medium",
       color: C.textSecondary,
-      textTransform: "uppercase",
-      letterSpacing: 0.5,
       textAlign: "center",
     },
     targetInputRow: {

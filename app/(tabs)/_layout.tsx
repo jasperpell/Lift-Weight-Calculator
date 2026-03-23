@@ -12,7 +12,7 @@ function NativeTabLayout() {
   const C = useTheme();
   const blurEffect = C.isDark ? "systemUltraThinMaterialDark" : "systemUltraThinMaterialLight";
   return (
-    <NativeTabs blurEffect={blurEffect as any} screenOptions={{ disableTransparentOnScrollEdge: true, tabBarActiveTintColor: C.accent } as any}>
+    <NativeTabs blurEffect={blurEffect} tintColor={C.accent} disableTransparentOnScrollEdge>
       <NativeTabs.Trigger name="index">
         <Icon sf={{ default: "dumbbell", selected: "dumbbell.fill" }} />
         <Label>Barbell</Label>

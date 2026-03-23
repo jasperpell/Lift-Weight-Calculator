@@ -1,8 +1,8 @@
-import test from 'node:test';
-import assert from 'node:assert';
-import { generateSpectrumColors } from './calculator.ts';
+import test from "node:test";
+import assert from "node:assert";
+import { generateSpectrumColors } from "./calculator";
 
-test('generateSpectrumColors deduplicates weights', () => {
+test("generateSpectrumColors deduplicates weights", () => {
   const weights = [45, 45, 35, 25, 25, 10];
   const colors = generateSpectrumColors(weights);
   const keys = Object.keys(colors).map(Number);
@@ -11,35 +11,34 @@ test('generateSpectrumColors deduplicates weights', () => {
   assert.deepStrictEqual(keys.sort((a, b) => b - a), [45, 35, 25, 10]);
 });
 
-test('generateSpectrumColors preserves order for hue assignment', () => {
-  const weights = [45, 10, 35, 25];
+test("generateSpectrumColors assigns hues based on sorted weights", () => {
+  // Input is documented as sorted heaviest → lightest
+  const weights = [45, 35, 25, 10];
   const colors = generateSpectrumColors(weights);
-  // Weights are deduplicated but their relative order in the unique array depends on first appearance
-  // generateSpectrumColors uses Array.from(new Set(sortedWeightsDesc))
-  // If input is [45, 10, 35, 25], unique is [45, 10, 35, 25]
-  // Hue is (i / (n-1)) * 270
-  // 45 -> i=0, hue=0
-  // 10 -> i=1, hue=90
-  // 35 -> i=2, hue=180
-  // 25 -> i=3, hue=270
-  assert.strictEqual(colors[45], '#ee2b2b'); // hue 0
-  assert.strictEqual(colors[25], '#8c2bee'); // hue 270
+
+  const keys = Object.keys(colors).map(Number).sort((a, b) => b - a);
+  assert.deepStrictEqual(keys, [45, 35, 25, 10]);
+
+  // Heaviest weight should map to hue 0 (red)
+  assert.strictEqual(colors[45], "#ee2b2b");
+  // Lightest weight should map to the highest hue (violet end of the spectrum)
+  assert.strictEqual(colors[10], "#8c2bee");
 });
 
-test('generateSpectrumColors handles single weight', () => {
+test("generateSpectrumColors handles single weight", () => {
   const weights = [45];
   const colors = generateSpectrumColors(weights);
   assert.strictEqual(Object.keys(colors).length, 1);
-  assert.strictEqual(colors[45], '#ee2b2b'); // hue 0
+  assert.strictEqual(colors[45], "#ee2b2b"); // hue 0
 });
 
-test('generateSpectrumColors handles empty input', () => {
+test("generateSpectrumColors handles empty input", () => {
   const weights: number[] = [];
   const colors = generateSpectrumColors(weights);
   assert.deepStrictEqual(colors, {});
 });
 
-test('generateSpectrumColors generates spectrum from heaviest to lightest', () => {
+test("generateSpectrumColors generates spectrum from heaviest to lightest", () => {
   // Typical usage: sorted weights
   const weights = [45, 35, 25, 10];
   const colors = generateSpectrumColors(weights);
@@ -47,8 +46,8 @@ test('generateSpectrumColors generates spectrum from heaviest to lightest', () =
   // Heaviest (45) should be Red (hue 0) -> #ee2b2b
   // Lightest (10) should be Violet (hue 270) -> #8c2bee
 
-  assert.strictEqual(colors[45], '#ee2b2b');
-  assert.strictEqual(colors[10], '#8c2bee');
+  assert.strictEqual(colors[45], "#ee2b2b");
+  assert.strictEqual(colors[10], "#8c2bee");
 
   // Intermediate colors should be different
   assert.notStrictEqual(colors[45], colors[35]);

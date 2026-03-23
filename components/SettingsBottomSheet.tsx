@@ -672,7 +672,7 @@ function makeStyles(C: ColorPalette) {
       backgroundColor: Platform.OS !== "ios" ? C.glassBg : "transparent",
     },
     appearanceOptionSelected: {
-      borderColor: C.accent,
+      borderColor: C.glassBorderStrong,
     },
     appearanceOptionOverlay: {
       backgroundColor: C.glassHighlight,
@@ -711,7 +711,7 @@ function makeStyles(C: ColorPalette) {
     settingsRowValue: {
       fontSize: 17,
       fontFamily: "Inter_400Regular",
-      color: C.textSecondary,
+      color: C.accent,
     },
     androidOverlay: {
       flex: 1,

@@ -17,7 +17,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import Animated, { FadeInDown, FadeOutUp, Layout } from "react-native-reanimated";
 
-import { ColorPalette } from "@/constants/colors";
+import { ColorPalette, getContrastTextColor } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
 import { generateSpectrumColors, generateGradientColors, generateSolidColors } from "@/lib/calculator";
@@ -371,7 +371,7 @@ export default function InventoryScreen() {
                 accessibilityLabel="Add plate"
                 accessibilityHint="Add a new plate denomination to the inventory"
               >
-                <Ionicons name="add" size={22} color="#fff" />
+                <Ionicons name="add" size={22} color={getContrastTextColor(C.accent)} />
               </Pressable>
             </View>
           </View>

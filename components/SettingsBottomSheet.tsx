@@ -20,7 +20,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 
-import { ColorPalette } from "@/constants/colors";
+import { ColorPalette, getContrastTextColor } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
 import { SegmentControl } from "@/components/SegmentControl";
@@ -58,13 +58,6 @@ const PLATE_COLOR_MODES: {
 ];
 
 /** Returns black or white depending on which contrasts better against the given hex color. */
-function swatchCheckColor(hex: string): string {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luminance > 0.6 ? "#000000" : "#FFFFFF";
-}
 
 function BarWeightAndroidModal({
   unit,
@@ -422,7 +415,7 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
                         accessibilityLabel={`Select plate color ${hex}`}
                       >
                         {isSelected && (
-                          <Ionicons name="checkmark" size={16} color={swatchCheckColor(hex)} />
+                          <Ionicons name="checkmark" size={16} color={getContrastTextColor(hex)} />
                         )}
                       </Pressable>
                     );
@@ -551,7 +544,7 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
                     >
                       <Text style={styles.settingsRowLabel}>{PR_ALGORITHM_LABELS[algo]}</Text>
                       <View style={[styles.algoCheckbox, isSelected && styles.algoCheckboxSelected]}>
-                        {isSelected && <Ionicons name="checkmark" size={14} color={swatchCheckColor(C.accent)} />}
+                        {isSelected && <Ionicons name="checkmark" size={14} color={getContrastTextColor(C.accent)} />}
                       </View>
                     </Pressable>
                     {!isLast && <View style={styles.algoSeparator} />}

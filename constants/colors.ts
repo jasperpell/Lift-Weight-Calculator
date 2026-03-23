@@ -145,6 +145,18 @@ function hexToRgbComponents(hex: string): { r: number; g: number; b: number } | 
   return { r: parseInt(m[1], 16), g: parseInt(m[2], 16), b: parseInt(m[3], 16) };
 }
 
+/**
+ * Returns "#000000" for light hex colors and "#FFFFFF" for dark hex colors,
+ * based on perceived luminance. Use this to ensure text/icons on an accent-
+ * colored background are always legible.
+ */
+export function getContrastTextColor(hex: string): string {
+  const c = hexToRgbComponents(hex);
+  if (!c) return "#FFFFFF";
+  const luminance = (0.299 * c.r + 0.587 * c.g + 0.114 * c.b) / 255;
+  return luminance > 0.6 ? "#000000" : "#FFFFFF";
+}
+
 /** Lightens a hex color by blending it toward white by the given amount (0–1). */
 function lightenHex(hex: string, amount: number): string {
   const c = hexToRgbComponents(hex);

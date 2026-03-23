@@ -61,7 +61,7 @@ function hslToHex(h: number, s: number, l: number): string {
  */
 export function generateSpectrumColors(sortedWeightsDesc: number[]): Record<number, string> {
   // Deduplicate while preserving order so hue spacing is based on distinct weights.
-  const uniqueWeightsDesc = Array.from(new Set(sortedWeightsDesc));
+  const uniqueWeightsDesc = [...new Set(sortedWeightsDesc)];
   const n = uniqueWeightsDesc.length;
   const colorMap: Record<number, string> = {};
   for (let i = 0; i < n; i++) {
@@ -97,7 +97,7 @@ function hexToHsl(hex: string): { h: number; s: number; l: number } {
  * @param baseHex - The base hex color to derive the gradient from
  */
 export function generateGradientColors(sortedWeightsDesc: number[], baseHex: string): Record<number, string> {
-  const uniqueWeightsDesc = Array.from(new Set(sortedWeightsDesc));
+  const uniqueWeightsDesc = [...new Set(sortedWeightsDesc)];
   const n = uniqueWeightsDesc.length;
   const { h, s } = hexToHsl(baseHex);
   const colorMap: Record<number, string> = {};
@@ -118,7 +118,7 @@ export function generateGradientColors(sortedWeightsDesc: number[], baseHex: str
  * @param solidHex - The hex color to use for every plate
  */
 export function generateSolidColors(sortedWeightsDesc: number[], solidHex: string): Record<number, string> {
-  const uniqueWeightsDesc = Array.from(new Set(sortedWeightsDesc));
+  const uniqueWeightsDesc = [...new Set(sortedWeightsDesc)];
   const colorMap: Record<number, string> = {};
   for (const w of uniqueWeightsDesc) {
     colorMap[w] = solidHex;

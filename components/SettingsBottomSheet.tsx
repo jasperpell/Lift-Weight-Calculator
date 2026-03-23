@@ -26,9 +26,12 @@ import { useTheme } from "@/hooks/useTheme";
 import { SegmentControl } from "@/components/SegmentControl";
 import { PlateColorMode, PLATE_COLOR_OPTIONS, PR_ALGORITHM_LABELS, PR_ALGORITHMS } from "@/lib/calculator";
 
+type SettingsPage = "barbell" | "pr" | "inventory";
+
 interface Props {
   visible: boolean;
   onClose: () => void;
+  page?: SettingsPage;
 }
 
 const SCREEN_HEIGHT = Dimensions.get("window").height;
@@ -123,7 +126,7 @@ function BarWeightAndroidModal({
   );
 }
 
-export function SettingsBottomSheet({ visible, onClose }: Props) {
+export function SettingsBottomSheet({ visible, onClose, page = "barbell" }: Props) {
   const insets = useSafeAreaInsets();
   const { unit, setUnit, barWeight, setBarWeight, appearance, setAppearance, plateColorMode, setPlateColorMode, plateColorBase, setPlateColorBase, prAlgorithms, setPRAlgorithms } =
     useCalculator();
@@ -290,7 +293,8 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
             </Pressable>
           </View>
 
-          {/* Bar weight */}
+          {/* Bar weight - Barbell only */}
+          {page === "barbell" && (
           <View style={styles.section}>
             <Pressable
               style={({ pressed }) => [styles.settingsRow, pressed && { opacity: 0.6 }]}
@@ -312,6 +316,7 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
               <Text style={styles.settingsRowValue}>{barWeight} {unit}</Text>
             </Pressable>
           </View>
+          )}
 
           {/* Unit section */}
           <View style={styles.section}>
@@ -326,7 +331,8 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
             />
           </View>
 
-          {/* Plate Colors section */}
+          {/* Plate Colors section - Barbell and Inventory */}
+          {(page === "barbell" || page === "inventory") && (
           <View style={styles.section}>
             <Text style={styles.sectionLabel}>Plate Colors</Text>
             <View style={styles.appearanceRow}>
@@ -459,6 +465,7 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
               </View>
             )}
           </View>
+          )}
 
           {/* Appearance section */}
           <View style={styles.section}>
@@ -523,7 +530,8 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
             </View>
           </View>
 
-          {/* 1RM Algorithms section */}
+          {/* 1RM Algorithms section - PR only */}
+          {page === "pr" && (
           <View style={styles.section}>
             <Text style={styles.sectionLabel}>1RM Algorithms</Text>
             <View style={styles.algoGroup}>
@@ -560,6 +568,7 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
               })}
             </View>
           </View>
+          )}
 
           <View style={{ height: insets.bottom + 16 }} />
         </View>

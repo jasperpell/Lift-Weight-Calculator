@@ -345,7 +345,7 @@ export default function PRScreen() {
         </View>
       </View>
 
-      <SettingsBottomSheet visible={showSettings} onClose={() => setShowSettings(false)} />
+      <SettingsBottomSheet visible={showSettings} onClose={() => setShowSettings(false)} page="pr" />
 
       {showWeightModal && (
         <WeightInputAndroidModal

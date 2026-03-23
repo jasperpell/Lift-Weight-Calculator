@@ -138,6 +138,77 @@ export function getColors(appearance: "dark" | "light"): ColorPalette {
   return appearance === "light" ? LightColors : DarkColors;
 }
 
+/** Parses a 6-digit hex color string into its RGB integer components. */
+function hexToRgbComponents(hex: string): { r: number; g: number; b: number } | null {
+  const m = /^#?([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})$/.exec(hex);
+  if (!m) return null;
+  return { r: parseInt(m[1], 16), g: parseInt(m[2], 16), b: parseInt(m[3], 16) };
+}
+
+/**
+ * Returns "#000000" for light hex colors and "#FFFFFF" for dark hex colors,
+ * based on perceived luminance. Use this to ensure text/icons on an accent-
+ * colored background are always legible.
+ */
+export function getContrastTextColor(hex: string): string {
+  const c = hexToRgbComponents(hex);
+  if (!c) return "#FFFFFF";
+  const luminance = (0.299 * c.r + 0.587 * c.g + 0.114 * c.b) / 255;
+  return luminance > 0.6 ? "#000000" : "#FFFFFF";
+}
+
+/** Lightens a hex color by blending it toward white by the given amount (0–1). */
+function lightenHex(hex: string, amount: number): string {
+  const c = hexToRgbComponents(hex);
+  if (!c) return hex;
+  const toHex = (n: number) => Math.round(n).toString(16).padStart(2, "0");
+  return `#${toHex(c.r + (255 - c.r) * amount)}${toHex(c.g + (255 - c.g) * amount)}${toHex(c.b + (255 - c.b) * amount)}`;
+}
+
+/**
+ * Returns a ColorPalette for the given appearance with accent-related fields
+ * overridden to match the provided accent hex color.
+ */
+export function getColorsWithAccent(appearance: "dark" | "light", accentHex: string): ColorPalette {
+  const base = getColors(appearance);
+  const toHex = (n: number) => Math.round(n).toString(16).padStart(2, "0");
+
+  let r: number;
+  let g: number;
+  let b: number;
+  let accentColor: string;
+
+  const parsed = hexToRgbComponents(accentHex);
+  if (parsed) {
+    r = parsed.r;
+    g = parsed.g;
+    b = parsed.b;
+    accentColor = `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+  } else {
+    // Fall back to the base palette's accent so all accent fields stay consistent.
+    const baseParsed = hexToRgbComponents(base.accent);
+    if (baseParsed) {
+      r = baseParsed.r;
+      g = baseParsed.g;
+      b = baseParsed.b;
+      accentColor = `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+    } else {
+      r = 10;
+      g = 132;
+      b = 255;
+      accentColor = "#0A84FF";
+    }
+  }
+
+  return {
+    ...base,
+    accent: accentColor,
+    accentLight: lightenHex(accentColor, 0.25),
+    accentDim: `rgba(${r}, ${g}, ${b}, ${base.isDark ? 0.18 : 0.12})`,
+    accentGlass: `rgba(${r}, ${g}, ${b}, ${base.isDark ? 0.25 : 0.18})`,
+  };
+}
+
 export const Colors = DarkColors;
 
 export default {

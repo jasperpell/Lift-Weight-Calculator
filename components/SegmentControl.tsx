@@ -101,7 +101,7 @@ function makeStyles(C: ColorPalette) {
       color: C.textSecondary,
     },
     selectedText: {
-      color: C.text,
+      color: C.accent,
     },
   });
 }

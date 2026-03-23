@@ -40,6 +40,15 @@ export const DEFAULT_PLATE_COLOR_BASE = "#0A84FF";
 /** Floating-point tolerance used to detect a non-zero leftover after plate assignment. */
 export const PLATE_CALC_TOLERANCE = 0.001;
 
+/**
+ * Returns the app accent color derived from the current plate color settings.
+ * Rainbow mode uses red (the heaviest-plate hue); gradient/solid modes use the chosen base color.
+ */
+export function getAccentColor(mode: PlateColorMode, base: string): string {
+  if (mode === "rainbow") return "#FF453A";
+  return base;
+}
+
 function hslToHex(h: number, s: number, l: number): string {
   s /= 100;
   l /= 100;

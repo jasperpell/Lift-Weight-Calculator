@@ -551,7 +551,7 @@ export function SettingsBottomSheet({ visible, onClose }: Props) {
                     >
                       <Text style={styles.settingsRowLabel}>{PR_ALGORITHM_LABELS[algo]}</Text>
                       <View style={[styles.algoCheckbox, isSelected && styles.algoCheckboxSelected]}>
-                        {isSelected && <Ionicons name="checkmark" size={14} color="#FFFFFF" />}
+                        {isSelected && <Ionicons name="checkmark" size={14} color={swatchCheckColor(C.accent)} />}
                       </View>
                     </Pressable>
                     {!isLast && <View style={styles.algoSeparator} />}

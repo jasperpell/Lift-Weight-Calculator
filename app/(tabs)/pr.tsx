@@ -19,7 +19,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import Animated, { FadeIn } from "react-native-reanimated";
 
-import { ColorPalette } from "@/constants/colors";
+import { ColorPalette, getContrastTextColor } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
 import { calculatePR, PR_ALGORITHM_LABELS, PR_ALGORITHMS } from "@/lib/calculator";
@@ -339,7 +339,7 @@ export default function PRScreen() {
             accessibilityRole="button"
             accessibilityLabel="Increase reps"
           >
-            <Ionicons name="add" size={22} color="#fff" />
+            <Ionicons name="add" size={22} color={getContrastTextColor(C.accent)} />
             <Text style={[styles.adjBtnLabel, reps >= MAX_REPS && { opacity: 0.4 }]}>1</Text>
           </Pressable>
         </View>
@@ -585,7 +585,7 @@ function makeStyles(C: ColorPalette) {
     adjBtnLabel: {
       fontSize: 12,
       fontFamily: "Inter_600SemiBold",
-      color: "#fff",
+      color: getContrastTextColor(C.accent),
     },
     adjBtnLabelMinus: {
       fontSize: 12,
@@ -666,7 +666,7 @@ function makeStyles(C: ColorPalette) {
     androidDialogConfirmText: {
       fontSize: 16,
       fontFamily: "Inter_600SemiBold",
-      color: "#fff",
+      color: getContrastTextColor(C.accent),
     },
   });
 }

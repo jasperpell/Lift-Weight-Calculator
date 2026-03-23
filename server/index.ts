@@ -30,18 +30,21 @@ function setupCors(app: express.Application) {
     const origin = req.header("origin");
 
     // Allow localhost origins for Expo web development (any port)
-    const isLocalhost =
-      origin?.startsWith("http://localhost:") ||
-      origin?.startsWith("http://127.0.0.1:");
+    const isLocalhost = origin
+      ? /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)
+      : false;
 
     if (origin && (origins.has(origin) || isLocalhost)) {
       res.header("Access-Control-Allow-Origin", origin);
+      res.header("Vary", "Origin");
       res.header(
         "Access-Control-Allow-Methods",
         "GET, POST, PUT, DELETE, OPTIONS",
       );
       res.header("Access-Control-Allow-Headers", "Content-Type");
-      res.header("Access-Control-Allow-Credentials", "true");
+      if (!isLocalhost) {
+        res.header("Access-Control-Allow-Credentials", "true");
+      }
     }
 
     if (req.method === "OPTIONS") {

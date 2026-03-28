@@ -72,6 +72,10 @@ function platesKey(plates: PlateResult[]): string {
   return plates.map((p) => `${p.weight}:${p.count}`).join(",");
 }
 
+function platesFullKey(plates: PlateResult[]): string {
+  return plates.map((p) => `${p.weight}:${p.count}:${p.color}`).join(",");
+}
+
 function hapticStyleForPlate(weight: number, sortedDistinctWeights: number[]): Haptics.ImpactFeedbackStyle {
   const n = sortedDistinctWeights.length;
   if (n === 0) return Haptics.ImpactFeedbackStyle.Heavy;
@@ -112,25 +116,6 @@ function AnimatedPlate({ plate, side, index, total, phase, maxPlateHeight, plate
   const triggerHaptic = useCallback(() => {
     Haptics.impactAsync(hapticStyle);
   }, [hapticStyle]);
-
-  // Color crossfade: when color changes (without structural change), animate between old and new.
-  const [colorPair, setColorPair] = useState({ from: plate.color, to: plate.color });
-  const colorFade = useSharedValue(1);
-
-  useEffect(() => {
-    setColorPair((prev) => {
-      if (prev.to === plate.color) return prev;
-      return { from: prev.to, to: plate.color };
-    });
-  }, [plate.color]);
-
-  useEffect(() => {
-    if (colorPair.from === colorPair.to) return;
-    colorFade.value = 0;
-    colorFade.value = withTiming(1, { duration: COLOR_FADE_MS });
-  }, [colorPair.from, colorPair.to, colorFade]);
-
-  const colorFadeStyle = useAnimatedStyle(() => ({ opacity: colorFade.value }));
 
   useEffect(() => {
     if (phase === "exiting") {
@@ -177,15 +162,10 @@ function AnimatedPlate({ plate, side, index, total, phase, maxPlateHeight, plate
           {
             width,
             height,
-            backgroundColor: colorPair.from,
-            overflow: "hidden",
+            backgroundColor: plate.color,
           },
         ]}
-      >
-        <Animated.View
-          style={[StyleSheet.absoluteFill, colorFadeStyle, { backgroundColor: colorPair.to }]}
-        />
-      </View>
+      />
     </Animated.View>
   );
 }
@@ -330,7 +310,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
     animTimerRef.current = setTimeout(() => {
       setAnimPhase("idle");
       isAnimatingRef.current = false;
-      if (platesKey(pendingRef.current) !== platesKey(enterPlates)) {
+      if (platesFullKey(pendingRef.current) !== platesFullKey(enterPlates)) {
         startExitRef.current?.();
       }
     }, enterMs);
@@ -341,7 +321,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
     if (isAnimatingRef.current) return;
 
     const currentPlates = displayedPlatesRef.current;
-    if (platesKey(currentPlates) === platesKey(pendingRef.current)) return;
+    if (platesFullKey(currentPlates) === platesFullKey(pendingRef.current)) return;
 
     const currentExpanded = expandPlates(currentPlates);
 
@@ -371,9 +351,13 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   useEffect(() => {
     pendingRef.current = plates;
 
-    // Color-only change (same weight/count structure): update displayed plates and
-    // summary instantly without triggering the slide-out/in animation sequence.
-    if (platesKey(displayedPlatesRef.current) === platesKey(plates)) {
+    // No change at all (same weight/count/color): nothing to do.
+    if (platesFullKey(displayedPlatesRef.current) === platesFullKey(plates)) {
+      return;
+    }
+
+    // Color-only change on non-focused screen: update instantly without animation.
+    if (!isFocusedRef.current && platesKey(displayedPlatesRef.current) === platesKey(plates)) {
       updateDisplayedPlates(plates);
       return;
     }

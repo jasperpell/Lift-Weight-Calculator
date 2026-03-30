@@ -24,6 +24,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { calculate, MAX_WEIGHT_KG, MAX_WEIGHT_LB } from "@/lib/calculator";
 import { BarbellVisual } from "@/components/BarbellVisual";
 import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
+import { RollingNumber } from "@/components/RollingNumber";
 
 function cleanWeightInput(text: string): string {
   return text.replace(/[^0-9.]/g, "");
@@ -273,9 +274,10 @@ export default function CalculatorScreen() {
                 selectTextOnFocus
               />
             ) : (
-              <Text style={[styles.bigInput, !targetInput && { color: C.textTertiary }]}>
-                {targetInput || "0"}
-              </Text>
+              <RollingNumber
+                value={targetInput || "0"}
+                style={[styles.bigInput, !targetInput && { color: C.textTertiary }]}
+              />
             )}
             <View style={styles.bigInputUnitWrap} pointerEvents="none">
               <Text style={styles.bigInputUnit}>{unit}</Text>

@@ -4,8 +4,8 @@ import Animated, {
   useSharedValue,
   useAnimatedStyle,
   withTiming,
-  FadeIn,
-  FadeOut,
+  FadeInUp,
+  FadeOutUp,
   Easing,
   interpolate,
   Extrapolation,
@@ -14,6 +14,8 @@ import Animated, {
 
 const ROLL_DURATION = 280;
 const ALL_DIGITS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
+/** Approximate ratio of a tabular digit's advance width to the font size. */
+const DIGIT_WIDTH_RATIO = 0.65;
 
 interface Segment {
   key: string;
@@ -107,13 +109,18 @@ function DigitReel({
     transform: [{ translateY: translateY.value }],
   }));
 
+  const fontSize = textStyle.fontSize ?? 17;
   const digitCellStyle: TextStyle = {
     ...textStyle,
     height: digitHeight,
     lineHeight: digitHeight,
-    // Center each digit glyph within the column so narrow chars like "1" don't
-    // sit at the left edge of the wider column formed by digits like "0"/"8".
+    // Fixed width so all digit cells are the same size regardless of glyph width.
+    // This ensures narrow digits like "1" don't make the column narrower than "0".
+    width: Math.ceil(fontSize * DIGIT_WIDTH_RATIO),
     textAlign: "center",
+    // tabular-nums makes every digit glyph occupy the same advance width in the
+    // font, so "1" is horizontally centred within the column the same as "8".
+    fontVariant: ["tabular-nums"],
     // Remove Android's built-in font padding so digits align correctly
     ...(Platform.OS === "android" && { includeFontPadding: false }),
   };
@@ -167,8 +174,8 @@ export function RollingNumber({ value, style }: RollingNumberProps) {
           return (
             <Animated.View
               key={key}
-              entering={FadeIn.duration(150)}
-              exiting={FadeOut.duration(150)}
+              entering={FadeInUp.duration(ROLL_DURATION).easing(Easing.out(Easing.cubic))}
+              exiting={FadeOutUp.duration(ROLL_DURATION).easing(Easing.out(Easing.cubic))}
             >
               <DigitReel digit={char} textStyle={flatStyle} digitHeight={digitHeight} />
             </Animated.View>
@@ -179,8 +186,8 @@ export function RollingNumber({ value, style }: RollingNumberProps) {
         return (
           <Animated.View
             key={key}
-            entering={FadeIn.duration(150)}
-            exiting={FadeOut.duration(150)}
+            entering={FadeInUp.duration(ROLL_DURATION).easing(Easing.out(Easing.cubic))}
+            exiting={FadeOutUp.duration(ROLL_DURATION).easing(Easing.out(Easing.cubic))}
             style={{ height: digitHeight, justifyContent: "flex-end" }}
           >
             <Animated.Text

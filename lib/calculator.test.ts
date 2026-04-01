@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert";
-import { generateSpectrumColors } from "./calculator";
+import { generateSpectrumColors, getAccentColor } from "./calculator";
 
 test("generateSpectrumColors deduplicates weights", () => {
   const weights = [45, 45, 35, 25, 25, 10];
@@ -58,4 +58,19 @@ test("generateSpectrumColors generates spectrum from heaviest to lightest", () =
   for (const weight in colors) {
     assert.match(colors[weight], /^#[0-9a-f]{6}$/);
   }
+});
+
+test("getAccentColor returns #FF453A for rainbow mode", () => {
+  assert.strictEqual(getAccentColor("rainbow", "#0A84FF"), "#FF453A");
+  assert.strictEqual(getAccentColor("rainbow", "#FFFFFF"), "#FF453A");
+});
+
+test("getAccentColor returns base color for gradient mode", () => {
+  assert.strictEqual(getAccentColor("gradient", "#0A84FF"), "#0A84FF");
+  assert.strictEqual(getAccentColor("gradient", "#123456"), "#123456");
+});
+
+test("getAccentColor returns base color for solid mode", () => {
+  assert.strictEqual(getAccentColor("solid", "#0A84FF"), "#0A84FF");
+  assert.strictEqual(getAccentColor("solid", "#654321"), "#654321");
 });

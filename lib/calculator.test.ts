@@ -1,6 +1,19 @@
 import test from "node:test";
 import assert from "node:assert";
-import { generateSpectrumColors } from "./calculator";
+import { generateSpectrumColors, getAccentColor } from "./calculator";
+
+test("getAccentColor returns correct colors", () => {
+  const baseColor = "#0A84FF";
+
+  // Rainbow mode always returns red
+  assert.strictEqual(getAccentColor("rainbow", baseColor), "#FF453A");
+
+  // Gradient mode returns the base color
+  assert.strictEqual(getAccentColor("gradient", baseColor), baseColor);
+
+  // Solid mode returns the base color
+  assert.strictEqual(getAccentColor("solid", baseColor), baseColor);
+});
 
 test("generateSpectrumColors deduplicates weights", () => {
   const weights = [45, 45, 35, 25, 25, 10];

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert";
-import { generateSpectrumColors } from "./calculator";
+import { generateSpectrumColors, generateSolidColors } from "./calculator";
 
 test("generateSpectrumColors deduplicates weights", () => {
   const weights = [45, 45, 35, 25, 25, 10];
@@ -58,4 +58,38 @@ test("generateSpectrumColors generates spectrum from heaviest to lightest", () =
   for (const weight in colors) {
     assert.match(colors[weight], /^#[0-9a-f]{6}$/);
   }
+});
+
+test("generateSolidColors assigns the specified color to all unique weights", () => {
+  const weights = [45, 45, 35, 25, 25, 10];
+  const solidHex = "#123456";
+  const colors = generateSolidColors(weights, solidHex);
+  const keys = Object.keys(colors).map(Number).sort((a, b) => b - a);
+
+  // Should have 4 unique weights
+  assert.strictEqual(keys.length, 4);
+  assert.deepStrictEqual(keys, [45, 35, 25, 10]);
+
+  // All colors should be the solidHex
+  assert.strictEqual(colors[45], solidHex);
+  assert.strictEqual(colors[35], solidHex);
+  assert.strictEqual(colors[25], solidHex);
+  assert.strictEqual(colors[10], solidHex);
+});
+
+test("generateSolidColors handles single weight", () => {
+  const weights = [45];
+  const solidHex = "#abcdef";
+  const colors = generateSolidColors(weights, solidHex);
+
+  assert.strictEqual(Object.keys(colors).length, 1);
+  assert.strictEqual(colors[45], solidHex);
+});
+
+test("generateSolidColors handles empty input", () => {
+  const weights: number[] = [];
+  const solidHex = "#123456";
+  const colors = generateSolidColors(weights, solidHex);
+
+  assert.deepStrictEqual(colors, {});
 });

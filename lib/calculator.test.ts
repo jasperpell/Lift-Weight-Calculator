@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert";
-import { generateSpectrumColors } from "./calculator";
+import { generateSpectrumColors, calculatePR } from "./calculator";
 
 test("generateSpectrumColors deduplicates weights", () => {
   const weights = [45, 45, 35, 25, 25, 10];
@@ -58,4 +58,52 @@ test("generateSpectrumColors generates spectrum from heaviest to lightest", () =
   for (const weight in colors) {
     assert.match(colors[weight], /^#[0-9a-f]{6}$/);
   }
+});
+
+test("calculatePR calculates 1RM using all algorithms by default", () => {
+  const result = calculatePR(100, 5, ["epley", "brzycki", "lombardi"]);
+  assert.strictEqual(result.oneRepMax, 116);
+  assert.strictEqual(result.epley, 117);
+  assert.strictEqual(result.brzycki, 113);
+  assert.strictEqual(result.lombardi, 117);
+  assert.deepStrictEqual(result.algorithms, ["epley", "brzycki", "lombardi"]);
+});
+
+test("calculatePR calculates 1RM using specific algorithms", () => {
+  // Use only epley
+  const result = calculatePR(100, 5, ["epley"]);
+  assert.strictEqual(result.oneRepMax, 117);
+  // Other algorithms are still computed for reference but not included in average
+  assert.strictEqual(result.epley, 117);
+  assert.strictEqual(result.brzycki, 113);
+  assert.strictEqual(result.lombardi, 117);
+  assert.deepStrictEqual(result.algorithms, ["epley"]);
+});
+
+test("calculatePR handles Brzycki limitation (reps >= 37)", () => {
+  const result = calculatePR(100, 37, ["epley", "brzycki", "lombardi"]);
+  // Brzycki is excluded from average since it's null
+  assert.strictEqual(result.oneRepMax, 183);
+  assert.strictEqual(result.epley, 223);
+  assert.strictEqual(result.brzycki, null);
+  assert.strictEqual(result.lombardi, 143);
+  assert.deepStrictEqual(result.algorithms, ["epley", "brzycki", "lombardi"]);
+});
+
+test("calculatePR handles 1 rep edge case", () => {
+  const result = calculatePR(100, 1, ["epley", "brzycki", "lombardi"]);
+  assert.strictEqual(result.oneRepMax, 101);
+  assert.strictEqual(result.epley, 103);
+  assert.strictEqual(result.brzycki, 100);
+  assert.strictEqual(result.lombardi, 100);
+  assert.deepStrictEqual(result.algorithms, ["epley", "brzycki", "lombardi"]);
+});
+
+test("calculatePR falls back to all algorithms if empty array is passed", () => {
+  const result = calculatePR(100, 5, []);
+  assert.strictEqual(result.oneRepMax, 116);
+  assert.strictEqual(result.epley, 117);
+  assert.strictEqual(result.brzycki, 113);
+  assert.strictEqual(result.lombardi, 117);
+  assert.deepStrictEqual(result.algorithms, ["epley", "brzycki", "lombardi"]);
 });

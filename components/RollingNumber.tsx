@@ -5,6 +5,8 @@ import Animated, {
   useAnimatedStyle,
   withTiming,
   LinearTransition,
+  SlideInDown,
+  SlideOutUp,
   Easing,
 } from "react-native-reanimated";
 
@@ -114,8 +116,8 @@ export interface RollingNumberProps {
  * Displays a number with iOS-style per-digit rolling/ticker-tape animation.
  * When the value changes, each digit independently animates to its new value
  * with a vertical scroll, mimicking SwiftUI's `.numericText()` transition.
- * When the digit count changes, existing columns slide horizontally to their
- * new positions.
+ * When the digit count changes, new columns slide in from below and removed
+ * columns slide out upward; all existing columns slide horizontally.
  */
 export function RollingNumber({ value, style }: RollingNumberProps) {
   const flatStyle: TextStyle = StyleSheet.flatten(style) ?? {};
@@ -137,6 +139,8 @@ export function RollingNumber({ value, style }: RollingNumberProps) {
             <Animated.View
               key={key}
               layout={LinearTransition.duration(ROLL_DURATION).easing(Easing.out(Easing.cubic))}
+              entering={SlideInDown.duration(ROLL_DURATION).easing(Easing.out(Easing.cubic))}
+              exiting={SlideOutUp.duration(ROLL_DURATION).easing(Easing.out(Easing.cubic))}
             >
               <DigitReel digit={char} textStyle={flatStyle} digitHeight={digitHeight} />
             </Animated.View>
@@ -148,6 +152,8 @@ export function RollingNumber({ value, style }: RollingNumberProps) {
           <Animated.View
             key={key}
             layout={LinearTransition.duration(ROLL_DURATION).easing(Easing.out(Easing.cubic))}
+            entering={SlideInDown.duration(ROLL_DURATION).easing(Easing.out(Easing.cubic))}
+            exiting={SlideOutUp.duration(ROLL_DURATION).easing(Easing.out(Easing.cubic))}
             style={{ height: digitHeight, justifyContent: "flex-end" }}
           >
             <Text

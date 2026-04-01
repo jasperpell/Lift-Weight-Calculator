@@ -163,7 +163,7 @@ export function calculate(
     return {
       success: false,
       perSideWeight: 0,
-      totalWeight: targetTotal,
+      totalWeight: barWeight,
       plates: [],
       leftover: 0,
       errorMessage: `Target must be at least the bar weight (${barWeight}${unit ? ` ${unit}` : ""})`,

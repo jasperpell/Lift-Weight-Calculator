@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert";
-import { generateSpectrumColors } from "./calculator";
+import { generateSpectrumColors, calculate } from "./calculator.ts";
 
 test("generateSpectrumColors deduplicates weights", () => {
   const weights = [45, 45, 35, 25, 25, 10];
@@ -58,4 +58,24 @@ test("generateSpectrumColors generates spectrum from heaviest to lightest", () =
   for (const weight in colors) {
     assert.match(colors[weight], /^#[0-9a-f]{6}$/);
   }
+});
+
+test("calculate returns error when target is less than bar weight", () => {
+  const result = calculate(10, 20, []);
+  assert.strictEqual(result.success, false);
+  assert.strictEqual(result.perSideWeight, 0);
+  assert.strictEqual(result.totalWeight, 20);
+  assert.deepStrictEqual(result.plates, []);
+  assert.strictEqual(result.leftover, 0);
+  assert.strictEqual(result.errorMessage, "Target must be at least the bar weight (20)");
+});
+
+test("calculate returns error with unit when target is less than bar weight and unit is provided", () => {
+  const result = calculate(15, 20, [], undefined, "kg");
+  assert.strictEqual(result.success, false);
+  assert.strictEqual(result.perSideWeight, 0);
+  assert.strictEqual(result.totalWeight, 20);
+  assert.deepStrictEqual(result.plates, []);
+  assert.strictEqual(result.leftover, 0);
+  assert.strictEqual(result.errorMessage, "Target must be at least the bar weight (20 kg)");
 });

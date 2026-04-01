@@ -6,6 +6,7 @@ import Animated, {
   withTiming,
   FadeInUp,
   FadeOutUp,
+  LinearTransition,
   Easing,
   interpolate,
   Extrapolation,
@@ -166,7 +167,7 @@ export function RollingNumber({ value, style }: RollingNumberProps) {
   const segments = parseSegments(String(value));
 
   return (
-    <View style={styles.row}>
+    <Animated.View style={styles.row} layout={LinearTransition.duration(ROLL_DURATION).easing(Easing.out(Easing.cubic))}>
       {segments.map(({ key, char }) => {
         const isDigit = char >= "0" && char <= "9";
 
@@ -174,6 +175,7 @@ export function RollingNumber({ value, style }: RollingNumberProps) {
           return (
             <Animated.View
               key={key}
+              layout={LinearTransition.duration(ROLL_DURATION).easing(Easing.out(Easing.cubic))}
               entering={FadeInUp.duration(ROLL_DURATION).easing(Easing.out(Easing.cubic))}
               exiting={FadeOutUp.duration(ROLL_DURATION).easing(Easing.out(Easing.cubic))}
             >
@@ -186,6 +188,7 @@ export function RollingNumber({ value, style }: RollingNumberProps) {
         return (
           <Animated.View
             key={key}
+            layout={LinearTransition.duration(ROLL_DURATION).easing(Easing.out(Easing.cubic))}
             entering={FadeInUp.duration(ROLL_DURATION).easing(Easing.out(Easing.cubic))}
             exiting={FadeOutUp.duration(ROLL_DURATION).easing(Easing.out(Easing.cubic))}
             style={{ height: digitHeight, justifyContent: "flex-end" }}
@@ -204,7 +207,7 @@ export function RollingNumber({ value, style }: RollingNumberProps) {
           </Animated.View>
         );
       })}
-    </View>
+    </Animated.View>
   );
 }
 

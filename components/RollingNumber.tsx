@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { View, Text, StyleSheet, StyleProp, TextStyle, Platform } from "react-native";
+import { View, StyleSheet, StyleProp, TextStyle, Platform } from "react-native";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -7,6 +7,9 @@ import Animated, {
   FadeIn,
   FadeOut,
   Easing,
+  interpolate,
+  Extrapolation,
+  SharedValue,
 } from "react-native-reanimated";
 
 const ROLL_DURATION = 280;
@@ -46,6 +49,38 @@ function parseSegments(value: string): Segment[] {
   return segments;
 }
 
+/**
+ * A single digit cell inside the reel. Opacity is interpolated from the shared
+ * translateY so the digit fades in as it scrolls into view and fades out as it
+ * scrolls away — mirroring the iOS ticker-tape feel.
+ */
+function DigitCell({
+  index,
+  translateY,
+  digitHeight,
+  style,
+}: {
+  index: number;
+  translateY: SharedValue<number>;
+  digitHeight: number;
+  style: TextStyle;
+}) {
+  const animStyle = useAnimatedStyle(() => {
+    // currentPos is the fractional digit position currently centred in the clip
+    const currentPos = -translateY.value / digitHeight;
+    const dist = Math.abs(index - currentPos);
+    // Fade fully out by the time a digit is one full height away from centre
+    const opacity = interpolate(dist, [0, 1], [1, 0], Extrapolation.CLAMP);
+    return { opacity };
+  });
+
+  return (
+    <Animated.Text style={[style, animStyle]}>
+      {ALL_DIGITS[index]}
+    </Animated.Text>
+  );
+}
+
 /** A single animated digit column that rolls to the target digit. */
 function DigitReel({
   digit,
@@ -56,9 +91,9 @@ function DigitReel({
   textStyle: TextStyle;
   digitHeight: number;
 }) {
-  const index = parseInt(digit, 10);
+  const parsed = parseInt(digit, 10);
   // Guard: only animate for valid digit characters 0–9
-  const safeIndex = isNaN(index) ? 0 : index;
+  const safeIndex = isNaN(parsed) ? 0 : parsed;
   const translateY = useSharedValue(-safeIndex * digitHeight);
 
   useEffect(() => {
@@ -68,7 +103,7 @@ function DigitReel({
     });
   }, [safeIndex, digitHeight, translateY]);
 
-  const animStyle = useAnimatedStyle(() => ({
+  const reelStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: translateY.value }],
   }));
 
@@ -76,19 +111,24 @@ function DigitReel({
     ...textStyle,
     height: digitHeight,
     lineHeight: digitHeight,
-    // Remove textAlign so each digit cell sizes to its content width
-    textAlign: "left",
-    // Remove Android's built-in font padding so digits center within the cell
+    // Center each digit glyph within the column so narrow chars like "1" don't
+    // sit at the left edge of the wider column formed by digits like "0"/"8".
+    textAlign: "center",
+    // Remove Android's built-in font padding so digits align correctly
     ...(Platform.OS === "android" && { includeFontPadding: false }),
   };
 
   return (
     <View style={[styles.reelClip, { height: digitHeight }]}>
-      <Animated.View style={animStyle}>
-        {ALL_DIGITS.map((d) => (
-          <Text key={d} style={digitCellStyle}>
-            {d}
-          </Text>
+      <Animated.View style={reelStyle}>
+        {ALL_DIGITS.map((_, i) => (
+          <DigitCell
+            key={i}
+            index={i}
+            translateY={translateY}
+            digitHeight={digitHeight}
+            style={digitCellStyle}
+          />
         ))}
       </Animated.View>
     </View>
@@ -105,7 +145,8 @@ export interface RollingNumberProps {
 /**
  * Displays a number with iOS-style per-digit rolling/ticker-tape animation.
  * When the value changes, each digit independently animates to its new value
- * with a vertical scroll, mimicking SwiftUI's `.numericText()` transition.
+ * with a vertical scroll and a simultaneous fade, mimicking SwiftUI's
+ * `.numericText()` transition.
  */
 export function RollingNumber({ value, style }: RollingNumberProps) {
   const flatStyle: TextStyle = StyleSheet.flatten(style) ?? {};
@@ -142,7 +183,7 @@ export function RollingNumber({ value, style }: RollingNumberProps) {
             exiting={FadeOut.duration(150)}
             style={{ height: digitHeight, justifyContent: "flex-end" }}
           >
-            <Text
+            <Animated.Text
               style={[
                 flatStyle,
                 {
@@ -152,7 +193,7 @@ export function RollingNumber({ value, style }: RollingNumberProps) {
               ]}
             >
               {char}
-            </Text>
+            </Animated.Text>
           </Animated.View>
         );
       })}
@@ -170,3 +211,4 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
 });
+

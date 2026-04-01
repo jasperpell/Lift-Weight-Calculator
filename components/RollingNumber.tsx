@@ -13,7 +13,7 @@ import Animated, {
 const ROLL_DURATION = 280;
 const ALL_DIGITS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
 /** Approximate ratio of a tabular digit's advance width to the font size. */
-const DIGIT_WIDTH_RATIO = 0.6;
+const DIGIT_WIDTH_RATIO = 0.55;
 
 interface Segment {
   key: string;

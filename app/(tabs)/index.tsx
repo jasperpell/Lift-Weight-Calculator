@@ -260,23 +260,23 @@ export default function CalculatorScreen() {
               <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
             )}
             <View style={[StyleSheet.absoluteFill, styles.glassCardOverlay, { borderRadius: 14 }]} />
-            {Platform.OS === "web" ? (
+            <RollingNumber
+              value={targetInput || "0"}
+              style={[styles.bigInput, !targetInput && { color: C.textTertiary }]}
+            />
+            {Platform.OS === "web" && (
               <TextInput
                 ref={inputRef}
-                style={styles.bigInput}
+                style={[StyleSheet.absoluteFill, styles.webHiddenInput]}
                 value={targetInput}
                 onChangeText={handleInputChange}
                 keyboardType="decimal-pad"
                 placeholder="0"
-                placeholderTextColor={C.textTertiary}
+                placeholderTextColor="transparent"
                 returnKeyType="done"
                 onSubmitEditing={() => Keyboard.dismiss()}
                 selectTextOnFocus
-              />
-            ) : (
-              <RollingNumber
-                value={targetInput || "0"}
-                style={[styles.bigInput, !targetInput && { color: C.textTertiary }]}
+                accessibilityLabel="Target weight"
               />
             )}
             <View style={styles.bigInputUnitWrap} pointerEvents="none">
@@ -411,6 +411,12 @@ function makeStyles(C: ColorPalette) {
       letterSpacing: -1,
       textAlign: "center",
       paddingVertical: 0,
+    },
+    webHiddenInput: {
+      // On web: invisible TextInput overlaid on RollingNumber so the user can
+      // still type while seeing the animated display.
+      opacity: 0,
+      color: "transparent",
     },
     bigInputUnitWrap: {
       position: "absolute",

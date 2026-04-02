@@ -13,7 +13,7 @@ import Animated, {
 const ROLL_DURATION = 280;
 const ALL_DIGITS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
 /** Approximate ratio of a tabular digit's advance width to the font size. */
-const DIGIT_WIDTH_RATIO = 0.6;
+const DIGIT_WIDTH_RATIO = 0.52;
 
 interface Segment {
   key: string;
@@ -90,6 +90,10 @@ function DigitReel({
     // tabular-nums makes every digit glyph occupy the same advance width in the
     // font, so "1" is horizontally centred within the column the same as "8".
     fontVariant: ["tabular-nums"],
+    // Spacing between digits is controlled by columnWidth, not letter-spacing.
+    // Override any negative letter-spacing from the parent style that would
+    // offset each glyph from centre and widen the apparent gap between columns.
+    letterSpacing: 0,
     // Remove Android's built-in font padding so digits align correctly
     ...(Platform.OS === "android" && { includeFontPadding: false }),
   };

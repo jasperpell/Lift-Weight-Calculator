@@ -24,6 +24,7 @@ import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
 import { calculatePR, PR_ALGORITHM_LABELS, PR_ALGORITHMS } from "@/lib/calculator";
 import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
+import { RollingNumber } from "@/components/RollingNumber";
 
 // Enable LayoutAnimation on Android
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
@@ -210,7 +211,11 @@ export default function PRScreen() {
               <Text style={styles.resultLabel}>Estimated 1RM</Text>
               {prResult ? (
                 <View style={styles.resultValueRow}>
-                  <Text style={styles.resultValue}>{prResult.oneRepMax}</Text>
+                  <RollingNumber
+                    value={String(prResult.oneRepMax)}
+                    style={styles.resultValue}
+                    digitHeight={72}
+                  />
                   <Text style={styles.resultUnit}>{unit}</Text>
                 </View>
               ) : (
@@ -298,9 +303,13 @@ export default function PRScreen() {
             <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
           )}
           <View style={[StyleSheet.absoluteFill, styles.glassCardOverlay]} />
-          <Text style={[styles.bigInput, !weight && { color: C.textTertiary }]}>
-            {weight || "0"}
-          </Text>
+          <RollingNumber
+            value={weight || "0"}
+            style={{
+              ...styles.bigInput,
+              color: weight ? C.text : C.textTertiary,
+            }}
+          />
           <View style={styles.bigInputUnitWrap} pointerEvents="none">
             <Text style={styles.bigInputUnit}>{unit}</Text>
           </View>
@@ -329,7 +338,10 @@ export default function PRScreen() {
               <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
             )}
             <View style={[StyleSheet.absoluteFill, styles.glassCardOverlay]} />
-            <Text style={styles.repsValue}>{reps}</Text>
+            <RollingNumber
+              value={String(reps)}
+              style={styles.repsValue}
+            />
           </View>
 
           <Pressable

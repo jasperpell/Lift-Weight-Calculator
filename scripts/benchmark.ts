@@ -1,5 +1,5 @@
 import { performance } from "node:perf_hooks";
-import { MemStorage } from "./server/storage";
+import { MemStorage } from "../server/storage";
 
 async function runBenchmark() {
   const storage = new MemStorage();

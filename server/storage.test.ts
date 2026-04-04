@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert";
-import { MemStorage } from "./storage.ts";
-import { InsertUser } from "@shared/schema";
+import { MemStorage } from "./storage";
+import type { InsertUser } from "@shared/schema";
 
 test("MemStorage createUser", async () => {
   const storage = new MemStorage();

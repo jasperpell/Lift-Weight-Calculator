@@ -11,6 +11,8 @@ import Animated, {
 
 const ROLL_DURATION = 220;
 const SLIDE_DURATION = 180;
+/** Multiplier applied to fontSize to derive a default digit cell height when lineHeight is not specified. */
+const DEFAULT_LINE_HEIGHT_MULTIPLIER = 1.2;
 
 const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
@@ -24,6 +26,8 @@ function RollingDigit({ char, digitHeight, textStyle }: RollingDigitProps) {
   const isNumeric = char >= "0" && char <= "9";
   const numDigit = isNumeric ? parseInt(char, 10) : 0;
 
+  // useSharedValue is initialized once on mount with the digit's starting position.
+  // Subsequent changes are handled by the useEffect below via prevRef tracking.
   const translateY = useSharedValue(isNumeric ? -numDigit * digitHeight : 0);
   const prevRef = useRef(numDigit);
 
@@ -86,7 +90,7 @@ function parseDigits(value: string): DigitItem[] {
   }
 
   if (decPart.length > 0) {
-    items.push({ key: "dot", char: "." });
+    items.push({ key: "decimal", char: decPart[0] });
     for (let i = 1; i < decPart.length; i++) {
       items.push({ key: `dec-${i - 1}`, char: decPart[i] });
     }
@@ -107,7 +111,7 @@ export function RollingNumber({ value, style, digitHeight }: RollingNumberProps)
   const flatStyle: TextStyle = rawStyle ? (rawStyle as TextStyle) : {};
   const fontSize = flatStyle.fontSize ?? 44;
   const lineHeight = typeof flatStyle.lineHeight === "number" ? flatStyle.lineHeight : undefined;
-  const h = digitHeight ?? lineHeight ?? Math.ceil(fontSize * 1.2);
+  const h = digitHeight ?? lineHeight ?? Math.ceil(fontSize * DEFAULT_LINE_HEIGHT_MULTIPLIER);
 
   const digits = parseDigits(String(value));
 

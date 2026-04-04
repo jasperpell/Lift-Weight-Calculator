@@ -10,6 +10,8 @@ test("getContrastTextColor returns white for dark colors", () => {
   assert.strictEqual(getContrastTextColor("#0A84FF"), "#FFFFFF");
   // Red error
   assert.strictEqual(getContrastTextColor("#FF453A"), "#FFFFFF");
+  // Green success (luminance ~0.576, below 0.6 threshold)
+  assert.strictEqual(getContrastTextColor("#30D158"), "#FFFFFF");
 });
 
 test("getContrastTextColor returns black for light colors", () => {
@@ -18,10 +20,7 @@ test("getContrastTextColor returns black for light colors", () => {
   assert.strictEqual(getContrastTextColor("#E5E5EA"), "#000000");
   // Yellow warning
   assert.strictEqual(getContrastTextColor("#FFD60A"), "#000000");
-  // Green success - let's check its luminance
-  // c.r=48, c.g=209, c.b=88 -> 0.299*48 + 0.587*209 + 0.114*88 = 14.352 + 122.683 + 10.032 = 147.067
-  // 147.067 / 255 = 0.576 <= 0.6 -> white.
-  // Let's test a very bright yellow instead
+  // Bright yellow
   assert.strictEqual(getContrastTextColor("#FFFF00"), "#000000");
 });
 

@@ -12,7 +12,7 @@
     "server:prod": "NODE_ENV=production node server_dist/index.js",
     "db:push": "drizzle-kit push",
     "start": "npx expo start",
-    "test": "tsx lib/calculator.test.ts",
+    "test": "tsx --test lib/calculator.test.ts server/storage.test.ts",
     "lint": "npx expo lint",
     "lint:fix": "npx expo lint --fix"
   },
@@ -63,12 +63,12 @@
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",
-    "babel-plugin-react-compiler": "^19.0.0-beta-e993439-20250117",
     "@expo/ngrok": "^4.1.0",
     "@types/express": "^5.0.0",
     "@types/react": "~19.1.10",
+    "babel-plugin-react-compiler": "^19.0.0-beta-e993439-20250117",
     "drizzle-kit": "^0.31.4",
-    "eslint": "^9.31.0",
+    "eslint": "^9.39.4",
     "eslint-config-expo": "~10.0.0",
     "patch-package": "^8.0.0",
     "typescript": "~5.9.2"

@@ -133,6 +133,25 @@ function serveExpoManifest(platform: string, res: Response) {
   res.send(manifest);
 }
 
+function escapeHtml(str: string): string {
+  return str.replace(/[&<>"']/g, (m) => {
+    switch (m) {
+      case "&":
+        return "&amp;";
+      case "<":
+        return "&lt;";
+      case ">":
+        return "&gt;";
+      case '"':
+        return "&quot;";
+      case "'":
+        return "&#39;";
+      default:
+        return m;
+    }
+  });
+}
+
 function serveLandingPage({
   req,
   res,
@@ -148,16 +167,17 @@ function serveLandingPage({
   const protocol = forwardedProto || req.protocol || "https";
   const forwardedHost = req.header("x-forwarded-host");
   const host = forwardedHost || req.get("host");
-  const baseUrl = `${protocol}://${host}`;
-  const expsUrl = `${host}`;
+  const baseUrl = escapeHtml(`${protocol}://${host}`);
+  const expsUrl = escapeHtml(`${host}`);
+  const escapedAppName = escapeHtml(appName);
 
   log(`baseUrl`, baseUrl);
   log(`expsUrl`, expsUrl);
 
   const html = landingPageTemplate
-    .replace(/BASE_URL_PLACEHOLDER/g, baseUrl)
-    .replace(/EXPS_URL_PLACEHOLDER/g, expsUrl)
-    .replace(/APP_NAME_PLACEHOLDER/g, appName);
+    .replace(/BASE_URL_PLACEHOLDER/g, () => baseUrl)
+    .replace(/EXPS_URL_PLACEHOLDER/g, () => expsUrl)
+    .replace(/APP_NAME_PLACEHOLDER/g, () => escapedAppName);
 
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.status(200).send(html);

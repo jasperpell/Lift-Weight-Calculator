@@ -159,7 +159,9 @@ export default function PRScreen() {
     });
   }, []);
 
-  const activeAlgos = PR_ALGORITHMS.filter((a) => prAlgorithms.includes(a));
+  const activeAlgos = useMemo(() => {
+    return PR_ALGORITHMS.filter((a) => prAlgorithms.includes(a));
+  }, [prAlgorithms]);
 
   return (
     <View style={styles.root}>

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert";
-import { generateSpectrumColors } from "./calculator";
+import { generateSpectrumColors, calculate } from "./calculator";
 
 test("generateSpectrumColors deduplicates weights", () => {
   const weights = [45, 45, 35, 25, 25, 10];
@@ -58,4 +58,39 @@ test("generateSpectrumColors generates spectrum from heaviest to lightest", () =
   for (const weight in colors) {
     assert.match(colors[weight], /^#[0-9a-f]{6}$/);
   }
+});
+
+test("calculate respects maxTotalWeight limit", () => {
+  const inventory = [
+    { weight: 45, quantity: 10 },
+    { weight: 25, quantity: 10 }
+  ];
+  const barWeight = 45;
+
+  // Without unit
+  const result1 = calculate(1200, barWeight, inventory, 1000);
+  assert.strictEqual(result1.success, false);
+  assert.strictEqual(result1.perSideWeight, (1200 - barWeight) / 2);
+  assert.strictEqual(result1.totalWeight, 1200);
+  assert.deepStrictEqual(result1.plates, []);
+  assert.strictEqual(result1.leftover, 0);
+  assert.strictEqual(result1.errorMessage, "Target exceeds the maximum supported weight of 1000");
+
+  // With unit
+  const result2 = calculate(1200, barWeight, inventory, 1000, "lb");
+  assert.strictEqual(result2.success, false);
+  assert.strictEqual(result2.perSideWeight, (1200 - barWeight) / 2);
+  assert.strictEqual(result2.totalWeight, 1200);
+  assert.deepStrictEqual(result2.plates, []);
+  assert.strictEqual(result2.leftover, 0);
+  assert.strictEqual(result2.errorMessage, "Target exceeds the maximum supported weight of 1000 lb");
+
+  // Edge case where targetTotal is less than barWeight but still exceeds maxTotalWeight
+  const result3 = calculate(35, barWeight, inventory, 30, "lb");
+  assert.strictEqual(result3.success, false);
+  assert.strictEqual(result3.perSideWeight, 0); // Math.max(0, (35 - 45) / 2) is 0
+  assert.strictEqual(result3.totalWeight, 35);
+  assert.deepStrictEqual(result3.plates, []);
+  assert.strictEqual(result3.leftover, 0);
+  assert.strictEqual(result3.errorMessage, "Target exceeds the maximum supported weight of 30 lb");
 });

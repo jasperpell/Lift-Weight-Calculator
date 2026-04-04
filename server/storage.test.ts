@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert";
-import { MemStorage } from "./storage.ts";
+import { MemStorage } from "./storage";
 
 test("MemStorage.getUserByUsername returns user when found", async () => {
   const storage = new MemStorage();

@@ -1,4 +1,5 @@
-import { MemStorage } from "./server/storage.js";
+import { performance } from "node:perf_hooks";
+import { MemStorage } from "./server/storage";
 
 async function runBenchmark() {
   const storage = new MemStorage();
@@ -8,8 +9,7 @@ async function runBenchmark() {
     await storage.createUser({
       username: `user${i}`,
       password: "password123",
-      displayName: `User ${i}`
-    } as any);
+    });
   }
   console.log("Data seeded.");
 

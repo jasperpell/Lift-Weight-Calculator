@@ -106,10 +106,13 @@ export default function CalculatorScreen() {
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
-  const selectedIncrement =
-    inventory
-      .filter((p) => p.weight > 0)
-      .sort((a, b) => b.weight - a.weight)[0]?.weight ?? null;
+  const selectedIncrement = useMemo(() => {
+    return (
+      inventory
+        .filter((p) => p.weight > 0)
+        .sort((a, b) => b.weight - a.weight)[0]?.weight ?? null
+    );
+  }, [inventory]);
 
   const adjust = useCallback(
     (dir: 1 | -1) => {

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert";
-import { generateSpectrumColors, calculate } from "./calculator.ts";
+import { generateSpectrumColors, calculate } from "./calculator";
 
 test("generateSpectrumColors deduplicates weights", () => {
   const weights = [45, 45, 35, 25, 25, 10];

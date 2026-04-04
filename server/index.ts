@@ -175,9 +175,9 @@ function serveLandingPage({
   log(`expsUrl`, expsUrl);
 
   const html = landingPageTemplate
-    .replace(/BASE_URL_PLACEHOLDER/g, baseUrl)
-    .replace(/EXPS_URL_PLACEHOLDER/g, expsUrl)
-    .replace(/APP_NAME_PLACEHOLDER/g, escapedAppName);
+    .replace(/BASE_URL_PLACEHOLDER/g, () => baseUrl)
+    .replace(/EXPS_URL_PLACEHOLDER/g, () => expsUrl)
+    .replace(/APP_NAME_PLACEHOLDER/g, () => escapedAppName);
 
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.status(200).send(html);

@@ -1,26 +1,28 @@
-import test from "node:test";
+import test, { beforeEach, afterEach } from "node:test";
 import assert from "node:assert";
 import { getApiUrl } from "./query-client.ts";
 
-test("getApiUrl throws error when EXPO_PUBLIC_DOMAIN is not set", () => {
-  const originalDomain = process.env.EXPO_PUBLIC_DOMAIN;
-  delete process.env.EXPO_PUBLIC_DOMAIN;
+let originalDomain: string | undefined;
 
-  try {
-    assert.throws(() => getApiUrl(), /EXPO_PUBLIC_DOMAIN is not set/);
-  } finally {
+beforeEach(() => {
+  originalDomain = process.env.EXPO_PUBLIC_DOMAIN;
+});
+
+afterEach(() => {
+  if (originalDomain === undefined) {
+    delete process.env.EXPO_PUBLIC_DOMAIN;
+  } else {
     process.env.EXPO_PUBLIC_DOMAIN = originalDomain;
   }
 });
 
-test("getApiUrl returns correct URL when EXPO_PUBLIC_DOMAIN is set", () => {
-  const originalDomain = process.env.EXPO_PUBLIC_DOMAIN;
-  process.env.EXPO_PUBLIC_DOMAIN = "test.domain.com";
+test("getApiUrl throws error when EXPO_PUBLIC_DOMAIN is not set", () => {
+  delete process.env.EXPO_PUBLIC_DOMAIN;
+  assert.throws(() => getApiUrl(), /EXPO_PUBLIC_DOMAIN is not set/);
+});
 
-  try {
-    const url = getApiUrl();
-    assert.strictEqual(url, "https://test.domain.com/");
-  } finally {
-    process.env.EXPO_PUBLIC_DOMAIN = originalDomain;
-  }
+test("getApiUrl returns correct URL when EXPO_PUBLIC_DOMAIN is set", () => {
+  process.env.EXPO_PUBLIC_DOMAIN = "test.domain.com";
+  const url = getApiUrl();
+  assert.strictEqual(url, "https://test.domain.com/");
 });

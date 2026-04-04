@@ -47,7 +47,7 @@ test("getColorsWithAccent falls back to base accent if provided hex is invalid",
   assert.strictEqual(result.accentGlass, "rgba(10, 132, 255, 0.25)");
 });
 
-test("getColorsWithAccent works with short hex strings or missing # if hexToRgbComponents allows (it requires 6 digits and optional #)", () => {
+test("getColorsWithAccent accepts 6-digit hex with or without # and rejects 3-digit hex", () => {
   // Provided regex is /^#?([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})$/
   const resultWithHash = getColorsWithAccent("light", "#123456");
   assert.strictEqual(resultWithHash.accent, "#123456");
@@ -61,25 +61,15 @@ test("getColorsWithAccent works with short hex strings or missing # if hexToRgbC
 });
 
 test("getColorsWithAccent handles invalid base accent gracefully", () => {
-  // Since base is hardcoded in the file, we can't easily mock `getColors` directly without extra setup,
-  // but we can test the fallback logic if both provided hex and base accent were invalid by manually
-  // patching LightColors.accent temporarily.
+  // Pass a custom base palette whose accent is invalid so we exercise the
+  // deepest fallback path (#0A84FF) without mutating the exported LightColors.
+  const brokenBase = { ...LightColors, accent: "invalid" };
 
-  const originalAccent = LightColors.accent;
+  const result = getColorsWithAccent("light", "also-invalid", brokenBase);
 
-  try {
-    // @ts-ignore - bypassing readonly
-    LightColors.accent = "invalid";
-
-    const result = getColorsWithAccent("light", "also-invalid");
-
-    // The fallback to fallback is r=10, g=132, b=255, #0A84FF
-    assert.strictEqual(result.accent, "#0A84FF");
-    assert.strictEqual(result.accentLight, "#47a3ff");
-    assert.strictEqual(result.accentDim, "rgba(10, 132, 255, 0.12)");
-    assert.strictEqual(result.accentGlass, "rgba(10, 132, 255, 0.18)");
-  } finally {
-    // @ts-ignore
-    LightColors.accent = originalAccent;
-  }
+  // The hardcoded fallback is r=10, g=132, b=255 => #0A84FF
+  assert.strictEqual(result.accent, "#0A84FF");
+  assert.strictEqual(result.accentLight, "#47a3ff");
+  assert.strictEqual(result.accentDim, "rgba(10, 132, 255, 0.12)");
+  assert.strictEqual(result.accentGlass, "rgba(10, 132, 255, 0.18)");
 });

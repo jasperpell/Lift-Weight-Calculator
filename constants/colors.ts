@@ -168,9 +168,12 @@ function lightenHex(hex: string, amount: number): string {
 /**
  * Returns a ColorPalette for the given appearance with accent-related fields
  * overridden to match the provided accent hex color.
+ *
+ * An optional `basePalette` can be provided to override the default palette
+ * for the given appearance (useful for testing).
  */
-export function getColorsWithAccent(appearance: "dark" | "light", accentHex: string): ColorPalette {
-  const base = getColors(appearance);
+export function getColorsWithAccent(appearance: "dark" | "light", accentHex: string, basePalette?: ColorPalette): ColorPalette {
+  const base = basePalette ?? getColors(appearance);
   const toHex = (n: number) => Math.round(n).toString(16).padStart(2, "0");
 
   let r: number;

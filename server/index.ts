@@ -163,19 +163,13 @@ function serveLandingPage({
   landingPageTemplate: string;
   appName: string;
 }) {
-  const forwardedProto = req.header("x-forwarded-proto");
-  const protocol = forwardedProto || req.protocol || "https";
-  const forwardedHost = req.header("x-forwarded-host");
-  const host = forwardedHost || req.get("host");
-  const baseUrl = escapeHtml(`${protocol}://${host}`);
-  const expsUrl = escapeHtml(`${host}`);
+  const host = req.get("host") ?? "";
+  const expsUrl = escapeHtml(host);
   const escapedAppName = escapeHtml(appName);
 
-  log(`baseUrl`, baseUrl);
   log(`expsUrl`, expsUrl);
 
   const html = landingPageTemplate
-    .replace(/BASE_URL_PLACEHOLDER/g, baseUrl)
     .replace(/EXPS_URL_PLACEHOLDER/g, expsUrl)
     .replace(/APP_NAME_PLACEHOLDER/g, escapedAppName);
 

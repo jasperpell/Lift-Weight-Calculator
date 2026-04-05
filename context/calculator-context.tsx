@@ -22,7 +22,7 @@ import {
 } from "@/lib/calculator";
 
 type Unit = "kg" | "lb";
-type InputMode = "total" | "perside";
+export type InputMode = "total" | "perside";
 type AppearanceMode = "dark" | "light";
 
 interface CalculatorContextValue {
@@ -46,6 +46,8 @@ interface CalculatorContextValue {
   setPlateColorBase: (c: string) => void;
   prAlgorithms: PRAlgorithm[];
   setPRAlgorithms: (a: PRAlgorithm[]) => void;
+  inputMode: InputMode;
+  setInputMode: (m: InputMode) => void;
 }
 
 const CalculatorContext = createContext<CalculatorContextValue | null>(null);
@@ -341,8 +343,10 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
       setPlateColorBase,
       prAlgorithms,
       setPRAlgorithms,
+      inputMode,
+      setInputMode,
     }),
-    [unit, setUnit, targetInput, setTargetInput, barWeight, setBarWeight, inventory, updatePlateQuantity, addPlate, removePlate, resetInventory, result, appearance, setAppearance, plateColorMode, setPlateColorMode, plateColorBase, setPlateColorBase, prAlgorithms, setPRAlgorithms]
+    [unit, setUnit, targetInput, setTargetInput, barWeight, setBarWeight, inventory, updatePlateQuantity, addPlate, removePlate, resetInventory, result, appearance, setAppearance, plateColorMode, setPlateColorMode, plateColorBase, setPlateColorBase, prAlgorithms, setPRAlgorithms, inputMode, setInputMode]
   );
 
   return (

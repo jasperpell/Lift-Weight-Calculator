@@ -31,12 +31,14 @@ function cleanWeightInput(text: string): string {
 
 function TargetWeightAndroidModal({
   unit,
+  title,
   initialValue,
   onConfirm,
   onClose,
   C,
 }: {
   unit: string;
+  title: string;
   initialValue: string;
   onConfirm: (value: string) => void;
   onClose: () => void;
@@ -61,7 +63,7 @@ function TargetWeightAndroidModal({
     <Modal transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.modalOverlay} onPress={onClose}>
         <Pressable style={styles.androidDialog} onPress={() => {}}>
-          <Text style={styles.androidDialogTitle}>Target Weight</Text>
+          <Text style={styles.androidDialogTitle}>{title}</Text>
           <TextInput
             style={styles.androidDialogInput}
             value={value}
@@ -89,7 +91,7 @@ function TargetWeightAndroidModal({
 
 export default function CalculatorScreen() {
   const insets = useSafeAreaInsets();
-  const { unit, targetInput, setTargetInput, barWeight, inventory, result } = useCalculator();
+  const { unit, targetInput, setTargetInput, barWeight, inventory, result, inputMode } = useCalculator();
   const C = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
   const inputRef = useRef<TextInput>(null);
@@ -118,18 +120,31 @@ export default function CalculatorScreen() {
     (dir: 1 | -1) => {
       if (selectedIncrement == null) return;
       const current = parseFloat(targetInput) || 0;
-      const delta = selectedIncrement * 2 * dir;
       const maxWeight = unit === "kg" ? MAX_WEIGHT_KG : MAX_WEIGHT_LB;
-      const next = Math.max(barWeight, Math.min(maxWeight, Math.round((current + delta) * 1000) / 1000));
-      if (next === current) return;
-      if (dir === 1) {
-        const trial = calculate(next, barWeight, inventory, maxWeight, unit);
-        if (!trial.success) return;
+
+      let next: number;
+      if (inputMode === "perside") {
+        const maxPerSide = (maxWeight - barWeight) / 2;
+        const delta = selectedIncrement * dir;
+        next = Math.max(0, Math.min(maxPerSide, Math.round((current + delta) * 1000) / 1000));
+        if (next === current) return;
+        if (dir === 1) {
+          const trial = calculate(next * 2 + barWeight, barWeight, inventory, maxWeight, unit);
+          if (!trial.success) return;
+        }
+      } else {
+        const delta = selectedIncrement * 2 * dir;
+        next = Math.max(barWeight, Math.min(maxWeight, Math.round((current + delta) * 1000) / 1000));
+        if (next === current) return;
+        if (dir === 1) {
+          const trial = calculate(next, barWeight, inventory, maxWeight, unit);
+          if (!trial.success) return;
+        }
       }
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       setTargetInput(next.toString());
     },
-    [selectedIncrement, targetInput, barWeight, setTargetInput, unit, inventory]
+    [selectedIncrement, targetInput, barWeight, setTargetInput, unit, inventory, inputMode]
   );
 
   const handleInputChange = useCallback(
@@ -142,7 +157,7 @@ export default function CalculatorScreen() {
   const handleTargetWeightPress = useCallback(() => {
     if (Platform.OS === "ios") {
       Alert.prompt(
-        "Target Weight",
+        inputMode === "perside" ? "Weight Per Side" : "Target Weight",
         undefined,
         (text) => {
           if (text != null) {
@@ -164,7 +179,7 @@ export default function CalculatorScreen() {
     } else {
       inputRef.current?.focus();
     }
-  }, [setTargetInput]);
+  }, [setTargetInput, inputMode]);
 
   const TAB_BAR_HEIGHT = Platform.OS === "web" ? 84 : 49;
   const footerPad = TAB_BAR_HEIGHT + insets.bottom;
@@ -232,14 +247,14 @@ export default function CalculatorScreen() {
         )}
         {C.isDark && <View style={[StyleSheet.absoluteFill, styles.footerOverlay]} />}
         <View style={styles.footerBorderTop} />
-        <Text style={styles.targetFooterLabel}>Target weight</Text>
+        <Text style={styles.targetFooterLabel}>{inputMode === "perside" ? "Weight per side" : "Target weight"}</Text>
         <View style={styles.targetInputRow}>
           {selectedIncrement !== null && (
             <Pressable
               style={({ pressed }) => [styles.adjBtn, styles.adjBtnMinus, pressed && styles.adjBtnPressed]}
               onPress={() => adjust(-1)}
               accessibilityRole="button"
-              accessibilityLabel={`Decrease weight by ${selectedIncrement * 2} ${unit}`}
+              accessibilityLabel={`Decrease weight by ${inputMode === "perside" ? selectedIncrement : selectedIncrement * 2} ${unit}`}
               accessibilityHint="Reduces the target weight"
             >
               {Platform.OS === "ios" && (
@@ -247,15 +262,15 @@ export default function CalculatorScreen() {
               )}
               <View style={[StyleSheet.absoluteFill, styles.glassCardOverlay, { borderRadius: 14 }]} />
               <Ionicons name="remove" size={22} color={C.text} />
-              <Text style={styles.adjBtnLabelMinus}>{selectedIncrement * 2}</Text>
+              <Text style={styles.adjBtnLabelMinus}>{inputMode === "perside" ? selectedIncrement : selectedIncrement * 2}</Text>
             </Pressable>
           )}
           <Pressable
             style={styles.bigInputWrap}
             onPress={handleTargetWeightPress}
             accessibilityRole="button"
-            accessibilityLabel="Target weight"
-            accessibilityHint="Tap to enter target weight"
+            accessibilityLabel={inputMode === "perside" ? "Weight per side" : "Target weight"}
+            accessibilityHint={inputMode === "perside" ? "Tap to enter weight per side" : "Tap to enter target weight"}
             accessibilityValue={{ text: targetInput ? `${targetInput} ${unit}` : "not set" }}
           >
             {Platform.OS === "ios" && (
@@ -289,14 +304,14 @@ export default function CalculatorScreen() {
               style={({ pressed }) => [styles.adjBtn, styles.adjBtnPlus, pressed && styles.adjBtnPressed]}
               onPress={() => adjust(1)}
               accessibilityRole="button"
-              accessibilityLabel={`Increase weight by ${selectedIncrement * 2} ${unit}`}
+              accessibilityLabel={`Increase weight by ${inputMode === "perside" ? selectedIncrement : selectedIncrement * 2} ${unit}`}
               accessibilityHint="Increases the target weight"
             >
               {Platform.OS === "ios" && (
                 <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
               )}
               <Ionicons name="add" size={22} color={getContrastTextColor(C.accent)} />
-              <Text style={styles.adjBtnLabel}>{selectedIncrement * 2}</Text>
+              <Text style={styles.adjBtnLabel}>{inputMode === "perside" ? selectedIncrement : selectedIncrement * 2}</Text>
             </Pressable>
           )}
         </View>
@@ -305,6 +320,7 @@ export default function CalculatorScreen() {
       {showAndroidPrompt && (
         <TargetWeightAndroidModal
           unit={unit}
+          title={inputMode === "perside" ? "Weight Per Side" : "Target Weight"}
           initialValue=""
           onConfirm={(v) => setTargetInput(v)}
           onClose={() => setShowAndroidPrompt(false)}

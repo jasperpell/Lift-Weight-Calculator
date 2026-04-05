@@ -121,7 +121,7 @@ function BarWeightAndroidModal({
 
 export function SettingsBottomSheet({ visible, onClose, page = "barbell" }: Props) {
   const insets = useSafeAreaInsets();
-  const { unit, setUnit, barWeight, setBarWeight, appearance, setAppearance, plateColorMode, setPlateColorMode, plateColorBase, setPlateColorBase, prAlgorithms, setPRAlgorithms } =
+  const { unit, setUnit, barWeight, setBarWeight, appearance, setAppearance, plateColorMode, setPlateColorMode, plateColorBase, setPlateColorBase, prAlgorithms, setPRAlgorithms, inputMode, setInputMode } =
     useCalculator();
   const C = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
@@ -323,6 +323,24 @@ export function SettingsBottomSheet({ visible, onClose, page = "barbell" }: Prop
               onSelect={(v) => setUnit(v as "kg" | "lb")}
             />
           </View>
+
+          {/* Input Mode section - Barbell only */}
+          {page === "barbell" && (
+          <View style={styles.section}>
+            <Text style={styles.sectionLabel}>Input Mode</Text>
+            <SegmentControl
+              options={[
+                { label: "Total", value: "total" },
+                { label: "Per Side", value: "perside" },
+              ]}
+              selected={inputMode}
+              onSelect={(v) => {
+                Haptics.selectionAsync();
+                setInputMode(v as "total" | "perside");
+              }}
+            />
+          </View>
+          )}
 
           {/* Plate Colors section - Barbell and Inventory */}
           {(page === "barbell" || page === "inventory") && (

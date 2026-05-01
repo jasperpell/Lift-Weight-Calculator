@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert";
-import { generateSpectrumColors, calculate } from "./calculator";
+import { generateSpectrumColors, calculate, getMaxSupportedTotalWeight } from "./calculator";
 
 test("generateSpectrumColors deduplicates weights", () => {
   const weights = [45, 45, 35, 25, 25, 10];
@@ -93,4 +93,40 @@ test("calculate respects maxTotalWeight limit", () => {
   assert.deepStrictEqual(result3.plates, []);
   assert.strictEqual(result3.leftover, 0);
   assert.strictEqual(result3.errorMessage, "Target exceeds the maximum supported weight of 30 lb");
+});
+
+test("getMaxSupportedTotalWeight uses the heaviest ten available plates", () => {
+  const inventory = [
+    { weight: 45, quantity: 4 },
+    { weight: 35, quantity: 4 },
+    { weight: 25, quantity: 4 },
+    { weight: 10, quantity: 4 },
+    { weight: 5, quantity: 4 },
+  ];
+
+  const maxTotalWeight = getMaxSupportedTotalWeight(inventory, 45);
+
+  // Top 10 plates per side: 45x4 + 35x4 + 25x2 = 370
+  assert.strictEqual(maxTotalWeight, 785);
+});
+
+test("inventory changes reduce the supported cap", () => {
+  const fullInventory = [
+    { weight: 45, quantity: 4 },
+    { weight: 35, quantity: 4 },
+    { weight: 25, quantity: 4 },
+    { weight: 10, quantity: 4 },
+  ];
+  const reducedInventory = [
+    { weight: 45, quantity: 3 },
+    { weight: 35, quantity: 4 },
+    { weight: 25, quantity: 4 },
+    { weight: 10, quantity: 4 },
+  ];
+
+  const fullCap = getMaxSupportedTotalWeight(fullInventory, 45);
+  const reducedCap = getMaxSupportedTotalWeight(reducedInventory, 45);
+
+  assert.ok(reducedCap < fullCap);
+  assert.strictEqual(calculate(fullCap + 1, 45, fullInventory, fullCap, "lb").success, false);
 });

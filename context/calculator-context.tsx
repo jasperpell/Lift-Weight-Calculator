@@ -17,8 +17,7 @@ import {
   PR_ALGORITHMS,
   calculate,
   DEFAULT_PLATE_COLOR_BASE,
-  MAX_WEIGHT_KG,
-  MAX_WEIGHT_LB,
+  getMaxSupportedTotalWeight,
 } from "@/lib/calculator";
 
 type Unit = "kg" | "lb";
@@ -28,11 +27,13 @@ type AppearanceMode = "dark" | "light";
 interface CalculatorContextValue {
   unit: Unit;
   setUnit: (u: Unit) => void;
+  inputMode: InputMode;
   targetInput: string;
   setTargetInput: (v: string) => void;
   barWeight: number;
   setBarWeight: (w: number) => void;
   inventory: PlateEntry[];
+  maxSupportedWeight: number;
   updatePlateQuantity: (weight: number, quantity: number) => void;
   addPlate: (weight: number) => void;
   removePlate: (weight: number) => void;
@@ -106,6 +107,10 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
 
   const inventory = unit === "kg" ? kgInventory : lbInventory;
   const targetInput = unit === "kg" ? targetInputKg : targetInputLb;
+  const maxSupportedWeight = useMemo(
+    () => getMaxSupportedTotalWeight(inventory, barWeight),
+    [inventory, barWeight],
+  );
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY).then(async (raw) => {
@@ -316,18 +321,20 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   const result = useMemo<CalculationResult | null>(() => {
     if (!loaded) return null;
     if (effectiveTarget <= 0) return null;
-    return calculate(effectiveTarget, barWeight, inventory, unit === "kg" ? MAX_WEIGHT_KG : MAX_WEIGHT_LB, unit, plateColorMode, plateColorBase);
-  }, [effectiveTarget, barWeight, inventory, loaded, unit, plateColorMode, plateColorBase]);
+    return calculate(effectiveTarget, barWeight, inventory, maxSupportedWeight, unit, plateColorMode, plateColorBase);
+  }, [effectiveTarget, barWeight, inventory, loaded, maxSupportedWeight, unit, plateColorMode, plateColorBase]);
 
   const value = useMemo<CalculatorContextValue>(
     () => ({
       unit,
       setUnit,
+      inputMode,
       targetInput,
       setTargetInput,
       barWeight,
       setBarWeight,
       inventory,
+      maxSupportedWeight,
       updatePlateQuantity,
       addPlate,
       removePlate,
@@ -342,7 +349,7 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
       prAlgorithms,
       setPRAlgorithms,
     }),
-    [unit, setUnit, targetInput, setTargetInput, barWeight, setBarWeight, inventory, updatePlateQuantity, addPlate, removePlate, resetInventory, result, appearance, setAppearance, plateColorMode, setPlateColorMode, plateColorBase, setPlateColorBase, prAlgorithms, setPRAlgorithms]
+    [unit, setUnit, inputMode, targetInput, setTargetInput, barWeight, setBarWeight, inventory, maxSupportedWeight, updatePlateQuantity, addPlate, removePlate, resetInventory, result, appearance, setAppearance, plateColorMode, setPlateColorMode, plateColorBase, setPlateColorBase, prAlgorithms, setPRAlgorithms]
   );
 
   return (

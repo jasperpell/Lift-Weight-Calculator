@@ -21,7 +21,7 @@ import Animated, { FadeIn } from "react-native-reanimated";
 import { ColorPalette, getContrastTextColor } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
-import { calculate, MAX_WEIGHT_KG, MAX_WEIGHT_LB } from "@/lib/calculator";
+import { calculate } from "@/lib/calculator";
 import { BarbellVisual } from "@/components/BarbellVisual";
 import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
 
@@ -34,12 +34,14 @@ function TargetWeightAndroidModal({
   initialValue,
   onConfirm,
   onClose,
+  maxTargetInput,
   C,
 }: {
   unit: string;
   initialValue: string;
   onConfirm: (value: string) => void;
   onClose: () => void;
+  maxTargetInput: number;
   C: ColorPalette;
 }) {
   const [value, setValue] = useState(initialValue);
@@ -51,6 +53,10 @@ function TargetWeightAndroidModal({
 
     if (!clean || Number.isNaN(numericValue) || numericValue <= 0) {
       Alert.alert("Invalid weight", "Please enter a valid weight greater than 0.");
+      return;
+    }
+    if (numericValue > maxTargetInput) {
+      Alert.alert("Invalid weight", `Please enter no more than ${maxTargetInput}.`);
       return;
     }
     onConfirm(clean);
@@ -89,7 +95,7 @@ function TargetWeightAndroidModal({
 
 export default function CalculatorScreen() {
   const insets = useSafeAreaInsets();
-  const { unit, targetInput, setTargetInput, barWeight, inventory, result } = useCalculator();
+  const { unit, inputMode, targetInput, setTargetInput, barWeight, inventory, maxSupportedWeight, result } = useCalculator();
   const C = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
   const inputRef = useRef<TextInput>(null);
@@ -114,29 +120,45 @@ export default function CalculatorScreen() {
     );
   }, [inventory]);
 
+  const maxTargetInput = useMemo(() => {
+    if (inputMode === "perside") {
+      return Math.max(0, (maxSupportedWeight - barWeight) / 2);
+    }
+    return maxSupportedWeight;
+  }, [inputMode, maxSupportedWeight, barWeight]);
+
   const adjust = useCallback(
     (dir: 1 | -1) => {
       if (selectedIncrement == null) return;
       const current = parseFloat(targetInput) || 0;
       const delta = selectedIncrement * 2 * dir;
-      const maxWeight = unit === "kg" ? MAX_WEIGHT_KG : MAX_WEIGHT_LB;
-      const next = Math.max(barWeight, Math.min(maxWeight, Math.round((current + delta) * 1000) / 1000));
+      const next = Math.max(barWeight, Math.min(maxTargetInput, Math.round((current + delta) * 1000) / 1000));
       if (next === current) return;
       if (dir === 1) {
-        const trial = calculate(next, barWeight, inventory, maxWeight, unit);
+        const trial = calculate(next, barWeight, inventory, maxSupportedWeight, unit);
         if (!trial.success) return;
       }
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       setTargetInput(next.toString());
     },
-    [selectedIncrement, targetInput, barWeight, setTargetInput, unit, inventory]
+    [selectedIncrement, targetInput, barWeight, setTargetInput, unit, inventory, maxSupportedWeight, maxTargetInput]
   );
 
   const handleInputChange = useCallback(
     (text: string) => {
-      setTargetInput(cleanWeightInput(text));
+      const clean = cleanWeightInput(text);
+      if (!clean) {
+        setTargetInput("");
+        return;
+      }
+
+      const numericValue = parseFloat(clean);
+      if (Number.isNaN(numericValue)) return;
+
+      const clampedValue = Math.min(numericValue, maxTargetInput);
+      setTargetInput(String(clampedValue));
     },
-    [setTargetInput]
+    [setTargetInput, maxTargetInput]
   );
 
   const handleTargetWeightPress = useCallback(() => {
@@ -148,10 +170,10 @@ export default function CalculatorScreen() {
           if (text != null) {
             const clean = cleanWeightInput(text);
             const numericValue = parseFloat(clean);
-            if (clean && !Number.isNaN(numericValue) && numericValue > 0) {
+            if (clean && !Number.isNaN(numericValue) && numericValue > 0 && numericValue <= maxTargetInput) {
               setTargetInput(clean);
             } else {
-              Alert.alert("Invalid weight", "Please enter a number greater than zero.");
+              Alert.alert("Invalid weight", `Please enter a number greater than zero${maxTargetInput > 0 ? ` and no more than ${maxTargetInput}` : ""}.`);
             }
           }
         },
@@ -164,7 +186,7 @@ export default function CalculatorScreen() {
     } else {
       inputRef.current?.focus();
     }
-  }, [setTargetInput]);
+  }, [setTargetInput, maxTargetInput]);
 
   const TAB_BAR_HEIGHT = Platform.OS === "web" ? 84 : 49;
   const footerPad = TAB_BAR_HEIGHT + insets.bottom;
@@ -306,6 +328,7 @@ export default function CalculatorScreen() {
         <TargetWeightAndroidModal
           unit={unit}
           initialValue=""
+          maxTargetInput={maxTargetInput}
           onConfirm={(v) => setTargetInput(v)}
           onClose={() => setShowAndroidPrompt(false)}
           C={C}

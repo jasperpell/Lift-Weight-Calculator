@@ -139,6 +139,20 @@ export const MAX_WEIGHT_KG = 1000;
 export const MAX_WEIGHT_LB = 2200;
 export const MAX_PLATES_PER_SIDE = 10;
 
+export function getMaxSupportedTotalWeight(inventory: PlateEntry[], barWeight: number): number {
+  const availablePlates = inventory
+    .flatMap((plate) => {
+      const quantity = Math.max(0, Math.floor(plate.quantity));
+      if (plate.weight <= 0 || quantity <= 0) return [];
+      return Array.from({ length: quantity }, () => plate.weight);
+    })
+    .sort((a, b) => b - a)
+    .slice(0, MAX_PLATES_PER_SIDE);
+
+  const maxPerSide = availablePlates.reduce((sum, weight) => sum + weight, 0);
+  return barWeight + maxPerSide * 2;
+}
+
 export function calculate(
   targetTotal: number,
   barWeight: number,

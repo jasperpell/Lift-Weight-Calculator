@@ -32,12 +32,14 @@ function cleanWeightInput(text: string): string {
 function TargetWeightAndroidModal({
   unit,
   initialValue,
+  maxWeight,
   onConfirm,
   onClose,
   C,
 }: {
   unit: string;
   initialValue: string;
+  maxWeight: number;
   onConfirm: (value: string) => void;
   onClose: () => void;
   C: ColorPalette;
@@ -51,6 +53,10 @@ function TargetWeightAndroidModal({
 
     if (!clean || Number.isNaN(numericValue) || numericValue <= 0) {
       Alert.alert("Invalid weight", "Please enter a valid weight greater than 0.");
+      return;
+    }
+    if (numericValue > maxWeight) {
+      Alert.alert("Invalid weight", `Please enter a weight no greater than ${maxWeight} ${unit}.`);
       return;
     }
     onConfirm(clean);
@@ -139,7 +145,18 @@ export default function CalculatorScreen() {
     [setTargetInput]
   );
 
+  const handleWebInputCommit = useCallback(() => {
+    const maxWeight = unit === "kg" ? MAX_WEIGHT_KG : MAX_WEIGHT_LB;
+    const numericValue = parseFloat(targetInput);
+    if (!Number.isNaN(numericValue) && numericValue > maxWeight) {
+      setTargetInput(String(maxWeight));
+      Alert.alert("Invalid weight", `Please enter a weight no greater than ${maxWeight} ${unit}.`);
+    }
+    Keyboard.dismiss();
+  }, [targetInput, unit, setTargetInput]);
+
   const handleTargetWeightPress = useCallback(() => {
+    const maxWeight = unit === "kg" ? MAX_WEIGHT_KG : MAX_WEIGHT_LB;
     if (Platform.OS === "ios") {
       Alert.prompt(
         "Target Weight",
@@ -148,10 +165,12 @@ export default function CalculatorScreen() {
           if (text != null) {
             const clean = cleanWeightInput(text);
             const numericValue = parseFloat(clean);
-            if (clean && !Number.isNaN(numericValue) && numericValue > 0) {
-              setTargetInput(clean);
-            } else {
+            if (!clean || Number.isNaN(numericValue) || numericValue <= 0) {
               Alert.alert("Invalid weight", "Please enter a number greater than zero.");
+            } else if (numericValue > maxWeight) {
+              Alert.alert("Invalid weight", `Please enter a weight no greater than ${maxWeight} ${unit}.`);
+            } else {
+              setTargetInput(clean);
             }
           }
         },
@@ -164,7 +183,7 @@ export default function CalculatorScreen() {
     } else {
       inputRef.current?.focus();
     }
-  }, [setTargetInput]);
+  }, [setTargetInput, unit]);
 
   const TAB_BAR_HEIGHT = Platform.OS === "web" ? 84 : 49;
   const footerPad = TAB_BAR_HEIGHT + insets.bottom;
@@ -272,7 +291,8 @@ export default function CalculatorScreen() {
                 placeholder="0"
                 placeholderTextColor={C.textTertiary}
                 returnKeyType="done"
-                onSubmitEditing={() => Keyboard.dismiss()}
+                onSubmitEditing={handleWebInputCommit}
+                onBlur={handleWebInputCommit}
                 selectTextOnFocus
               />
             ) : (
@@ -306,6 +326,7 @@ export default function CalculatorScreen() {
         <TargetWeightAndroidModal
           unit={unit}
           initialValue=""
+          maxWeight={unit === "kg" ? MAX_WEIGHT_KG : MAX_WEIGHT_LB}
           onConfirm={(v) => setTargetInput(v)}
           onClose={() => setShowAndroidPrompt(false)}
           C={C}

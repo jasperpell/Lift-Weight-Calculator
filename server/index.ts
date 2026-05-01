@@ -86,7 +86,30 @@ function setupRequestLogging(app: express.Application) {
 
       let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
       if (capturedJsonResponse) {
-        logLine += ` :: ${JSON.stringify(capturedJsonResponse)}`;
+        const sensitiveKeys = ['password', 'token', 'secret', 'authorization'];
+
+        const sanitize = (obj: any): any => {
+          if (obj === null || typeof obj !== 'object') {
+            return obj;
+          }
+
+          if (Array.isArray(obj)) {
+            return obj.map(sanitize);
+          }
+
+          const sanitized: Record<string, any> = {};
+          for (const key in obj) {
+            if (sensitiveKeys.some(k => key.toLowerCase().includes(k))) {
+              sanitized[key] = '[REDACTED]';
+            } else {
+              sanitized[key] = sanitize(obj[key]);
+            }
+          }
+          return sanitized;
+        };
+
+        const sanitizedResponse = sanitize(capturedJsonResponse);
+        logLine += ` :: ${JSON.stringify(sanitizedResponse)}`;
       }
 
       if (logLine.length > 80) {

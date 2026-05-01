@@ -26,7 +26,7 @@ import { BarbellVisual } from "@/components/BarbellVisual";
 import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
 
 function cleanWeightInput(text: string): string {
-  return text.replace(/[^0-9.]/g, "");
+  return text.split('.')[0].replace(/[^0-9]/g, "");
 }
 
 function TargetWeightAndroidModal({
@@ -72,7 +72,7 @@ function TargetWeightAndroidModal({
             style={styles.androidDialogInput}
             value={value}
             onChangeText={(t) => setValue(cleanWeightInput(t))}
-            keyboardType="decimal-pad"
+            keyboardType="number-pad"
             placeholder={`Weight (${unit})`}
             placeholderTextColor={C.textTertiary}
             autoFocus
@@ -290,7 +290,7 @@ export default function CalculatorScreen() {
                 style={styles.bigInput}
                 value={targetInput}
                 onChangeText={handleInputChange}
-                keyboardType="decimal-pad"
+                keyboardType="number-pad"
                 placeholder="0"
                 placeholderTextColor={C.textTertiary}
                 returnKeyType="done"

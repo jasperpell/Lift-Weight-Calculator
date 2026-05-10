@@ -121,3 +121,21 @@ test("migrateV1StateToV2 maps valid legacy inventory to the active unit", () => 
   ]);
   assert.deepStrictEqual(migrated.lbInventory, DEFAULT_LB_INVENTORY);
 });
+
+test("migrateV1StateToV2 repairs corrupt legacy inventory for active unit", () => {
+  const migrated = migrateV1StateToV2({
+    v1State: {
+      unit: "lb",
+      inventory: [{ weight: 532, quantity: 4 }],
+    },
+    defaultKgInventory: DEFAULT_KG_INVENTORY,
+    defaultLbInventory: DEFAULT_LB_INVENTORY,
+    defaultKgBarWeight: 20,
+    defaultLbBarWeight: 45,
+  });
+
+  assert.strictEqual(migrated.unit, "lb");
+  assert.strictEqual(migrated.repairedInventories, true);
+  assert.deepStrictEqual(migrated.kgInventory, DEFAULT_KG_INVENTORY);
+  assert.deepStrictEqual(migrated.lbInventory, DEFAULT_LB_INVENTORY);
+});

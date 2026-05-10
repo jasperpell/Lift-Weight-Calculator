@@ -19,6 +19,7 @@ import {
   DEFAULT_PLATE_COLOR_BASE,
   getMaxSupportedTotalWeight,
 } from "@/lib/calculator";
+import { migrateV1StateToV2, repairLoadedInventories } from "@/lib/storage-state";
 
 type Unit = "kg" | "lb";
 type InputMode = "total" | "perside";
@@ -162,17 +163,31 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
           setTargetInputLbState(targets.lb);
 
           const legacyInventory = Array.isArray(saved.inventory)
-            ? [...saved.inventory].sort((a, b) => b.weight - a.weight)
+            ? saved.inventory
             : null;
-          const savedKgInventory = Array.isArray(saved.kgInventory)
-            ? [...saved.kgInventory].sort((a, b) => b.weight - a.weight)
-            : (savedUnit === "kg" ? legacyInventory : null);
-          const savedLbInventory = Array.isArray(saved.lbInventory)
-            ? [...saved.lbInventory].sort((a, b) => b.weight - a.weight)
-            : (savedUnit === "lb" ? legacyInventory : null);
+          const repairedInventories = repairLoadedInventories({
+            saved: {
+              ...saved,
+              inventory: legacyInventory,
+            },
+            savedUnit,
+            defaultKgInventory: DEFAULT_KG_INVENTORY,
+            defaultLbInventory: DEFAULT_LB_INVENTORY,
+          });
 
-          if (savedKgInventory) setKgInventoryState(savedKgInventory);
-          if (savedLbInventory) setLbInventoryState(savedLbInventory);
+          setKgInventoryState(repairedInventories.kgInventory);
+          setLbInventoryState(repairedInventories.lbInventory);
+
+          if (repairedInventories.repaired) {
+            await AsyncStorage.setItem(
+              STORAGE_KEY,
+              JSON.stringify({
+                ...saved,
+                kgInventory: repairedInventories.kgInventory,
+                lbInventory: repairedInventories.lbInventory,
+              })
+            );
+          }
         } catch {}
       } else {
         // Migrate from v1: map the single inventory into the saved unit's slot
@@ -180,16 +195,19 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
         if (rawV1) {
           try {
             const v1 = JSON.parse(rawV1);
-            const migratedUnit: Unit = (v1.unit === "kg" || v1.unit === "lb") ? v1.unit : "kg";
-            const migratedKg = migratedUnit === "kg" && Array.isArray(v1.inventory) ? v1.inventory : DEFAULT_KG_INVENTORY;
-            const migratedLb = migratedUnit === "lb" && Array.isArray(v1.inventory) ? v1.inventory : DEFAULT_LB_INVENTORY;
-            const migratedBarWeight: number = typeof v1.barWeight === "number" ? v1.barWeight : (migratedUnit === "kg" ? DEFAULT_KG_BAR_WEIGHT : DEFAULT_LB_BAR_WEIGHT);
+            const v2Migrated = migrateV1StateToV2({
+              v1State: v1,
+              defaultKgInventory: DEFAULT_KG_INVENTORY,
+              defaultLbInventory: DEFAULT_LB_INVENTORY,
+              defaultKgBarWeight: DEFAULT_KG_BAR_WEIGHT,
+              defaultLbBarWeight: DEFAULT_LB_BAR_WEIGHT,
+            });
             const v2 = {
-              unit: migratedUnit,
-              inputMode: v1.inputMode ?? "total",
-              barWeight: migratedBarWeight,
-              kgInventory: migratedKg,
-              lbInventory: migratedLb,
+              unit: v2Migrated.unit,
+              inputMode: v2Migrated.inputMode,
+              barWeight: v2Migrated.barWeight,
+              kgInventory: v2Migrated.kgInventory,
+              lbInventory: v2Migrated.lbInventory,
             };
             await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(v2));
             await AsyncStorage.removeItem(STORAGE_KEY_V1);

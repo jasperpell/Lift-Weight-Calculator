@@ -4,14 +4,16 @@ export type Unit = "kg" | "lb";
 export type InputMode = "total" | "perside";
 
 // Corrupt state has been observed with impossible one-plate values (for example 532 lb).
-// Keep these limits generous enough for custom inventories while excluding obvious corruption.
+// Keep these limits loose so common custom setups (e.g., 300 lb novelty plates) still survive.
 const MAX_PLATE_WEIGHT_BY_UNIT: Record<Unit, number> = {
-  kg: 110,
-  lb: 250,
+  kg: 250,
+  lb: 500,
 };
 
-// Extremely high per-weight counts are treated as persisted-state corruption.
-const MAX_PLATE_QUANTITY = 100;
+type SanitizedInventory = {
+  inventory: PlateEntry[] | null;
+  hadInvalidEntries: boolean;
+};
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
@@ -24,15 +26,23 @@ function cloneAndSortInventory(inventory: PlateEntry[]): PlateEntry[] {
     .sort((a, b) => b.weight - a.weight);
 }
 
-export function sanitizeInventory(unit: Unit, value: unknown): PlateEntry[] | null {
-  if (!Array.isArray(value)) return null;
+function hasOwn(obj: Record<string, unknown>, key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(obj, key);
+}
+
+export function sanitizeInventory(unit: Unit, value: unknown): SanitizedInventory {
+  if (!Array.isArray(value)) return { inventory: null, hadInvalidEntries: true };
 
   const maxPlateWeight = MAX_PLATE_WEIGHT_BY_UNIT[unit];
   const normalized: PlateEntry[] = [];
+  let hadInvalidEntries = false;
 
   for (const item of value) {
     const record = asRecord(item);
-    if (!record) return null;
+    if (!record) {
+      hadInvalidEntries = true;
+      continue;
+    }
 
     const weight = record.weight;
     const quantity = record.quantity;
@@ -43,23 +53,31 @@ export function sanitizeInventory(unit: Unit, value: unknown): PlateEntry[] | nu
       weight <= 0 ||
       weight > maxPlateWeight
     ) {
-      return null;
+      hadInvalidEntries = true;
+      continue;
     }
 
     if (
       typeof quantity !== "number" ||
       !Number.isFinite(quantity) ||
       !Number.isInteger(quantity) ||
-      quantity < 0 ||
-      quantity > MAX_PLATE_QUANTITY
+      quantity < 0
     ) {
-      return null;
+      hadInvalidEntries = true;
+      continue;
     }
 
     normalized.push({ weight, quantity });
   }
 
-  return normalized.sort((a, b) => b.weight - a.weight);
+  if (normalized.length === 0 && value.length > 0) {
+    return { inventory: null, hadInvalidEntries: true };
+  }
+
+  return {
+    inventory: normalized.sort((a, b) => b.weight - a.weight),
+    hadInvalidEntries,
+  };
 }
 
 export function repairLoadedInventories({
@@ -81,27 +99,45 @@ export function repairLoadedInventories({
 } {
   const record = asRecord(saved) ?? {};
 
+  const hasLegacyInventoryKey = hasOwn(record, "inventory");
+  const hasKgInventoryKey = hasOwn(record, "kgInventory");
+  const hasLbInventoryKey = hasOwn(record, "lbInventory");
   const hasLegacyInventory = Array.isArray(record.inventory);
   const hasKgInventory = Array.isArray(record.kgInventory);
   const hasLbInventory = Array.isArray(record.lbInventory);
 
-  const legacyInventory = hasLegacyInventory
+  const legacySanitized = hasLegacyInventory
     ? sanitizeInventory(savedUnit, record.inventory)
-    : null;
-  const kgFromKey = hasKgInventory ? sanitizeInventory("kg", record.kgInventory) : null;
-  const lbFromKey = hasLbInventory ? sanitizeInventory("lb", record.lbInventory) : null;
+    : { inventory: null, hadInvalidEntries: hasLegacyInventoryKey };
+  const kgFromKey = hasKgInventory
+    ? sanitizeInventory("kg", record.kgInventory)
+    : { inventory: null, hadInvalidEntries: hasKgInventoryKey };
+  const lbFromKey = hasLbInventory
+    ? sanitizeInventory("lb", record.lbInventory)
+    : { inventory: null, hadInvalidEntries: hasLbInventoryKey };
 
-  const fallbackKg = savedUnit === "kg" ? legacyInventory : null;
-  const fallbackLb = savedUnit === "lb" ? legacyInventory : null;
+  const fallbackKg = savedUnit === "kg" ? legacySanitized.inventory : null;
+  const fallbackLb = savedUnit === "lb" ? legacySanitized.inventory : null;
 
-  const candidateKg = kgFromKey ?? fallbackKg;
-  const candidateLb = lbFromKey ?? fallbackLb;
+  const candidateKg = kgFromKey.inventory ?? fallbackKg;
+  const candidateLb = lbFromKey.inventory ?? fallbackLb;
 
-  const kgWasProvided = hasKgInventory || (savedUnit === "kg" && hasLegacyInventory);
-  const lbWasProvided = hasLbInventory || (savedUnit === "lb" && hasLegacyInventory);
+  const kgWasProvided = hasKgInventoryKey || (savedUnit === "kg" && hasLegacyInventoryKey);
+  const lbWasProvided = hasLbInventoryKey || (savedUnit === "lb" && hasLegacyInventoryKey);
 
-  const repairedKg = kgWasProvided && !candidateKg;
-  const repairedLb = lbWasProvided && !candidateLb;
+  const kgHadInvalidEntries = hasKgInventoryKey
+    ? kgFromKey.hadInvalidEntries
+    : savedUnit === "kg"
+      ? legacySanitized.hadInvalidEntries
+      : false;
+  const lbHadInvalidEntries = hasLbInventoryKey
+    ? lbFromKey.hadInvalidEntries
+    : savedUnit === "lb"
+      ? legacySanitized.hadInvalidEntries
+      : false;
+
+  const repairedKg = kgWasProvided && (kgHadInvalidEntries || !candidateKg);
+  const repairedLb = lbWasProvided && (lbHadInvalidEntries || !candidateLb);
 
   return {
     kgInventory: candidateKg ?? cloneAndSortInventory(defaultKgInventory),
@@ -136,13 +172,20 @@ export function migrateV1StateToV2({
   const unit: Unit = record.unit === "lb" ? "lb" : "kg";
   const inputMode: InputMode = record.inputMode === "perside" ? "perside" : "total";
   const defaultBarWeight = unit === "kg" ? defaultKgBarWeight : defaultLbBarWeight;
+  const hasInventoryKey = hasOwn(record, "inventory");
+  const hasInventoryArray = Array.isArray(record.inventory);
   const barWeight =
-    typeof record.barWeight === "number" && Number.isFinite(record.barWeight)
+    typeof record.barWeight === "number" &&
+    Number.isFinite(record.barWeight) &&
+    record.barWeight > 0
       ? record.barWeight
       : defaultBarWeight;
 
-  const migratedInventory = sanitizeInventory(unit, record.inventory);
-  const repairedInventories = Array.isArray(record.inventory) && !migratedInventory;
+  const inventorySanitized = hasInventoryArray
+    ? sanitizeInventory(unit, record.inventory)
+    : { inventory: null, hadInvalidEntries: hasInventoryKey };
+  const migratedInventory = inventorySanitized.inventory;
+  const repairedInventories = hasInventoryKey && (inventorySanitized.hadInvalidEntries || !migratedInventory);
 
   return {
     unit,

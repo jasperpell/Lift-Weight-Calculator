@@ -6,6 +6,7 @@ import React, {
   useMemo,
   ReactNode,
   useCallback,
+  useRef,
 } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Appearance } from "react-native";
@@ -105,6 +106,7 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   const [plateColorMode, setPlateColorModeState] = useState<PlateColorMode>("rainbow");
   const [plateColorBase, setPlateColorBaseState] = useState<string>(DEFAULT_PLATE_COLOR_BASE);
   const [prAlgorithms, setPRAlgorithmsState] = useState<PRAlgorithm[]>([...PR_ALGORITHMS]);
+  const skipInitialInventoryPersistWrites = useRef(0);
 
   const inventory = unit === "kg" ? kgInventory : lbInventory;
   const targetInput = unit === "kg" ? targetInputKg : targetInputLb;
@@ -187,6 +189,7 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
                 lbInventory: repairedInventories.lbInventory,
               })
             );
+            skipInitialInventoryPersistWrites.current = 2;
           }
         } catch {}
       } else {
@@ -211,6 +214,7 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
             };
             await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(v2));
             await AsyncStorage.removeItem(STORAGE_KEY_V1);
+            skipInitialInventoryPersistWrites.current = 2;
             setUnitState(v2.unit);
             setInputModeState(v2.inputMode as InputMode);
             setBarWeightState(v2.barWeight);
@@ -240,11 +244,19 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   // Persist inventory changes after the initial load to avoid overwriting saved data
   useEffect(() => {
     if (!loaded) return;
+    if (skipInitialInventoryPersistWrites.current > 0) {
+      skipInitialInventoryPersistWrites.current -= 1;
+      return;
+    }
     persist({ kgInventory });
   }, [kgInventory, loaded, persist]);
 
   useEffect(() => {
     if (!loaded) return;
+    if (skipInitialInventoryPersistWrites.current > 0) {
+      skipInitialInventoryPersistWrites.current -= 1;
+      return;
+    }
     persist({ lbInventory });
   }, [lbInventory, loaded, persist]);
 

@@ -3,11 +3,14 @@ import { PlateEntry } from "./calculator";
 export type Unit = "kg" | "lb";
 export type InputMode = "total" | "perside";
 
+// Corrupt state has been observed with impossible one-plate values (for example 532 lb).
+// Keep these limits generous enough for custom inventories while excluding obvious corruption.
 const MAX_PLATE_WEIGHT_BY_UNIT: Record<Unit, number> = {
   kg: 110,
   lb: 250,
 };
 
+// Extremely high per-weight counts are treated as persisted-state corruption.
 const MAX_PLATE_QUANTITY = 100;
 
 function asRecord(value: unknown): Record<string, unknown> | null {

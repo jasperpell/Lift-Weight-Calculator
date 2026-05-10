@@ -42,6 +42,20 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {
+        "origin": "https://replit.com/"
+      },
+      "eas": {
+        "projectId": "0b6451f7-4ce1-4765-8016-5dabaa519a7c"
+      }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/0b6451f7-4ce1-4765-8016-5dabaa519a7c"
     }
   }
 }

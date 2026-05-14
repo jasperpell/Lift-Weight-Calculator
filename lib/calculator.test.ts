@@ -1,6 +1,21 @@
 import test from "node:test";
 import assert from "node:assert";
-import { generateSpectrumColors, calculate, getMaxSupportedTotalWeight } from "./calculator";
+import { generateSpectrumColors, calculate, getMaxSupportedTotalWeight, getAccentColor } from "./calculator";
+
+test("getAccentColor handles rainbow mode", () => {
+  const result = getAccentColor("rainbow", "#123456");
+  assert.strictEqual(result, "#FF453A");
+});
+
+test("getAccentColor handles gradient mode", () => {
+  const result = getAccentColor("gradient", "#123456");
+  assert.strictEqual(result, "#123456");
+});
+
+test("getAccentColor handles solid mode", () => {
+  const result = getAccentColor("solid", "#123456");
+  assert.strictEqual(result, "#123456");
+});
 
 test("generateSpectrumColors deduplicates weights", () => {
   const weights = [45, 45, 35, 25, 25, 10];

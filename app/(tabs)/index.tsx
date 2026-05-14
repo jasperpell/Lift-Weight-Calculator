@@ -21,7 +21,7 @@ import Animated, { FadeIn } from "react-native-reanimated";
 import { ColorPalette, getContrastTextColor } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
-import { calculate } from "@/lib/calculator";
+import { calculate, formatIncrementOptionLabel, resolveIncrementPlateWeight } from "@/lib/calculator";
 import { BarbellVisual } from "@/components/BarbellVisual";
 import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
 
@@ -95,7 +95,7 @@ function TargetWeightAndroidModal({
 
 export default function CalculatorScreen() {
   const insets = useSafeAreaInsets();
-  const { unit, inputMode, targetInput, setTargetInput, barWeight, inventory, maxSupportedWeight, result } = useCalculator();
+  const { unit, inputMode, targetInput, setTargetInput, barWeight, inventory, maxSupportedWeight, result, incrementPlateWeight } = useCalculator();
   const C = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
   const inputRef = useRef<TextInput>(null);
@@ -112,13 +112,10 @@ export default function CalculatorScreen() {
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
-  const selectedIncrement = useMemo(() => {
-    return (
-      inventory
-        .filter((p) => p.weight > 0)
-        .sort((a, b) => b.weight - a.weight)[0]?.weight ?? null
-    );
-  }, [inventory]);
+  const selectedIncrement = useMemo(
+    () => resolveIncrementPlateWeight(incrementPlateWeight, inventory),
+    [incrementPlateWeight, inventory]
+  );
 
   const maxTargetInput = useMemo(() => {
     if (inputMode === "perside") {
@@ -261,7 +258,7 @@ export default function CalculatorScreen() {
               style={({ pressed }) => [styles.adjBtn, styles.adjBtnMinus, pressed && styles.adjBtnPressed]}
               onPress={() => adjust(-1)}
               accessibilityRole="button"
-              accessibilityLabel={`Decrease weight by ${selectedIncrement * 2} ${unit}`}
+              accessibilityLabel={`Decrease weight by ${formatIncrementOptionLabel(selectedIncrement, unit)}`}
               accessibilityHint="Reduces the target weight"
             >
               {Platform.OS === "ios" && (
@@ -311,7 +308,7 @@ export default function CalculatorScreen() {
               style={({ pressed }) => [styles.adjBtn, styles.adjBtnPlus, pressed && styles.adjBtnPressed]}
               onPress={() => adjust(1)}
               accessibilityRole="button"
-              accessibilityLabel={`Increase weight by ${selectedIncrement * 2} ${unit}`}
+              accessibilityLabel={`Increase weight by ${formatIncrementOptionLabel(selectedIncrement, unit)}`}
               accessibilityHint="Increases the target weight"
             >
               {Platform.OS === "ios" && (

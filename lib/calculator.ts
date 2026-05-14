@@ -139,6 +139,33 @@ export const MAX_WEIGHT_KG = 1000;
 export const MAX_WEIGHT_LB = 2200;
 export const MAX_PLATES_PER_SIDE = 10;
 
+export function getIncrementPlateOptions(inventory: PlateEntry[]): number[] {
+  const options = new Set<number>();
+  for (const plate of inventory) {
+    if (plate.weight > 0 && plate.quantity > 0) {
+      options.add(plate.weight);
+    }
+  }
+  return [...options].sort((a, b) => b - a);
+}
+
+export function resolveIncrementPlateWeight(
+  selectedPlateWeight: number | null | undefined,
+  inventory: PlateEntry[],
+): number | null {
+  const options = getIncrementPlateOptions(inventory);
+  if (options.length === 0) return null;
+  if (typeof selectedPlateWeight === "number" && options.includes(selectedPlateWeight)) {
+    return selectedPlateWeight;
+  }
+  return options[0];
+}
+
+export function formatIncrementOptionLabel(plateWeight: number, unit: string): string {
+  const unitLabel = unit === "lb" ? "lbs" : unit;
+  return `${plateWeight * 2}${unitLabel} (2x${plateWeight})`;
+}
+
 export function getMaxSupportedTotalWeight(inventory: PlateEntry[], barWeight: number): number {
   const availablePlates = inventory
     .flatMap((plate) => {
@@ -341,4 +368,3 @@ export const BAR_PRESETS_LB = [
   { name: "Hex Bar", weight: 55 },
   { name: "Safety", weight: 45 },
 ];
-

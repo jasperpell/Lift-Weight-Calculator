@@ -10,6 +10,7 @@ import {
   Keyboard,
   PanResponder,
   Platform,
+  ActionSheetIOS,
   TextInput,
   Dimensions,
   ScrollView,
@@ -24,7 +25,15 @@ import { ColorPalette, getContrastTextColor } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
 import { SegmentControl } from "@/components/SegmentControl";
-import { PlateColorMode, PLATE_COLOR_OPTIONS, PR_ALGORITHM_LABELS, PR_ALGORITHMS } from "@/lib/calculator";
+import {
+  PlateColorMode,
+  PLATE_COLOR_OPTIONS,
+  PR_ALGORITHM_LABELS,
+  PR_ALGORITHMS,
+  formatIncrementOptionLabel,
+  getIncrementPlateOptions,
+  resolveIncrementPlateWeight,
+} from "@/lib/calculator";
 
 type SettingsPage = "barbell" | "pr" | "inventory";
 
@@ -121,15 +130,21 @@ function BarWeightAndroidModal({
 
 export function SettingsBottomSheet({ visible, onClose, page = "barbell" }: Props) {
   const insets = useSafeAreaInsets();
-  const { unit, setUnit, barWeight, setBarWeight, appearance, setAppearance, plateColorMode, setPlateColorMode, plateColorBase, setPlateColorBase, prAlgorithms, setPRAlgorithms } =
+  const { unit, setUnit, barWeight, setBarWeight, appearance, setAppearance, plateColorMode, setPlateColorMode, plateColorBase, setPlateColorBase, prAlgorithms, setPRAlgorithms, inventory, incrementPlateWeight, setIncrementPlateWeight } =
     useCalculator();
   const C = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
   const [sheetVisible, setSheetVisible] = useState(false);
   const [showBarWeightModal, setShowBarWeightModal] = useState(false);
+  const [showIncrementModal, setShowIncrementModal] = useState(false);
   const [swatchScrollX, setSwatchScrollX] = useState(0);
   const [swatchViewWidth, setSwatchViewWidth] = useState(0);
   const [swatchContentWidth, setSwatchContentWidth] = useState(0);
+  const incrementOptions = useMemo(() => getIncrementPlateOptions(inventory), [inventory]);
+  const selectedIncrement = useMemo(
+    () => resolveIncrementPlateWeight(incrementPlateWeight, inventory),
+    [incrementPlateWeight, inventory]
+  );
 
   const swatchEdgeOverlayDark =
     Platform.OS !== "ios"
@@ -153,6 +168,7 @@ export function SettingsBottomSheet({ visible, onClose, page = "barbell" }: Prop
   const animateCloseRef = useRef(() => {
     Keyboard.dismiss();
     setShowBarWeightModal(false);
+    setShowIncrementModal(false);
     Animated.parallel([
       Animated.timing(overlayOpacity, { toValue: 0, duration: 200, useNativeDriver: true }),
       Animated.timing(translateY, { toValue: SCREEN_HEIGHT, duration: 250, useNativeDriver: true }),
@@ -243,6 +259,28 @@ export function SettingsBottomSheet({ visible, onClose, page = "barbell" }: Prop
     }
   };
 
+  const handleIncrementPress = () => {
+    if (incrementOptions.length === 0) return;
+    if (Platform.OS === "ios") {
+      const optionLabels = incrementOptions.map((weight) => formatIncrementOptionLabel(weight, unit));
+      ActionSheetIOS.showActionSheetWithOptions(
+        {
+          title: "Increment buttons",
+          options: [...optionLabels, "Cancel"],
+          cancelButtonIndex: optionLabels.length,
+        },
+        (buttonIndex) => {
+          if (buttonIndex >= 0 && buttonIndex < incrementOptions.length) {
+            Haptics.selectionAsync();
+            setIncrementPlateWeight(incrementOptions[buttonIndex]);
+          }
+        }
+      );
+      return;
+    }
+    setShowIncrementModal(true);
+  };
+
   return (
     <Modal
       visible={sheetVisible}
@@ -307,6 +345,29 @@ export function SettingsBottomSheet({ visible, onClose, page = "barbell" }: Prop
               <View style={[StyleSheet.absoluteFill, styles.settingsRowBg]} />
               <Text style={styles.settingsRowLabel}>Bar weight</Text>
               <Text style={styles.settingsRowValue}>{barWeight} {unit}</Text>
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [styles.settingsRow, pressed && { opacity: 0.6 }]}
+              onPress={handleIncrementPress}
+              accessibilityRole="button"
+              accessibilityLabel="Increment buttons"
+              accessibilityHint="Tap to set increment amount for plus and minus buttons"
+              accessibilityValue={{
+                text: selectedIncrement ? formatIncrementOptionLabel(selectedIncrement, unit) : "Not available",
+              }}
+            >
+              {Platform.OS === "ios" && (
+                <BlurView
+                  intensity={70}
+                  tint={C.blurTintUltraThin}
+                  style={StyleSheet.absoluteFill}
+                />
+              )}
+              <View style={[StyleSheet.absoluteFill, styles.settingsRowBg]} />
+              <Text style={styles.settingsRowLabel}>Increment buttons</Text>
+              <Text style={styles.settingsRowValue}>
+                {selectedIncrement ? formatIncrementOptionLabel(selectedIncrement, unit) : "N/A"}
+              </Text>
             </Pressable>
           </View>
           )}
@@ -577,6 +638,39 @@ export function SettingsBottomSheet({ visible, onClose, page = "barbell" }: Prop
           styles={styles}
         />
       )}
+      {showIncrementModal && (
+        <Modal transparent animationType="fade" onRequestClose={() => setShowIncrementModal(false)}>
+          <Pressable style={styles.androidOverlay} onPress={() => setShowIncrementModal(false)}>
+            <Pressable style={styles.androidDialog} onPress={() => {}}>
+              <Text style={styles.androidDialogTitle}>Increment buttons</Text>
+              <View style={styles.incrementOptionList}>
+                {incrementOptions.map((weight, index) => {
+                  const isLast = index === incrementOptions.length - 1;
+                  const isSelected = selectedIncrement === weight;
+                  return (
+                    <React.Fragment key={weight}>
+                      <Pressable
+                        style={({ pressed }) => [styles.incrementOptionRow, pressed && { opacity: 0.6 }]}
+                        onPress={() => {
+                          Haptics.selectionAsync();
+                          setIncrementPlateWeight(weight);
+                          setShowIncrementModal(false);
+                        }}
+                        accessibilityRole="button"
+                        accessibilityLabel={formatIncrementOptionLabel(weight, unit)}
+                      >
+                        <Text style={styles.settingsRowLabel}>{formatIncrementOptionLabel(weight, unit)}</Text>
+                        {isSelected && <Ionicons name="checkmark" size={18} color={C.accent} />}
+                      </Pressable>
+                      {!isLast && <View style={styles.incrementOptionSeparator} />}
+                    </React.Fragment>
+                  );
+                })}
+              </View>
+            </Pressable>
+          </Pressable>
+        </Modal>
+      )}
     </Modal>
   );
 }
@@ -769,6 +863,25 @@ function makeStyles(C: ColorPalette) {
       fontSize: 16,
       fontFamily: "Inter_600SemiBold",
       color: "#fff",
+    },
+    incrementOptionList: {
+      borderRadius: 12,
+      overflow: "hidden",
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: C.glassBorder,
+      backgroundColor: C.glassBg,
+    },
+    incrementOptionRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingHorizontal: 14,
+      paddingVertical: 13,
+      minHeight: 44,
+    },
+    incrementOptionSeparator: {
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: C.glassBorder,
+      marginLeft: 14,
     },
     colorSwatchRow: {
       flexDirection: "row",

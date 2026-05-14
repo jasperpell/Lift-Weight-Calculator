@@ -1,6 +1,13 @@
 import test from "node:test";
 import assert from "node:assert";
-import { generateSpectrumColors, calculate, getMaxSupportedTotalWeight } from "./calculator";
+import {
+  generateSpectrumColors,
+  calculate,
+  getMaxSupportedTotalWeight,
+  getIncrementPlateOptions,
+  resolveIncrementPlateWeight,
+  formatIncrementOptionLabel,
+} from "./calculator";
 
 test("generateSpectrumColors deduplicates weights", () => {
   const weights = [45, 45, 35, 25, 25, 10];
@@ -129,4 +136,33 @@ test("inventory changes reduce the supported cap", () => {
 
   assert.ok(reducedCap < fullCap);
   assert.strictEqual(calculate(fullCap + 1, 45, fullInventory, fullCap, "lb").success, false);
+});
+
+test("getIncrementPlateOptions returns unique positive inventory weights in descending order", () => {
+  const options = getIncrementPlateOptions([
+    { weight: 45, quantity: 4 },
+    { weight: 25, quantity: 2 },
+    { weight: 25, quantity: 8 },
+    { weight: 10, quantity: 0 },
+    { weight: -5, quantity: 2 },
+  ]);
+
+  assert.deepStrictEqual(options, [45, 25]);
+});
+
+test("resolveIncrementPlateWeight keeps selected option when available and falls back to heaviest option", () => {
+  const inventory = [
+    { weight: 45, quantity: 4 },
+    { weight: 25, quantity: 2 },
+  ];
+
+  assert.strictEqual(resolveIncrementPlateWeight(25, inventory), 25);
+  assert.strictEqual(resolveIncrementPlateWeight(35, inventory), 45);
+  assert.strictEqual(resolveIncrementPlateWeight(null, inventory), 45);
+  assert.strictEqual(resolveIncrementPlateWeight(null, []), null);
+});
+
+test("formatIncrementOptionLabel formats total and plate pair text", () => {
+  assert.strictEqual(formatIncrementOptionLabel(45, "lb"), "90lbs (2x45)");
+  assert.strictEqual(formatIncrementOptionLabel(2.5, "kg"), "5kg (2x2.5)");
 });

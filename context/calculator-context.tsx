@@ -49,6 +49,8 @@ interface CalculatorContextValue {
   setPlateColorBase: (c: string) => void;
   prAlgorithms: PRAlgorithm[];
   setPRAlgorithms: (a: PRAlgorithm[]) => void;
+  incrementPlateWeight: number | null;
+  setIncrementPlateWeight: (w: number) => void;
 }
 
 const CalculatorContext = createContext<CalculatorContextValue | null>(null);
@@ -106,10 +108,13 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   const [plateColorMode, setPlateColorModeState] = useState<PlateColorMode>("rainbow");
   const [plateColorBase, setPlateColorBaseState] = useState<string>(DEFAULT_PLATE_COLOR_BASE);
   const [prAlgorithms, setPRAlgorithmsState] = useState<PRAlgorithm[]>([...PR_ALGORITHMS]);
+  const [incrementPlateWeightKg, setIncrementPlateWeightKgState] = useState<number | null>(null);
+  const [incrementPlateWeightLb, setIncrementPlateWeightLbState] = useState<number | null>(null);
   const skipInitialInventoryPersistWrites = useRef(0);
 
   const inventory = unit === "kg" ? kgInventory : lbInventory;
   const targetInput = unit === "kg" ? targetInputKg : targetInputLb;
+  const incrementPlateWeight = unit === "kg" ? incrementPlateWeightKg : incrementPlateWeightLb;
   const maxSupportedWeight = useMemo(
     () => getMaxSupportedTotalWeight(inventory, barWeight),
     [inventory, barWeight],
@@ -159,6 +164,17 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
           if (savedPRAlgorithms.length > 0) {
             setPRAlgorithmsState(savedPRAlgorithms);
           }
+
+          const savedIncrementPlateWeightKg =
+            typeof saved.incrementPlateWeightKg === "number" && saved.incrementPlateWeightKg > 0
+              ? saved.incrementPlateWeightKg
+              : null;
+          const savedIncrementPlateWeightLb =
+            typeof saved.incrementPlateWeightLb === "number" && saved.incrementPlateWeightLb > 0
+              ? saved.incrementPlateWeightLb
+              : null;
+          setIncrementPlateWeightKgState(savedIncrementPlateWeightKg);
+          setIncrementPlateWeightLbState(savedIncrementPlateWeightLb);
 
           const targets = initTargetInputs(savedUnit, savedBarWeight);
           setTargetInputKgState(targets.kg);
@@ -232,7 +248,7 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const persist = useCallback(
-    (patch: Partial<{ unit: Unit; inputMode: InputMode; barWeight: number; kgInventory: PlateEntry[]; lbInventory: PlateEntry[]; appearance: AppearanceMode; plateColorMode: PlateColorMode; plateColorBase: string; prAlgorithms: PRAlgorithm[] }>) => {
+    (patch: Partial<{ unit: Unit; inputMode: InputMode; barWeight: number; kgInventory: PlateEntry[]; lbInventory: PlateEntry[]; appearance: AppearanceMode; plateColorMode: PlateColorMode; plateColorBase: string; prAlgorithms: PRAlgorithm[]; incrementPlateWeightKg: number | null; incrementPlateWeightLb: number | null }>) => {
       AsyncStorage.getItem(STORAGE_KEY).then((raw) => {
         const current = raw ? JSON.parse(raw) : {};
         AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ ...current, ...patch }));
@@ -310,6 +326,17 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
     persist({ prAlgorithms: normalized });
   }, [persist]);
 
+  const setIncrementPlateWeight = useCallback((w: number) => {
+    if (!(w > 0)) return;
+    if (unit === "kg") {
+      setIncrementPlateWeightKgState(w);
+      persist({ incrementPlateWeightKg: w });
+    } else {
+      setIncrementPlateWeightLbState(w);
+      persist({ incrementPlateWeightLb: w });
+    }
+  }, [persist, unit]);
+
   const applyToUnitInventory = useCallback((updater: (prev: PlateEntry[]) => PlateEntry[]) => {
     if (unit === "kg") {
       setKgInventoryState((prev) => updater(prev));
@@ -378,8 +405,10 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
       setPlateColorBase,
       prAlgorithms,
       setPRAlgorithms,
+      incrementPlateWeight,
+      setIncrementPlateWeight,
     }),
-    [unit, setUnit, inputMode, targetInput, setTargetInput, barWeight, setBarWeight, inventory, maxSupportedWeight, updatePlateQuantity, addPlate, removePlate, resetInventory, result, appearance, setAppearance, plateColorMode, setPlateColorMode, plateColorBase, setPlateColorBase, prAlgorithms, setPRAlgorithms]
+    [unit, setUnit, inputMode, targetInput, setTargetInput, barWeight, setBarWeight, inventory, maxSupportedWeight, updatePlateQuantity, addPlate, removePlate, resetInventory, result, appearance, setAppearance, plateColorMode, setPlateColorMode, plateColorBase, setPlateColorBase, prAlgorithms, setPRAlgorithms, incrementPlateWeight, setIncrementPlateWeight]
   );
 
   return (

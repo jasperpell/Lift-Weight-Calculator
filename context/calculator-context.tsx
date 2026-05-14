@@ -327,7 +327,7 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   }, [persist]);
 
   const setIncrementPlateWeight = useCallback((w: number) => {
-    if (!(w > 0)) return;
+    if (!Number.isFinite(w) || w <= 0) return;
     if (unit === "kg") {
       setIncrementPlateWeightKgState(w);
       persist({ incrementPlateWeightKg: w });

@@ -162,7 +162,7 @@ export function resolveIncrementPlateWeight(
 }
 
 export function formatIncrementOptionLabel(plateWeight: number, unit: string): string {
-  const unitLabel = unit === "lb" ? "lbs" : unit;
+  const unitLabel = unit === "lb" ? "lbs" : unit === "kg" ? "kg" : "";
   return `${plateWeight * 2}${unitLabel} (2x${plateWeight})`;
 }
 

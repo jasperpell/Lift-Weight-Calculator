@@ -165,4 +165,5 @@ test("resolveIncrementPlateWeight keeps selected option when available and falls
 test("formatIncrementOptionLabel formats total and plate pair text", () => {
   assert.strictEqual(formatIncrementOptionLabel(45, "lb"), "90lbs (2x45)");
   assert.strictEqual(formatIncrementOptionLabel(2.5, "kg"), "5kg (2x2.5)");
+  assert.strictEqual(formatIncrementOptionLabel(45, "stone"), "90 (2x45)");
 });

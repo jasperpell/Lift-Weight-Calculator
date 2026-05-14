@@ -1,6 +1,53 @@
 import test from "node:test";
 import assert from "node:assert";
-import { generateSpectrumColors, calculate, getMaxSupportedTotalWeight } from "./calculator";
+import { generateSpectrumColors, calculate, getMaxSupportedTotalWeight, calculatePR } from "./calculator";
+
+test("calculatePR computes 1RM with default algorithms", () => {
+  const result = calculatePR(200, 5, []);
+
+  // Formulas for 200lb x 5:
+  // Epley: 200 * (1 + 5/30) = 233.33
+  // Brzycki: 200 * (36 / (37 - 5)) = 200 * 36 / 32 = 225
+  // Lombardi: 200 * (5 ^ 0.1) = 200 * 1.1746 = 234.92
+  // Average: (233.33 + 225 + 234.92) / 3 = 231.08 -> 231
+
+  assert.strictEqual(result.epley, 233);
+  assert.strictEqual(result.brzycki, 225);
+  assert.strictEqual(result.lombardi, 235);
+  assert.strictEqual(result.oneRepMax, 231);
+  assert.deepStrictEqual(result.algorithms, ["epley", "brzycki", "lombardi"]);
+});
+
+test("calculatePR filters active algorithms", () => {
+  const result = calculatePR(200, 5, ["epley", "brzycki"]);
+
+  // Formulas for 200lb x 5:
+  // Epley: 233.33
+  // Brzycki: 225
+  // Average: (233.33 + 225) / 2 = 229.165 -> 229
+
+  assert.strictEqual(result.epley, 233);
+  assert.strictEqual(result.brzycki, 225);
+  assert.strictEqual(result.lombardi, 235); // Always calculated but not used in average
+  assert.strictEqual(result.oneRepMax, 229);
+  assert.deepStrictEqual(result.algorithms, ["epley", "brzycki"]);
+});
+
+test("calculatePR handles high reps for Brzycki", () => {
+  // Brzycki should be null for reps >= 37
+  const result = calculatePR(100, 40, ["epley", "brzycki", "lombardi"]);
+
+  // Epley: 100 * (1 + 40/30) = 233.33 -> 233
+  // Brzycki: null
+  // Lombardi: 100 * (40 ^ 0.1) = 144.6 -> 145
+  // Average (only Epley & Lombardi used): (233.33 + 144.61) / 2 = 188.97 -> 189
+
+  assert.strictEqual(result.epley, 233);
+  assert.strictEqual(result.brzycki, null);
+  assert.strictEqual(result.lombardi, 145);
+  assert.strictEqual(result.oneRepMax, 189);
+  assert.deepStrictEqual(result.algorithms, ["epley", "brzycki", "lombardi"]);
+});
 
 test("generateSpectrumColors deduplicates weights", () => {
   const weights = [45, 45, 35, 25, 25, 10];

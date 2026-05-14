@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert";
-import { generateSpectrumColors, calculate, getMaxSupportedTotalWeight } from "./calculator";
+import { generateSpectrumColors, generateSolidColors, calculate, getMaxSupportedTotalWeight } from "./calculator";
 
 test("generateSpectrumColors deduplicates weights", () => {
   const weights = [45, 45, 35, 25, 25, 10];
@@ -129,4 +129,47 @@ test("inventory changes reduce the supported cap", () => {
 
   assert.ok(reducedCap < fullCap);
   assert.strictEqual(calculate(fullCap + 1, 45, fullInventory, fullCap, "lb").success, false);
+});
+
+test("generateSolidColors assigns the same solid color to all unique weights", () => {
+  const weights = [45, 35, 25, 10];
+  const solidHex = "#123456";
+  const colors = generateSolidColors(weights, solidHex);
+
+  const keys = Object.keys(colors).map(Number).sort((a, b) => b - a);
+  assert.deepStrictEqual(keys, [45, 35, 25, 10]);
+
+  for (const weight in colors) {
+    assert.strictEqual(colors[weight], solidHex);
+  }
+});
+
+test("generateSolidColors deduplicates weights", () => {
+  const weights = [45, 45, 25, 25, 10];
+  const solidHex = "#FF0000";
+  const colors = generateSolidColors(weights, solidHex);
+
+  const keys = Object.keys(colors).map(Number).sort((a, b) => b - a);
+  assert.deepStrictEqual(keys, [45, 25, 10]);
+
+  assert.strictEqual(colors[45], solidHex);
+  assert.strictEqual(colors[25], solidHex);
+  assert.strictEqual(colors[10], solidHex);
+});
+
+test("generateSolidColors handles a single weight", () => {
+  const weights = [45];
+  const solidHex = "#00FF00";
+  const colors = generateSolidColors(weights, solidHex);
+
+  assert.strictEqual(Object.keys(colors).length, 1);
+  assert.strictEqual(colors[45], solidHex);
+});
+
+test("generateSolidColors handles empty input", () => {
+  const weights: number[] = [];
+  const solidHex = "#0000FF";
+  const colors = generateSolidColors(weights, solidHex);
+
+  assert.deepStrictEqual(colors, {});
 });

@@ -271,6 +271,7 @@ export function calculate(
 export type PRAlgorithm = "epley" | "brzycki" | "lombardi";
 
 export const PR_ALGORITHMS: readonly PRAlgorithm[] = ["epley", "brzycki", "lombardi"];
+export const PR_ALGORITHMS_SET = new Set<string>(PR_ALGORITHMS);
 
 export const PR_ALGORITHM_LABELS: Record<PRAlgorithm, string> = {
   epley: "Epley",

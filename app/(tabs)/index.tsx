@@ -258,7 +258,11 @@ export default function CalculatorScreen() {
               style={({ pressed }) => [styles.adjBtn, styles.adjBtnMinus, pressed && styles.adjBtnPressed]}
               onPress={() => adjust(-1)}
               accessibilityRole="button"
-              accessibilityLabel={`Decrease weight by ${formatIncrementOptionLabel(selectedIncrement, unit)}`}
+              accessibilityLabel={
+                selectedIncrement !== null
+                  ? `Decrease weight by ${formatIncrementOptionLabel(selectedIncrement, unit)}`
+                  : "Decrease weight"
+              }
               accessibilityHint="Reduces the target weight"
             >
               {Platform.OS === "ios" && (
@@ -308,7 +312,11 @@ export default function CalculatorScreen() {
               style={({ pressed }) => [styles.adjBtn, styles.adjBtnPlus, pressed && styles.adjBtnPressed]}
               onPress={() => adjust(1)}
               accessibilityRole="button"
-              accessibilityLabel={`Increase weight by ${formatIncrementOptionLabel(selectedIncrement, unit)}`}
+              accessibilityLabel={
+                selectedIncrement !== null
+                  ? `Increase weight by ${formatIncrementOptionLabel(selectedIncrement, unit)}`
+                  : "Increase weight"
+              }
               accessibilityHint="Increases the target weight"
             >
               {Platform.OS === "ios" && (

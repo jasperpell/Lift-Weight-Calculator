@@ -175,6 +175,34 @@ function escapeHtml(str: string): string {
   });
 }
 
+export function isHostAllowed(host: string): boolean {
+  const allowedHosts = new Set<string>();
+
+  if (process.env.REPLIT_DEV_DOMAIN) {
+    allowedHosts.add(process.env.REPLIT_DEV_DOMAIN.toLowerCase());
+  }
+
+  if (process.env.REPLIT_DOMAINS) {
+    process.env.REPLIT_DOMAINS.split(",").forEach((d) => {
+      allowedHosts.add(d.trim().toLowerCase());
+    });
+  }
+
+  const hostName = host.split(":")[0].toLowerCase();
+
+  if (allowedHosts.has(hostName)) {
+    return true;
+  }
+
+  if (process.env.NODE_ENV !== "production") {
+    if (hostName === "localhost" || hostName === "127.0.0.1") {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 function serveLandingPage({
   req,
   res,
@@ -189,7 +217,13 @@ function serveLandingPage({
   const forwardedProto = req.header("x-forwarded-proto");
   const protocol = forwardedProto || req.protocol || "https";
   const forwardedHost = req.header("x-forwarded-host");
-  const host = forwardedHost || req.get("host");
+  const host = forwardedHost || req.get("host") || "";
+
+  if (!isHostAllowed(host)) {
+    res.status(400).send("Bad Request: Unauthorized Host");
+    return;
+  }
+
   const baseUrl = escapeHtml(`${protocol}://${host}`);
   const expsUrl = escapeHtml(`${host}`);
   const escapedAppName = escapeHtml(appName);

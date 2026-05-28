@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert";
-import { generateSpectrumColors, calculate } from "./calculator";
+import { generateSpectrumColors, calculate, getAccentColor } from "./calculator";
 
 test("generateSpectrumColors deduplicates weights", () => {
   const weights = [45, 45, 35, 25, 25, 10];
@@ -93,4 +93,19 @@ test("calculate respects maxTotalWeight limit", () => {
   assert.deepStrictEqual(result3.plates, []);
   assert.strictEqual(result3.leftover, 0);
   assert.strictEqual(result3.errorMessage, "Target exceeds the maximum supported weight of 30 lb");
+});
+
+test("getAccentColor returns red for rainbow mode", () => {
+  assert.strictEqual(getAccentColor("rainbow", "#000000"), "#FF453A");
+  assert.strictEqual(getAccentColor("rainbow", "#0A84FF"), "#FF453A");
+});
+
+test("getAccentColor returns base color for gradient mode", () => {
+  assert.strictEqual(getAccentColor("gradient", "#0A84FF"), "#0A84FF");
+  assert.strictEqual(getAccentColor("gradient", "#32D74B"), "#32D74B");
+});
+
+test("getAccentColor returns base color for solid mode", () => {
+  assert.strictEqual(getAccentColor("solid", "#0A84FF"), "#0A84FF");
+  assert.strictEqual(getAccentColor("solid", "#BF5AF2"), "#BF5AF2");
 });

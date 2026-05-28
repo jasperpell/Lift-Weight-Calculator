@@ -5,6 +5,7 @@ import {
   StyleSheet,
   ScrollView,
   Pressable,
+  GestureResponderEvent,
   TextInput,
   Alert,
   Modal,
@@ -315,11 +316,11 @@ export default function InventoryScreen() {
 
   const totalPlates = inventory.reduce((acc, p) => acc + p.quantity, 0);
 
-  const handleSettingsPressIn = useCallback((event) => {
+  const handleSettingsPressIn = useCallback((event: GestureResponderEvent) => {
     settingsPressStartRef.current = event.nativeEvent.timestamp ?? Date.now();
   }, []);
 
-  const handleSettingsPress = useCallback((event) => {
+  const handleSettingsPress = useCallback((event: GestureResponderEvent) => {
     const pressDuration = (event.nativeEvent.timestamp ?? Date.now()) - settingsPressStartRef.current;
     if (pressDuration >= SETTINGS_LONG_PRESS_MS) {
       return;

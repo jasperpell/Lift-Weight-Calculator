@@ -5,6 +5,7 @@ import {
   StyleSheet,
   TextInput,
   Pressable,
+  GestureResponderEvent,
   Platform,
   Keyboard,
   Alert,
@@ -195,11 +196,11 @@ export default function CalculatorScreen() {
   const TAB_BAR_HEIGHT = Platform.OS === "web" ? 84 : 49;
   const footerPad = TAB_BAR_HEIGHT + insets.bottom;
 
-  const handleSettingsPressIn = useCallback((event) => {
+  const handleSettingsPressIn = useCallback((event: GestureResponderEvent) => {
     settingsPressStartRef.current = event.nativeEvent.timestamp ?? Date.now();
   }, []);
 
-  const handleSettingsPress = useCallback((event) => {
+  const handleSettingsPress = useCallback((event: GestureResponderEvent) => {
     const pressDuration = (event.nativeEvent.timestamp ?? Date.now()) - settingsPressStartRef.current;
     if (pressDuration >= SETTINGS_LONG_PRESS_MS) {
       return;

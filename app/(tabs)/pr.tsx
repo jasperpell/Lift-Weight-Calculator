@@ -4,6 +4,7 @@ import {
   Text,
   StyleSheet,
   Pressable,
+  GestureResponderEvent,
   Platform,
   ScrollView,
   Alert,
@@ -124,11 +125,11 @@ export default function PRScreen() {
     return calculatePR(weightNum, reps, prAlgorithms);
   }, [weightNum, reps, prAlgorithms, hasValidInput]);
 
-  const handleSettingsPressIn = useCallback((event) => {
+  const handleSettingsPressIn = useCallback((event: GestureResponderEvent) => {
     settingsPressStartRef.current = event.nativeEvent.timestamp ?? Date.now();
   }, []);
 
-  const handleSettingsPress = useCallback((event) => {
+  const handleSettingsPress = useCallback((event: GestureResponderEvent) => {
     const pressDuration = (event.nativeEvent.timestamp ?? Date.now()) - settingsPressStartRef.current;
     if (pressDuration >= SETTINGS_LONG_PRESS_MS) {
       return;

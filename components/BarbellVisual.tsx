@@ -412,9 +412,10 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   const leftPlates = [...expanded].reverse();
   const rightPlates = expanded;
 
-  const sortedDistinctWeights = Array.from(
-    new Set(displayedPlates.map((p) => p.weight))
-  ).sort((a, b) => b - a);
+  const sortedDistinctWeights = useMemo(
+    () => [...new Set(displayedPlates.map((p) => p.weight))].sort((a, b) => b - a),
+    [displayedPlates]
+  );
 
   const summaryOpacity = useSharedValue(1);
   const [displayedPerSideWeight, setDisplayedPerSideWeight] = useState<number | undefined>(perSideWeight);

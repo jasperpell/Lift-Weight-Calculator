@@ -15,6 +15,7 @@ import {
   PlateColorMode,
   PRAlgorithm,
   PR_ALGORITHMS,
+  PR_ALGORITHMS_SET,
   calculate,
   DEFAULT_PLATE_COLOR_BASE,
   getMaxSupportedTotalWeight,
@@ -271,10 +272,14 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   }, [persist]);
 
   const setPRAlgorithms = useCallback((a: PRAlgorithm[]) => {
-    const normalized = a.filter(
-      (alg, index, self) =>
-        PR_ALGORITHMS.includes(alg) && self.indexOf(alg) === index,
-    );
+    const seen = new Set();
+    const normalized = a.filter((alg) => {
+      if (PR_ALGORITHMS_SET.has(alg) && !seen.has(alg)) {
+        seen.add(alg);
+        return true;
+      }
+      return false;
+    });
     if (normalized.length === 0) return;
     setPRAlgorithmsState(normalized);
     persist({ prAlgorithms: normalized });

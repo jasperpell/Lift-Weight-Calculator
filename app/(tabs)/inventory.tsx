@@ -236,12 +236,11 @@ export default function InventoryScreen() {
   const [showSettings, setShowSettings] = useState(false);
 
   const colorMap = useMemo(() => {
-    const sortedPositiveWeights = [...inventory]
-      .filter((p) => p.weight > 0)
-      .sort((a, b) => b.weight - a.weight)
-      .map((p) => p.weight);
-
-    const uniqueWeights = Array.from(new Set(sortedPositiveWeights));
+    const uniqueWeights = [...new Set(
+      inventory
+        .filter((p) => p.weight > 0)
+        .map((p) => p.weight)
+    )].sort((a, b) => b - a);
 
     if (plateColorMode === "gradient" && plateColorBase) {
       return generateGradientColors(uniqueWeights, plateColorBase);

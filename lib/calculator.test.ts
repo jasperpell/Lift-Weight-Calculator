@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert";
-import { generateSpectrumColors, calculate } from "./calculator";
+import { generateSpectrumColors, generateSolidColors, calculate } from "./calculator";
 
 test("generateSpectrumColors deduplicates weights", () => {
   const weights = [45, 45, 35, 25, 25, 10];
@@ -93,4 +93,43 @@ test("calculate respects maxTotalWeight limit", () => {
   assert.deepStrictEqual(result3.plates, []);
   assert.strictEqual(result3.leftover, 0);
   assert.strictEqual(result3.errorMessage, "Target exceeds the maximum supported weight of 30 lb");
+});
+
+test("generateSolidColors maps multiple weights to the same color", () => {
+  const weights = [45, 35, 25, 10];
+  const color = "#FF0000";
+  const colors = generateSolidColors(weights, color);
+
+  assert.strictEqual(Object.keys(colors).length, 4);
+  assert.strictEqual(colors[45], color);
+  assert.strictEqual(colors[35], color);
+  assert.strictEqual(colors[25], color);
+  assert.strictEqual(colors[10], color);
+});
+
+test("generateSolidColors deduplicates weights", () => {
+  const weights = [45, 45, 35, 35];
+  const color = "#00FF00";
+  const colors = generateSolidColors(weights, color);
+
+  assert.strictEqual(Object.keys(colors).length, 2);
+  assert.strictEqual(colors[45], color);
+  assert.strictEqual(colors[35], color);
+});
+
+test("generateSolidColors handles single weight", () => {
+  const weights = [45];
+  const color = "#0000FF";
+  const colors = generateSolidColors(weights, color);
+
+  assert.strictEqual(Object.keys(colors).length, 1);
+  assert.strictEqual(colors[45], color);
+});
+
+test("generateSolidColors handles empty input", () => {
+  const weights: number[] = [];
+  const color = "#FFFFFF";
+  const colors = generateSolidColors(weights, color);
+
+  assert.deepStrictEqual(colors, {});
 });

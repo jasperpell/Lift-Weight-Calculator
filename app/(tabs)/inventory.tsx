@@ -14,7 +14,7 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import { BlurView } from "expo-blur";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import Constants from "expo-constants";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import Animated, { FadeInDown, FadeOutUp, Layout } from "react-native-reanimated";
@@ -231,7 +231,6 @@ const SETTINGS_LONG_PRESS_MS = 700;
 
 export default function InventoryScreen() {
   const insets = useSafeAreaInsets();
-  const router = useRouter();
   const { unit, inventory, updatePlateQuantity, addPlate, removePlate, resetInventory, plateColorMode, plateColorBase } = useCalculator();
   const C = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
@@ -331,8 +330,12 @@ export default function InventoryScreen() {
 
   const handleSettingsLongPress = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    router.push("/about");
-  }, [router]);
+    const appVersion =
+      Constants.expoConfig?.version ?? Constants.manifest?.version ?? "unknown";
+    const extra = Constants.expoConfig?.extra as { lastUpdated?: string } | undefined;
+    const lastUpdated = extra?.lastUpdated ?? "unknown";
+    Alert.alert("About", `Version ${appVersion}\nLast updated ${lastUpdated}`);
+  }, []);
 
   return (
     <View style={styles.root}>

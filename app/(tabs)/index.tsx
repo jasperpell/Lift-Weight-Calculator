@@ -14,7 +14,8 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import { BlurView } from "expo-blur";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect } from "expo-router";
+import Constants from "expo-constants";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import Animated, { FadeIn } from "react-native-reanimated";
@@ -102,7 +103,6 @@ export default function CalculatorScreen() {
   const C = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
   const inputRef = useRef<TextInput>(null);
-  const router = useRouter();
   const [showAndroidPrompt, setShowAndroidPrompt] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [isFocused, setIsFocused] = useState(true);
@@ -211,8 +211,12 @@ export default function CalculatorScreen() {
 
   const handleSettingsLongPress = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    router.push("/about");
-  }, [router]);
+    const appVersion =
+      Constants.expoConfig?.version ?? Constants.manifest?.version ?? "unknown";
+    const extra = Constants.expoConfig?.extra as { lastUpdated?: string } | undefined;
+    const lastUpdated = extra?.lastUpdated ?? "unknown";
+    Alert.alert("About", `Version ${appVersion}\nLast updated ${lastUpdated}`);
+  }, []);
 
   return (
     <View style={styles.root}>

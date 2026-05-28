@@ -101,7 +101,8 @@ function setupRequestLogging(app: express.Application) {
 
           const sanitized: Record<string, any> = {};
           for (const key in obj) {
-            if (sensitiveKeys.some(k => key.toLowerCase().includes(k))) {
+            const lowerKey = key.toLowerCase();
+            if (sensitiveKeys.some(k => lowerKey.includes(k))) {
               sanitized[key] = '[REDACTED]';
             } else {
               sanitized[key] = sanitize(obj[key]);

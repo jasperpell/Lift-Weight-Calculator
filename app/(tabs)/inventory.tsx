@@ -20,7 +20,7 @@ import Animated, { FadeInDown, FadeOutUp, Layout } from "react-native-reanimated
 import { ColorPalette, getContrastTextColor } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
-import { generateSpectrumColors, generateGradientColors, generateSolidColors } from "@/lib/calculator";
+import { getColorMap } from "@/lib/calculator";
 import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
 
 function PlateRow({
@@ -243,13 +243,7 @@ export default function InventoryScreen() {
 
     const uniqueWeights = Array.from(new Set(sortedPositiveWeights));
 
-    if (plateColorMode === "gradient" && plateColorBase) {
-      return generateGradientColors(uniqueWeights, plateColorBase);
-    }
-    if (plateColorMode === "solid" && plateColorBase) {
-      return generateSolidColors(uniqueWeights, plateColorBase);
-    }
-    return generateSpectrumColors(uniqueWeights);
+    return getColorMap(uniqueWeights, plateColorMode, plateColorBase);
   }, [inventory, plateColorMode, plateColorBase]);
 
   const handleResetPress = () => {

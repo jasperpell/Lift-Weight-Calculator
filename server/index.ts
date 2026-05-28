@@ -152,6 +152,33 @@ function escapeHtml(str: string): string {
   });
 }
 
+function isHostAllowed(host: string | undefined): boolean {
+  if (!host) return false;
+
+  // Remove port if present
+  const hostName = host.split(":")[0];
+
+  const allowedHosts = new Set<string>();
+
+  if (process.env.REPLIT_DEV_DOMAIN) {
+    allowedHosts.add(process.env.REPLIT_DEV_DOMAIN);
+  }
+
+  if (process.env.REPLIT_DOMAINS) {
+    process.env.REPLIT_DOMAINS.split(",").forEach((d) => {
+      allowedHosts.add(d.trim());
+    });
+  }
+
+  // Always allow localhost in development
+  if (process.env.NODE_ENV !== "production") {
+    allowedHosts.add("localhost");
+    allowedHosts.add("127.0.0.1");
+  }
+
+  return allowedHosts.has(hostName);
+}
+
 function serveLandingPage({
   req,
   res,
@@ -167,6 +194,12 @@ function serveLandingPage({
   const protocol = forwardedProto || req.protocol || "https";
   const forwardedHost = req.header("x-forwarded-host");
   const host = forwardedHost || req.get("host");
+
+  if (!isHostAllowed(host)) {
+    log(`Blocked request with suspicious host: ${host}`);
+    return res.status(400).send("Bad Request: Invalid Host");
+  }
+
   const baseUrl = escapeHtml(`${protocol}://${host}`);
   const expsUrl = escapeHtml(`${host}`);
   const escapedAppName = escapeHtml(appName);

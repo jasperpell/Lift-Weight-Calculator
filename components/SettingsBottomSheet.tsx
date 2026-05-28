@@ -137,6 +137,7 @@ export function SettingsBottomSheet({ visible, onClose, page = "barbell" }: Prop
   const [sheetVisible, setSheetVisible] = useState(false);
   const [showBarWeightModal, setShowBarWeightModal] = useState(false);
   const [showIncrementModal, setShowIncrementModal] = useState(false);
+  const isDialogVisible = showBarWeightModal || showIncrementModal;
   const [swatchScrollX, setSwatchScrollX] = useState(0);
   const [swatchViewWidth, setSwatchViewWidth] = useState(0);
   const [swatchContentWidth, setSwatchContentWidth] = useState(0);
@@ -294,9 +295,9 @@ export function SettingsBottomSheet({ visible, onClose, page = "barbell" }: Prop
 
       <Animated.View
         style={[styles.sheetWrap, { transform: [{ translateY }] }]}
-        pointerEvents="box-none"
+        pointerEvents={isDialogVisible ? "none" : "box-none"}
       >
-        <View style={styles.sheet} {...panResponder.panHandlers}>
+        <View style={styles.sheet} pointerEvents={isDialogVisible ? "none" : "auto"} {...panResponder.panHandlers}>
           {Platform.OS === "ios" && (
             <BlurView
               intensity={100}
@@ -810,7 +811,7 @@ function makeStyles(C: ColorPalette) {
       color: C.accent,
     },
     androidOverlay: {
-      flex: 1,
+      ...StyleSheet.absoluteFillObject,
       backgroundColor: "rgba(0,0,0,0.5)",
       alignItems: "center",
       justifyContent: "center",

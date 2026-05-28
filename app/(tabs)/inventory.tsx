@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useRef } from "react";
+import React, { useMemo, useState, useRef, useCallback } from "react";
 import {
   View,
   Text,
@@ -314,20 +314,20 @@ export default function InventoryScreen() {
 
   const totalPlates = inventory.reduce((acc, p) => acc + p.quantity, 0);
 
-  const handleSettingsPress = () => {
+  const handleSettingsPress = useCallback(() => {
     if (settingsLongPressRef.current) {
       settingsLongPressRef.current = false;
       return;
     }
     Haptics.selectionAsync();
     setShowSettings(true);
-  };
+  }, [setShowSettings]);
 
-  const handleSettingsLongPress = () => {
+  const handleSettingsLongPress = useCallback(() => {
     settingsLongPressRef.current = true;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     router.push("/about");
-  };
+  }, [router]);
 
   return (
     <View style={styles.root}>

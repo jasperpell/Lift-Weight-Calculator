@@ -226,6 +226,7 @@ function AddPlateModalAndroid({
 }
 
 const HIT_SLOP = { top: 4, bottom: 4, left: 4, right: 4 };
+const SETTINGS_LONG_PRESS_MS = 700;
 
 export default function InventoryScreen() {
   const insets = useSafeAreaInsets();
@@ -236,7 +237,7 @@ export default function InventoryScreen() {
   const [showAndroidModal, setShowAndroidModal] = useState(false);
   const [showResetModal, setShowResetModal] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
-  const settingsLongPressRef = useRef(false);
+  const settingsPressStartRef = useRef(0);
 
   const colorMap = useMemo(() => {
     const sortedPositiveWeights = [...inventory]
@@ -314,9 +315,13 @@ export default function InventoryScreen() {
 
   const totalPlates = inventory.reduce((acc, p) => acc + p.quantity, 0);
 
-  const handleSettingsPress = useCallback(() => {
-    if (settingsLongPressRef.current) {
-      settingsLongPressRef.current = false;
+  const handleSettingsPressIn = useCallback((event) => {
+    settingsPressStartRef.current = event.nativeEvent.timestamp ?? Date.now();
+  }, []);
+
+  const handleSettingsPress = useCallback((event) => {
+    const pressDuration = (event.nativeEvent.timestamp ?? Date.now()) - settingsPressStartRef.current;
+    if (pressDuration >= SETTINGS_LONG_PRESS_MS) {
       return;
     }
     Haptics.selectionAsync();
@@ -324,7 +329,6 @@ export default function InventoryScreen() {
   }, [setShowSettings]);
 
   const handleSettingsLongPress = useCallback(() => {
-    settingsLongPressRef.current = true;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     router.push("/about");
   }, [router]);
@@ -353,9 +357,10 @@ export default function InventoryScreen() {
               <Pressable
                 style={({ pressed }) => [styles.glassButton, pressed && { opacity: 0.7 }]}
                 hitSlop={HIT_SLOP}
+                onPressIn={handleSettingsPressIn}
                 onPress={handleSettingsPress}
                 onLongPress={handleSettingsLongPress}
-                delayLongPress={700}
+                delayLongPress={SETTINGS_LONG_PRESS_MS}
                 accessibilityRole="button"
                 accessibilityLabel="Settings"
                 accessibilityHint="Open settings"

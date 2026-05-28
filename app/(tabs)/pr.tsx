@@ -34,6 +34,7 @@ if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental
 const MIN_REPS = 1;
 const MAX_REPS = 36;
 const MIN_WEIGHT = 0.5;
+const SETTINGS_LONG_PRESS_MS = 700;
 
 function WeightInputAndroidModal({
   unit,
@@ -109,7 +110,7 @@ export default function PRScreen() {
   const [showSettings, setShowSettings] = useState(false);
   const [showWeightModal, setShowWeightModal] = useState(false);
   const [breakdownOpen, setBreakdownOpen] = useState(false);
-  const settingsLongPressRef = useRef(false);
+  const settingsPressStartRef = useRef(0);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const TAB_BAR_HEIGHT = Platform.OS === "web" ? 84 : 49;
@@ -123,9 +124,13 @@ export default function PRScreen() {
     return calculatePR(weightNum, reps, prAlgorithms);
   }, [weightNum, reps, prAlgorithms, hasValidInput]);
 
-  const handleSettingsPress = useCallback(() => {
-    if (settingsLongPressRef.current) {
-      settingsLongPressRef.current = false;
+  const handleSettingsPressIn = useCallback((event) => {
+    settingsPressStartRef.current = event.nativeEvent.timestamp ?? Date.now();
+  }, []);
+
+  const handleSettingsPress = useCallback((event) => {
+    const pressDuration = (event.nativeEvent.timestamp ?? Date.now()) - settingsPressStartRef.current;
+    if (pressDuration >= SETTINGS_LONG_PRESS_MS) {
       return;
     }
     Haptics.selectionAsync();
@@ -133,7 +138,6 @@ export default function PRScreen() {
   }, [setShowSettings]);
 
   const handleSettingsLongPress = useCallback(() => {
-    settingsLongPressRef.current = true;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     router.push("/about");
   }, [router]);
@@ -197,9 +201,10 @@ export default function PRScreen() {
             <Pressable
               style={({ pressed }) => [styles.settingsBtn, pressed && { opacity: 0.7 }]}
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+              onPressIn={handleSettingsPressIn}
               onPress={handleSettingsPress}
               onLongPress={handleSettingsLongPress}
-              delayLongPress={700}
+              delayLongPress={SETTINGS_LONG_PRESS_MS}
               accessibilityRole="button"
               accessibilityLabel="Open settings"
             >

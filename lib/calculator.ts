@@ -182,7 +182,7 @@ export function calculate(
     };
   }
 
-  const allWeights = [...inventory]
+  const allWeights = inventory
     .filter((p) => p.weight > 0)
     .map((p) => p.weight)
     .sort((a, b) => b - a);
@@ -195,7 +195,7 @@ export function calculate(
     colorMap = generateSpectrumColors(allWeights);
   }
 
-  const sorted = [...inventory]
+  const sorted = inventory
     .filter((p) => p.quantity > 0 && p.weight > 0)
     .sort((a, b) => b.weight - a.weight);
 

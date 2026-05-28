@@ -1,6 +1,9 @@
 export function redirectSystemPath({
-  path,
-  initial,
-}: { path: string; initial: boolean }) {
+  path: _path,
+  initial: _initial,
+}: {
+  path: string;
+  initial: boolean;
+}) {
   return '/';
 }

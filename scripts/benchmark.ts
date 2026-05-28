@@ -4,7 +4,6 @@ import { MemStorage } from "../server/storage";
 async function runBenchmark() {
   const storage = new MemStorage();
 
-  console.log("Seeding data...");
   for (let i = 0; i < 100000; i++) {
     await storage.createUser({
       username: `user${i}`,

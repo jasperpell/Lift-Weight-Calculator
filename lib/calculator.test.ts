@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert";
-import { generateSpectrumColors, calculate } from "./calculator";
+import { generateSpectrumColors, calculate, calculatePR, PR_ALGORITHMS } from "./calculator";
 
 test("generateSpectrumColors deduplicates weights", () => {
   const weights = [45, 45, 35, 25, 25, 10];
@@ -93,4 +93,52 @@ test("calculate respects maxTotalWeight limit", () => {
   assert.deepStrictEqual(result3.plates, []);
   assert.strictEqual(result3.leftover, 0);
   assert.strictEqual(result3.errorMessage, "Target exceeds the maximum supported weight of 30 lb");
+});
+
+test("calculatePR: standard case (100kg for 10 reps)", () => {
+  const result = calculatePR(100, 10, ["epley", "brzycki", "lombardi"]);
+  // Epley: 100 * (1 + 10/30) = 133.33... -> 133
+  // Brzycki: 100 * (36 / (37 - 10)) = 100 * (36 / 27) = 133.33... -> 133
+  // Lombardi: 100 * (10 ^ 0.1) = 100 * 1.2589... = 125.89... -> 126
+  // Average: (133.33 + 133.33 + 125.89) / 3 = 130.85 -> 131
+  assert.strictEqual(result.oneRepMax, 131);
+  assert.strictEqual(result.epley, 133);
+  assert.strictEqual(result.brzycki, 133);
+  assert.strictEqual(result.lombardi, 126);
+});
+
+test("calculatePR: single algorithm selection", () => {
+  const result = calculatePR(100, 10, ["epley"]);
+  assert.strictEqual(result.oneRepMax, 133);
+  assert.deepStrictEqual(result.algorithms, ["epley"]);
+});
+
+test("calculatePR: defaults to all algorithms when empty", () => {
+  const result = calculatePR(100, 10, []);
+  assert.deepStrictEqual(result.algorithms, [...PR_ALGORITHMS]);
+  assert.strictEqual(result.oneRepMax, 131);
+});
+
+test("calculatePR: high reps (reps >= 37) excludes Brzycki", () => {
+  const result = calculatePR(100, 40, ["epley", "brzycki", "lombardi"]);
+  // Epley: 100 * (1 + 40/30) = 233.33... -> 233
+  // Brzycki: null
+  // Lombardi: 100 * (40 ^ 0.1) = 100 * 1.4461... = 144.61... -> 145
+  // Average of Epley and Lombardi: (233.33... + 144.61...) / 2 = 188.97... -> 189
+  assert.strictEqual(result.brzycki, null);
+  assert.strictEqual(result.epley, 233);
+  assert.strictEqual(result.lombardi, 145);
+  assert.strictEqual(result.oneRepMax, 189);
+});
+
+test("calculatePR: 1-rep case", () => {
+  const result = calculatePR(100, 1, ["epley", "brzycki", "lombardi"]);
+  // Epley: 100 * (1 + 1/30) = 103.33... -> 103
+  // Brzycki: 100 * (36 / (37 - 1)) = 100 * (36/36) = 100
+  // Lombardi: 100 * (1 ^ 0.1) = 100
+  // Average: (103.33... + 100 + 100) / 3 = 101.11... -> 101
+  assert.strictEqual(result.epley, 103);
+  assert.strictEqual(result.brzycki, 100);
+  assert.strictEqual(result.lombardi, 100);
+  assert.strictEqual(result.oneRepMax, 101);
 });

@@ -1,4 +1,4 @@
-import { Alert } from "react-native";
+import { Alert, Platform } from "react-native";
 import Constants from "expo-constants";
 import * as Updates from "expo-updates";
 
@@ -14,6 +14,12 @@ const formatUpdatedAt = (date: Date | null) => {
 export function showDevMenuAlert() {
   const version = Constants.expoConfig?.version ?? "Unknown";
   const updateCreatedAt = formatUpdatedAt(Updates.createdAt ?? null);
+  const message = `Version: ${version}\nLast updated: ${updateCreatedAt}`;
 
-  Alert.alert("About", `Version: ${version}\nLast updated: ${updateCreatedAt}`);
+  if (Platform.OS === "web" && typeof globalThis.alert === "function") {
+    globalThis.alert(`About\n\n${message}`);
+    return;
+  }
+
+  Alert.alert("About", message);
 }

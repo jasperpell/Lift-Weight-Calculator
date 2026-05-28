@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useCallback, useRef } from "react";
 import {
   View,
   Text,
@@ -21,6 +21,7 @@ import { ColorPalette, getContrastTextColor } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
 import { generateSpectrumColors, generateGradientColors, generateSolidColors } from "@/lib/calculator";
+import { showDevMenuAlert } from "@/lib/dev-menu";
 import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
 
 function PlateRow({
@@ -231,9 +232,28 @@ export default function InventoryScreen() {
   const { unit, inventory, updatePlateQuantity, addPlate, removePlate, resetInventory, plateColorMode, plateColorBase } = useCalculator();
   const C = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
+  const devMenuLongPressRef = useRef(false);
   const [showAndroidModal, setShowAndroidModal] = useState(false);
   const [showResetModal, setShowResetModal] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+
+  const handleSettingsPressIn = useCallback(() => {
+    devMenuLongPressRef.current = false;
+  }, []);
+
+  const handleSettingsLongPress = useCallback(() => {
+    devMenuLongPressRef.current = true;
+    showDevMenuAlert();
+  }, []);
+
+  const handleSettingsPress = useCallback(() => {
+    if (devMenuLongPressRef.current) {
+      devMenuLongPressRef.current = false;
+      return;
+    }
+    Haptics.selectionAsync();
+    setShowSettings(true);
+  }, [setShowSettings]);
 
   const colorMap = useMemo(() => {
     const sortedPositiveWeights = [...inventory]
@@ -335,10 +355,10 @@ export default function InventoryScreen() {
               <Pressable
                 style={({ pressed }) => [styles.glassButton, pressed && { opacity: 0.7 }]}
                 hitSlop={HIT_SLOP}
-                onPress={() => {
-                  Haptics.selectionAsync();
-                  setShowSettings(true);
-                }}
+                onPressIn={handleSettingsPressIn}
+                onLongPress={handleSettingsLongPress}
+                delayLongPress={600}
+                onPress={handleSettingsPress}
                 accessibilityRole="button"
                 accessibilityLabel="Settings"
                 accessibilityHint="Open settings"

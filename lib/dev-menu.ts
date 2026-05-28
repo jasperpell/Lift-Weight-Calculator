@@ -1,0 +1,15 @@
+import { Alert } from "react-native";
+import Constants from "expo-constants";
+import * as Updates from "expo-updates";
+
+const formatUpdatedAt = (date: Date | null) => {
+  if (!date) return "Unavailable";
+  return date.toLocaleString();
+};
+
+export function showDevMenuAlert() {
+  const version = Constants.expoConfig?.version ?? "Unknown";
+  const updatedAt = formatUpdatedAt(Updates.createdAt);
+
+  Alert.alert("About", `Version: ${version}\nLast updated: ${updatedAt}`);
+}

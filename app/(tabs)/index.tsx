@@ -22,6 +22,7 @@ import { ColorPalette, getContrastTextColor } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
 import { calculate } from "@/lib/calculator";
+import { showDevMenuAlert } from "@/lib/dev-menu";
 import { BarbellVisual } from "@/components/BarbellVisual";
 import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
 
@@ -99,6 +100,7 @@ export default function CalculatorScreen() {
   const C = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
   const inputRef = useRef<TextInput>(null);
+  const devMenuLongPressRef = useRef(false);
   const [showAndroidPrompt, setShowAndroidPrompt] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [isFocused, setIsFocused] = useState(true);
@@ -109,6 +111,24 @@ export default function CalculatorScreen() {
       return () => setIsFocused(false);
     }, [])
   );
+
+  const handleSettingsPressIn = useCallback(() => {
+    devMenuLongPressRef.current = false;
+  }, []);
+
+  const handleSettingsLongPress = useCallback(() => {
+    devMenuLongPressRef.current = true;
+    showDevMenuAlert();
+  }, []);
+
+  const handleSettingsPress = useCallback(() => {
+    if (devMenuLongPressRef.current) {
+      devMenuLongPressRef.current = false;
+      return;
+    }
+    Haptics.selectionAsync();
+    setShowSettings(true);
+  }, [setShowSettings]);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
@@ -206,10 +226,10 @@ export default function CalculatorScreen() {
             <Pressable
               style={({ pressed }) => [styles.settingsBtn, pressed && { opacity: 0.7 }]}
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-              onPress={() => {
-                Haptics.selectionAsync();
-                setShowSettings(true);
-              }}
+              onPressIn={handleSettingsPressIn}
+              onLongPress={handleSettingsLongPress}
+              delayLongPress={600}
+              onPress={handleSettingsPress}
               accessibilityRole="button"
               accessibilityLabel="Settings"
               accessibilityHint="Open calculator settings"

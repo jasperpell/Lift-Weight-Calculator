@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback } from "react";
+import React, { useState, useMemo, useCallback, useRef } from "react";
 import {
   View,
   Text,
@@ -23,6 +23,7 @@ import { ColorPalette, getContrastTextColor } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
 import { calculatePR, PR_ALGORITHM_LABELS, PR_ALGORITHMS } from "@/lib/calculator";
+import { showDevMenuAlert } from "@/lib/dev-menu";
 import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
 
 // Enable LayoutAnimation on Android
@@ -101,12 +102,31 @@ export default function PRScreen() {
   const { unit, prAlgorithms } = useCalculator();
   const C = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
+  const devMenuLongPressRef = useRef(false);
 
   const [weight, setWeight] = useState<string>("");
   const [reps, setReps] = useState<number>(5);
   const [showSettings, setShowSettings] = useState(false);
   const [showWeightModal, setShowWeightModal] = useState(false);
   const [breakdownOpen, setBreakdownOpen] = useState(false);
+
+  const handleSettingsPressIn = useCallback(() => {
+    devMenuLongPressRef.current = false;
+  }, []);
+
+  const handleSettingsLongPress = useCallback(() => {
+    devMenuLongPressRef.current = true;
+    showDevMenuAlert();
+  }, []);
+
+  const handleSettingsPress = useCallback(() => {
+    if (devMenuLongPressRef.current) {
+      devMenuLongPressRef.current = false;
+      return;
+    }
+    Haptics.selectionAsync();
+    setShowSettings(true);
+  }, [setShowSettings]);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const TAB_BAR_HEIGHT = Platform.OS === "web" ? 84 : 49;
@@ -179,10 +199,10 @@ export default function PRScreen() {
             <Pressable
               style={({ pressed }) => [styles.settingsBtn, pressed && { opacity: 0.7 }]}
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-              onPress={() => {
-                Haptics.selectionAsync();
-                setShowSettings(true);
-              }}
+              onPressIn={handleSettingsPressIn}
+              onLongPress={handleSettingsLongPress}
+              delayLongPress={600}
+              onPress={handleSettingsPress}
               accessibilityRole="button"
               accessibilityLabel="Open settings"
             >

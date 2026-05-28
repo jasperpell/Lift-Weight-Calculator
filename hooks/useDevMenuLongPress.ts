@@ -2,6 +2,8 @@ import { useCallback, useRef } from "react";
 
 import { showDevMenuAlert } from "@/lib/dev-menu";
 
+export const DEV_MENU_LONG_PRESS_DELAY_MS = 600;
+
 export function useDevMenuLongPress(onPress: () => void) {
   const longPressRef = useRef(false);
 
@@ -15,10 +17,9 @@ export function useDevMenuLongPress(onPress: () => void) {
   }, []);
 
   const handlePress = useCallback(() => {
-    if (longPressRef.current) {
-      longPressRef.current = false;
-      return;
-    }
+    const wasLongPress = longPressRef.current;
+    longPressRef.current = false;
+    if (wasLongPress) return;
     onPress();
   }, [onPress]);
 

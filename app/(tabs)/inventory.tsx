@@ -20,7 +20,7 @@ import Animated, { FadeInDown, FadeOutUp, Layout } from "react-native-reanimated
 import { ColorPalette, getContrastTextColor } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
-import { useDevMenuLongPress } from "@/hooks/useDevMenuLongPress";
+import { DEV_MENU_LONG_PRESS_DELAY_MS, useDevMenuLongPress } from "@/hooks/useDevMenuLongPress";
 import { generateSpectrumColors, generateGradientColors, generateSolidColors } from "@/lib/calculator";
 import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
 
@@ -345,7 +345,7 @@ export default function InventoryScreen() {
                 hitSlop={HIT_SLOP}
                 onPressIn={settingsLongPressHandlers.onPressIn}
                 onLongPress={settingsLongPressHandlers.onLongPress}
-                delayLongPress={600}
+                delayLongPress={DEV_MENU_LONG_PRESS_DELAY_MS}
                 onPress={settingsLongPressHandlers.onPress}
                 accessibilityRole="button"
                 accessibilityLabel="Settings"

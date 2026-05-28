@@ -21,7 +21,7 @@ import Animated, { FadeIn } from "react-native-reanimated";
 import { ColorPalette, getContrastTextColor } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
-import { useDevMenuLongPress } from "@/hooks/useDevMenuLongPress";
+import { DEV_MENU_LONG_PRESS_DELAY_MS, useDevMenuLongPress } from "@/hooks/useDevMenuLongPress";
 import { calculate } from "@/lib/calculator";
 import { BarbellVisual } from "@/components/BarbellVisual";
 import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
@@ -216,7 +216,7 @@ export default function CalculatorScreen() {
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
               onPressIn={settingsLongPressHandlers.onPressIn}
               onLongPress={settingsLongPressHandlers.onLongPress}
-              delayLongPress={600}
+              delayLongPress={DEV_MENU_LONG_PRESS_DELAY_MS}
               onPress={settingsLongPressHandlers.onPress}
               accessibilityRole="button"
               accessibilityLabel="Settings"

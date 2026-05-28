@@ -12,9 +12,11 @@ export interface IStorage {
 
 export class MemStorage implements IStorage {
   private users: Map<string, User>;
+  private usernames: Map<string, string>;
 
   constructor() {
     this.users = new Map();
+    this.usernames = new Map();
   }
 
   async getUser(id: string): Promise<User | undefined> {
@@ -22,18 +24,16 @@ export class MemStorage implements IStorage {
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    for (const user of this.users.values()) {
-      if (user.username === username) {
-        return user;
-      }
-    }
-    return undefined;
+    const id = this.usernames.get(username);
+    if (!id) return undefined;
+    return this.users.get(id);
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
     const id = randomUUID();
     const user: User = { ...insertUser, id };
     this.users.set(id, user);
+    this.usernames.set(user.username, id);
     return user;
   }
 }

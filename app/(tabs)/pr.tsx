@@ -110,7 +110,7 @@ export default function PRScreen() {
   const [showWeightModal, setShowWeightModal] = useState(false);
   const [breakdownOpen, setBreakdownOpen] = useState(false);
 
-  const handleSettingsPressIn = useCallback(() => {
+  const resetSettingsLongPress = useCallback(() => {
     devMenuLongPressRef.current = false;
   }, []);
 
@@ -199,7 +199,7 @@ export default function PRScreen() {
             <Pressable
               style={({ pressed }) => [styles.settingsBtn, pressed && { opacity: 0.7 }]}
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-              onPressIn={handleSettingsPressIn}
+              onPressIn={resetSettingsLongPress}
               onLongPress={handleSettingsLongPress}
               delayLongPress={600}
               onPress={handleSettingsPress}

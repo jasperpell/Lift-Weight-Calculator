@@ -237,7 +237,7 @@ export default function InventoryScreen() {
   const [showResetModal, setShowResetModal] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
 
-  const handleSettingsPressIn = useCallback(() => {
+  const resetSettingsLongPress = useCallback(() => {
     devMenuLongPressRef.current = false;
   }, []);
 
@@ -355,7 +355,7 @@ export default function InventoryScreen() {
               <Pressable
                 style={({ pressed }) => [styles.glassButton, pressed && { opacity: 0.7 }]}
                 hitSlop={HIT_SLOP}
-                onPressIn={handleSettingsPressIn}
+                onPressIn={resetSettingsLongPress}
                 onLongPress={handleSettingsLongPress}
                 delayLongPress={600}
                 onPress={handleSettingsPress}

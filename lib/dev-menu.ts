@@ -9,7 +9,7 @@ const formatUpdatedAt = (date: Date | null) => {
 
 export function showDevMenuAlert() {
   const version = Constants.expoConfig?.version ?? "Unknown";
-  const updatedAt = formatUpdatedAt(Updates.createdAt);
+  const updateCreatedAt = formatUpdatedAt(Updates.createdAt);
 
-  Alert.alert("About", `Version: ${version}\nLast updated: ${updatedAt}`);
+  Alert.alert("About", `Version: ${version}\nLast updated: ${updateCreatedAt}`);
 }

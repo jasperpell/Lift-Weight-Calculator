@@ -22,7 +22,7 @@ function NativeTabLayout() {
         <Label>PR</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="inventory">
-        <Icon sf={{ default: "list.bullet", selected: "list.bullet.fill" }} />
+        <Icon sf={{ default: "list.bullet", selected: "list.bullet" }} />
         <Label>Inventory</Label>
       </NativeTabs.Trigger>
     </NativeTabs>

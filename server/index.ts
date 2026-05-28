@@ -23,7 +23,7 @@ function setupCors(app: express.Application) {
     }
 
     if (process.env.ALLOWED_ORIGINS) {
-      process.env.ALLOWED_ORIGINS.split(",").forEach((d) => {
+      process.env.ALLOWED_ORIGINS.split(",").forEach((d: string) => {
         const trimmed = d.trim();
         origins.add(trimmed.startsWith("http") ? trimmed : `https://${trimmed}`);
       });
@@ -186,7 +186,7 @@ export function isHostAllowed(host: string): boolean {
   }
 
   if (process.env.REPLIT_DOMAINS) {
-    process.env.REPLIT_DOMAINS.split(",").forEach((d) => {
+    process.env.REPLIT_DOMAINS.split(",").forEach((d: string) => {
       allowedHosts.add(d.trim().toLowerCase());
     });
   }

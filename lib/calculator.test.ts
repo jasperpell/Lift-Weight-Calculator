@@ -1,6 +1,51 @@
 import test from "node:test";
 import assert from "node:assert";
-import { generateSpectrumColors, calculate, getMaxSupportedTotalWeight } from "./calculator";
+import { generateSpectrumColors, calculate, getMaxSupportedTotalWeight, calculatePR } from "./calculator";
+
+test("calculatePR with empty algorithms array defaults to all active", () => {
+  const result = calculatePR(100, 5, []);
+  assert.strictEqual(result.algorithms.length, 3);
+  assert.ok(result.algorithms.includes("epley"));
+  assert.ok(result.algorithms.includes("brzycki"));
+  assert.ok(result.algorithms.includes("lombardi"));
+
+  assert.strictEqual(result.epley, 117);
+  assert.strictEqual(result.brzycki, 113);
+  assert.strictEqual(result.lombardi, 117);
+
+  // 100 * (1 + 5/30) = 116.666...
+  // 100 * (36 / 32) = 112.5
+  // 100 * (5^0.1) = 117.461...
+  // Average = 115.542... -> 116
+  assert.strictEqual(result.oneRepMax, 116);
+});
+
+test("calculatePR uses only selected algorithms for average", () => {
+  const resultEpley = calculatePR(100, 5, ["epley"]);
+  assert.deepStrictEqual(resultEpley.algorithms, ["epley"]);
+  assert.strictEqual(resultEpley.oneRepMax, resultEpley.epley);
+
+  const resultMulti = calculatePR(100, 5, ["epley", "brzycki"]);
+  assert.deepStrictEqual(resultMulti.algorithms, ["epley", "brzycki"]);
+  const epleyVal = 100 * (1 + 5 / 30);
+  const brzyckiVal = 100 * (36 / (37 - 5));
+  assert.strictEqual(resultMulti.oneRepMax, Math.round((epleyVal + brzyckiVal) / 2));
+});
+
+test("calculatePR handles brzycki edge case for reps >= 37", () => {
+  const result = calculatePR(100, 37, ["brzycki", "epley"]);
+
+  // brzycki should be null
+  assert.strictEqual(result.brzycki, null);
+
+  // since brzycki is null, it should not be included in the average
+  assert.strictEqual(result.oneRepMax, result.epley);
+});
+
+test("calculatePR returns 0 when no valid algorithms are available", () => {
+  const result = calculatePR(100, 37, ["brzycki"]);
+  assert.strictEqual(result.oneRepMax, 0);
+});
 
 test("generateSpectrumColors deduplicates weights", () => {
   const weights = [45, 45, 35, 25, 25, 10];

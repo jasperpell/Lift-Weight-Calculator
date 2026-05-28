@@ -289,7 +289,7 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
 
   const addPlate = useCallback((weight: number) => {
     applyToUnitInventory((prev) => {
-      if (prev.find((p) => p.weight === weight)) return prev;
+      if (prev.some((p) => p.weight === weight)) return prev;
       return [...prev, { weight, quantity: 2 }].sort((a, b) => b.weight - a.weight);
     });
   }, [applyToUnitInventory]);

@@ -45,16 +45,14 @@ const COLOR_FADE_MS = 200;
 const FADE_OUT_MS = 140;
 const FADE_IN_MS = 260;
 
-function plateDimensionFromWeight(weight: number, maxDimension: number, sortedDistinctWeights: number[]) {
-  const n = sortedDistinctWeights.length;
+function plateDimensionFromWeight(weight: number, maxDimension: number, weightToRankMap: Map<number, number>, n: number) {
   if (n === 0) return maxDimension;
-  const rank = sortedDistinctWeights.indexOf(weight);
-  if (rank !== -1) {
+  const rank = weightToRankMap.get(weight);
+  if (rank !== undefined) {
     return Math.max(1, Math.round(((n - rank) / n) * maxDimension));
   }
-  const insertRank = sortedDistinctWeights.findIndex((w) => w < weight);
-  const effectiveRank = insertRank === -1 ? n : insertRank;
-  return Math.max(1, Math.round(((n - effectiveRank + 1) / (n + 1)) * maxDimension));
+  // Fallback if the weight is not in our precomputed map
+  return 1;
 }
 
 function expandPlates(plates: PlateResult[]) {
@@ -76,22 +74,16 @@ function platesFullKey(plates: PlateResult[]): string {
   return plates.map((p) => `${p.weight}:${p.count}:${p.color}`).join(",");
 }
 
-function hapticStyleForPlate(weight: number, sortedDistinctWeights: number[]): Haptics.ImpactFeedbackStyle {
-  const n = sortedDistinctWeights.length;
+function hapticStyleForPlate(weight: number, weightToRankMap: Map<number, number>, n: number): Haptics.ImpactFeedbackStyle {
   if (n === 0) return Haptics.ImpactFeedbackStyle.Heavy;
-  const rank = sortedDistinctWeights.indexOf(weight);
-  let effectiveRank: number;
-  if (rank !== -1) {
-    effectiveRank = rank;
-  } else {
-    const insertRank = sortedDistinctWeights.findIndex((w) => w < weight);
-    effectiveRank = insertRank === -1 ? n : insertRank;
+  const rank = weightToRankMap.get(weight);
+  if (rank !== undefined) {
+    const ratio = n <= 1 ? 0 : rank / (n - 1);
+    if (ratio <= 0.33) return Haptics.ImpactFeedbackStyle.Heavy;
+    if (ratio <= 0.66) return Haptics.ImpactFeedbackStyle.Medium;
+    return Haptics.ImpactFeedbackStyle.Light;
   }
-  const total = n + (rank === -1 ? 1 : 0);
-  const ratio = total <= 1 ? 0 : effectiveRank / (total - 1);
-  if (ratio <= 0.33) return Haptics.ImpactFeedbackStyle.Heavy;
-  if (ratio <= 0.66) return Haptics.ImpactFeedbackStyle.Medium;
-  return Haptics.ImpactFeedbackStyle.Light;
+  return Haptics.ImpactFeedbackStyle.Heavy;
 }
 
 type AnimPhase = "idle" | "exiting" | "entering";
@@ -105,14 +97,15 @@ interface AnimatedPlateProps {
   maxPlateHeight: number;
   plateWidth: number;
   marginRight: number;
-  sortedDistinctWeights: number[];
+  weightToRankMap: Map<number, number>;
+  distinctWeightsCount: number;
 }
 
-function AnimatedPlate({ plate, side, index, total, phase, maxPlateHeight, plateWidth, marginRight, sortedDistinctWeights }: AnimatedPlateProps) {
+function AnimatedPlate({ plate, side, index, total, phase, maxPlateHeight, plateWidth, marginRight, weightToRankMap, distinctWeightsCount }: AnimatedPlateProps) {
   const initialX = phase === "entering" ? (side === "left" ? -OFF_SCREEN_DIST : OFF_SCREEN_DIST) : 0;
   const tx = useSharedValue(initialX);
 
-  const hapticStyle = hapticStyleForPlate(plate.weight, sortedDistinctWeights);
+  const hapticStyle = hapticStyleForPlate(plate.weight, weightToRankMap, distinctWeightsCount);
   const triggerHaptic = useCallback(() => {
     Haptics.impactAsync(hapticStyle);
   }, [hapticStyle]);
@@ -152,8 +145,8 @@ function AnimatedPlate({ plate, side, index, total, phase, maxPlateHeight, plate
     transform: [{ translateX: tx.value }],
   }));
 
-  const height = plateDimensionFromWeight(plate.weight, maxPlateHeight, sortedDistinctWeights);
-  const width = plateDimensionFromWeight(plate.weight, plateWidth, sortedDistinctWeights);
+  const height = plateDimensionFromWeight(plate.weight, maxPlateHeight, weightToRankMap, distinctWeightsCount);
+  const width = plateDimensionFromWeight(plate.weight, plateWidth, weightToRankMap, distinctWeightsCount);
   return (
     <Animated.View style={[animStyle, { marginRight }]}>
       <View
@@ -176,14 +169,16 @@ function AnimatedPlateStack({
   maxPlateHeight,
   plateWidth,
   phase,
-  sortedDistinctWeights,
+  weightToRankMap,
+  distinctWeightsCount,
 }: {
   plates: PlateResult[];
   align: "left" | "right";
   maxPlateHeight: number;
   plateWidth: number;
   phase: AnimPhase;
-  sortedDistinctWeights: number[];
+  weightToRankMap: Map<number, number>;
+  distinctWeightsCount: number;
 }) {
   return (
     <View
@@ -202,7 +197,8 @@ function AnimatedPlateStack({
           phase={phase}
           maxPlateHeight={maxPlateHeight}
           plateWidth={plateWidth}
-          sortedDistinctWeights={sortedDistinctWeights}
+          weightToRankMap={weightToRankMap}
+          distinctWeightsCount={distinctWeightsCount}
           marginRight={index === plates.length - 1 ? 0 : PLATE_SPACING}
         />
       ))}
@@ -412,9 +408,15 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   const leftPlates = [...expanded].reverse();
   const rightPlates = expanded;
 
-  const sortedDistinctWeights = Array.from(
-    new Set(displayedPlates.map((p) => p.weight))
-  ).sort((a, b) => b - a);
+  const { weightToRankMap, distinctWeightsCount } = useMemo(() => {
+    const sorted = Array.from(new Set(displayedPlates.map((p) => p.weight))).sort((a, b) => b - a);
+    const map = new Map<number, number>();
+    sorted.forEach((w, i) => map.set(w, i));
+    return {
+      weightToRankMap: map,
+      distinctWeightsCount: sorted.length,
+    };
+  }, [displayedPlates]);
 
   const summaryOpacity = useSharedValue(1);
   const [displayedPerSideWeight, setDisplayedPerSideWeight] = useState<number | undefined>(perSideWeight);
@@ -587,7 +589,8 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
             maxPlateHeight={plateMaxHeight}
             plateWidth={plateWidth}
             phase={animPhase}
-            sortedDistinctWeights={sortedDistinctWeights}
+            weightToRankMap={weightToRankMap}
+            distinctWeightsCount={distinctWeightsCount}
           />
         </View>
         <View style={[staticStyles.sideWrap, staticStyles.sideWrapRight]}>
@@ -597,7 +600,8 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
             maxPlateHeight={plateMaxHeight}
             plateWidth={plateWidth}
             phase={animPhase}
-            sortedDistinctWeights={sortedDistinctWeights}
+            weightToRankMap={weightToRankMap}
+            distinctWeightsCount={distinctWeightsCount}
           />
         </View>
       </View>

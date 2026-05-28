@@ -21,8 +21,8 @@ import Animated, { FadeIn } from "react-native-reanimated";
 import { ColorPalette, getContrastTextColor } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
+import { useDevMenuLongPress } from "@/hooks/useDevMenuLongPress";
 import { calculate } from "@/lib/calculator";
-import { showDevMenuAlert } from "@/lib/dev-menu";
 import { BarbellVisual } from "@/components/BarbellVisual";
 import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
 
@@ -100,7 +100,6 @@ export default function CalculatorScreen() {
   const C = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
   const inputRef = useRef<TextInput>(null);
-  const devMenuLongPressRef = useRef(false);
   const [showAndroidPrompt, setShowAndroidPrompt] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [isFocused, setIsFocused] = useState(true);
@@ -112,23 +111,12 @@ export default function CalculatorScreen() {
     }, [])
   );
 
-  const resetSettingsLongPress = useCallback(() => {
-    devMenuLongPressRef.current = false;
-  }, []);
-
-  const handleSettingsLongPress = useCallback(() => {
-    devMenuLongPressRef.current = true;
-    showDevMenuAlert();
-  }, []);
-
   const handleSettingsPress = useCallback(() => {
-    if (devMenuLongPressRef.current) {
-      devMenuLongPressRef.current = false;
-      return;
-    }
     Haptics.selectionAsync();
     setShowSettings(true);
   }, [setShowSettings]);
+
+  const settingsLongPressHandlers = useDevMenuLongPress(handleSettingsPress);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
@@ -226,10 +214,10 @@ export default function CalculatorScreen() {
             <Pressable
               style={({ pressed }) => [styles.settingsBtn, pressed && { opacity: 0.7 }]}
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-              onPressIn={resetSettingsLongPress}
-              onLongPress={handleSettingsLongPress}
+              onPressIn={settingsLongPressHandlers.onPressIn}
+              onLongPress={settingsLongPressHandlers.onLongPress}
               delayLongPress={600}
-              onPress={handleSettingsPress}
+              onPress={settingsLongPressHandlers.onPress}
               accessibilityRole="button"
               accessibilityLabel="Settings"
               accessibilityHint="Open calculator settings"

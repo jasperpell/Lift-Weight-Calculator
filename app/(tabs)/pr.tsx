@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback, useRef } from "react";
+import React, { useState, useMemo, useCallback } from "react";
 import {
   View,
   Text,
@@ -22,8 +22,8 @@ import Animated, { FadeIn } from "react-native-reanimated";
 import { ColorPalette, getContrastTextColor } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
+import { useDevMenuLongPress } from "@/hooks/useDevMenuLongPress";
 import { calculatePR, PR_ALGORITHM_LABELS, PR_ALGORITHMS } from "@/lib/calculator";
-import { showDevMenuAlert } from "@/lib/dev-menu";
 import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
 
 // Enable LayoutAnimation on Android
@@ -102,7 +102,6 @@ export default function PRScreen() {
   const { unit, prAlgorithms } = useCalculator();
   const C = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
-  const devMenuLongPressRef = useRef(false);
 
   const [weight, setWeight] = useState<string>("");
   const [reps, setReps] = useState<number>(5);
@@ -110,23 +109,12 @@ export default function PRScreen() {
   const [showWeightModal, setShowWeightModal] = useState(false);
   const [breakdownOpen, setBreakdownOpen] = useState(false);
 
-  const resetSettingsLongPress = useCallback(() => {
-    devMenuLongPressRef.current = false;
-  }, []);
-
-  const handleSettingsLongPress = useCallback(() => {
-    devMenuLongPressRef.current = true;
-    showDevMenuAlert();
-  }, []);
-
   const handleSettingsPress = useCallback(() => {
-    if (devMenuLongPressRef.current) {
-      devMenuLongPressRef.current = false;
-      return;
-    }
     Haptics.selectionAsync();
     setShowSettings(true);
   }, [setShowSettings]);
+
+  const settingsLongPressHandlers = useDevMenuLongPress(handleSettingsPress);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const TAB_BAR_HEIGHT = Platform.OS === "web" ? 84 : 49;
@@ -199,10 +187,10 @@ export default function PRScreen() {
             <Pressable
               style={({ pressed }) => [styles.settingsBtn, pressed && { opacity: 0.7 }]}
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-              onPressIn={resetSettingsLongPress}
-              onLongPress={handleSettingsLongPress}
+              onPressIn={settingsLongPressHandlers.onPressIn}
+              onLongPress={settingsLongPressHandlers.onLongPress}
               delayLongPress={600}
-              onPress={handleSettingsPress}
+              onPress={settingsLongPressHandlers.onPress}
               accessibilityRole="button"
               accessibilityLabel="Open settings"
             >

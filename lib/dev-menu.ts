@@ -4,7 +4,11 @@ import * as Updates from "expo-updates";
 
 const formatUpdatedAt = (date: Date | null) => {
   if (!date) return "Unavailable";
-  return date.toLocaleString();
+  try {
+    return date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+  } catch {
+    return date.toLocaleString();
+  }
 };
 
 export function showDevMenuAlert() {

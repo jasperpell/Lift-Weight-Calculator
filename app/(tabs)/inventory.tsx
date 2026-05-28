@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useRef } from "react";
 import {
   View,
   Text,
@@ -13,6 +13,7 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import { BlurView } from "expo-blur";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import Animated, { FadeInDown, FadeOutUp, Layout } from "react-native-reanimated";
@@ -228,12 +229,14 @@ const HIT_SLOP = { top: 4, bottom: 4, left: 4, right: 4 };
 
 export default function InventoryScreen() {
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const { unit, inventory, updatePlateQuantity, addPlate, removePlate, resetInventory, plateColorMode, plateColorBase } = useCalculator();
   const C = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
   const [showAndroidModal, setShowAndroidModal] = useState(false);
   const [showResetModal, setShowResetModal] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const settingsLongPressRef = useRef(false);
 
   const colorMap = useMemo(() => {
     const sortedPositiveWeights = [...inventory]
@@ -311,6 +314,21 @@ export default function InventoryScreen() {
 
   const totalPlates = inventory.reduce((acc, p) => acc + p.quantity, 0);
 
+  const handleSettingsPress = () => {
+    if (settingsLongPressRef.current) {
+      settingsLongPressRef.current = false;
+      return;
+    }
+    Haptics.selectionAsync();
+    setShowSettings(true);
+  };
+
+  const handleSettingsLongPress = () => {
+    settingsLongPressRef.current = true;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    router.push("/about");
+  };
+
   return (
     <View style={styles.root}>
       <LinearGradient
@@ -335,10 +353,9 @@ export default function InventoryScreen() {
               <Pressable
                 style={({ pressed }) => [styles.glassButton, pressed && { opacity: 0.7 }]}
                 hitSlop={HIT_SLOP}
-                onPress={() => {
-                  Haptics.selectionAsync();
-                  setShowSettings(true);
-                }}
+                onPress={handleSettingsPress}
+                onLongPress={handleSettingsLongPress}
+                delayLongPress={700}
                 accessibilityRole="button"
                 accessibilityLabel="Settings"
                 accessibilityHint="Open settings"

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback } from "react";
+import React, { useState, useMemo, useCallback, useRef } from "react";
 import {
   View,
   Text,
@@ -15,6 +15,7 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import { BlurView } from "expo-blur";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import Animated, { FadeIn } from "react-native-reanimated";
@@ -98,6 +99,7 @@ function WeightInputAndroidModal({
 
 export default function PRScreen() {
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const { unit, prAlgorithms } = useCalculator();
   const C = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
@@ -107,6 +109,7 @@ export default function PRScreen() {
   const [showSettings, setShowSettings] = useState(false);
   const [showWeightModal, setShowWeightModal] = useState(false);
   const [breakdownOpen, setBreakdownOpen] = useState(false);
+  const settingsLongPressRef = useRef(false);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const TAB_BAR_HEIGHT = Platform.OS === "web" ? 84 : 49;
@@ -119,6 +122,21 @@ export default function PRScreen() {
     if (!hasValidInput) return null;
     return calculatePR(weightNum, reps, prAlgorithms);
   }, [weightNum, reps, prAlgorithms, hasValidInput]);
+
+  const handleSettingsPress = useCallback(() => {
+    if (settingsLongPressRef.current) {
+      settingsLongPressRef.current = false;
+      return;
+    }
+    Haptics.selectionAsync();
+    setShowSettings(true);
+  }, [setShowSettings]);
+
+  const handleSettingsLongPress = useCallback(() => {
+    settingsLongPressRef.current = true;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    router.push("/about");
+  }, [router]);
 
   const handleWeightPress = useCallback(() => {
     if (Platform.OS === "ios") {
@@ -179,10 +197,9 @@ export default function PRScreen() {
             <Pressable
               style={({ pressed }) => [styles.settingsBtn, pressed && { opacity: 0.7 }]}
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-              onPress={() => {
-                Haptics.selectionAsync();
-                setShowSettings(true);
-              }}
+              onPress={handleSettingsPress}
+              onLongPress={handleSettingsLongPress}
+              delayLongPress={700}
               accessibilityRole="button"
               accessibilityLabel="Open settings"
             >

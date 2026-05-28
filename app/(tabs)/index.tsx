@@ -13,7 +13,7 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import { BlurView } from "expo-blur";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import Animated, { FadeIn } from "react-native-reanimated";
@@ -99,9 +99,11 @@ export default function CalculatorScreen() {
   const C = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
   const inputRef = useRef<TextInput>(null);
+  const router = useRouter();
   const [showAndroidPrompt, setShowAndroidPrompt] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [isFocused, setIsFocused] = useState(true);
+  const settingsLongPressRef = useRef(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -191,6 +193,21 @@ export default function CalculatorScreen() {
   const TAB_BAR_HEIGHT = Platform.OS === "web" ? 84 : 49;
   const footerPad = TAB_BAR_HEIGHT + insets.bottom;
 
+  const handleSettingsPress = useCallback(() => {
+    if (settingsLongPressRef.current) {
+      settingsLongPressRef.current = false;
+      return;
+    }
+    Haptics.selectionAsync();
+    setShowSettings(true);
+  }, [setShowSettings]);
+
+  const handleSettingsLongPress = useCallback(() => {
+    settingsLongPressRef.current = true;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    router.push("/about");
+  }, [router]);
+
   return (
     <View style={styles.root}>
       <LinearGradient
@@ -206,10 +223,9 @@ export default function CalculatorScreen() {
             <Pressable
               style={({ pressed }) => [styles.settingsBtn, pressed && { opacity: 0.7 }]}
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-              onPress={() => {
-                Haptics.selectionAsync();
-                setShowSettings(true);
-              }}
+              onPress={handleSettingsPress}
+              onLongPress={handleSettingsLongPress}
+              delayLongPress={700}
               accessibilityRole="button"
               accessibilityLabel="Settings"
               accessibilityHint="Open calculator settings"

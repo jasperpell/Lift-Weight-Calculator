@@ -20,3 +20,22 @@ test("MemStorage.getUserByUsername returns undefined when not found", async () =
 
   assert.strictEqual(foundUser, undefined);
 });
+
+test("MemStorage.getUser returns user when found", async () => {
+  const storage = new MemStorage();
+  const user = await storage.createUser({ username: "testuser", password: "password" });
+
+  const foundUser = await storage.getUser(user.id);
+
+  assert.strictEqual(foundUser?.id, user.id);
+  assert.strictEqual(foundUser?.username, "testuser");
+});
+
+test("MemStorage.getUser returns undefined when not found", async () => {
+  const storage = new MemStorage();
+  await storage.createUser({ username: "testuser", password: "password" });
+
+  const foundUser = await storage.getUser("nonexistent-id");
+
+  assert.strictEqual(foundUser, undefined);
+});

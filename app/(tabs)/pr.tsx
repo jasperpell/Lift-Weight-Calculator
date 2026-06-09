@@ -22,6 +22,7 @@ import Animated, { FadeIn } from "react-native-reanimated";
 import { ColorPalette, getContrastTextColor } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
+import { DEV_MENU_LONG_PRESS_DELAY_MS, useDevMenuLongPress } from "@/hooks/useDevMenuLongPress";
 import { calculatePR, PR_ALGORITHM_LABELS, PR_ALGORITHMS } from "@/lib/calculator";
 import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
 
@@ -108,6 +109,13 @@ export default function PRScreen() {
   const [showWeightModal, setShowWeightModal] = useState(false);
   const [breakdownOpen, setBreakdownOpen] = useState(false);
 
+  const handleSettingsPress = useCallback(() => {
+    Haptics.selectionAsync();
+    setShowSettings(true);
+  }, [setShowSettings]);
+
+  const settingsLongPressHandlers = useDevMenuLongPress(handleSettingsPress);
+
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const TAB_BAR_HEIGHT = Platform.OS === "web" ? 84 : 49;
   const footerPad = TAB_BAR_HEIGHT + insets.bottom;
@@ -179,10 +187,10 @@ export default function PRScreen() {
             <Pressable
               style={({ pressed }) => [styles.settingsBtn, pressed && { opacity: 0.7 }]}
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-              onPress={() => {
-                Haptics.selectionAsync();
-                setShowSettings(true);
-              }}
+              onPressIn={settingsLongPressHandlers.onPressIn}
+              onLongPress={settingsLongPressHandlers.onLongPress}
+              delayLongPress={DEV_MENU_LONG_PRESS_DELAY_MS}
+              onPress={settingsLongPressHandlers.onPress}
               accessibilityRole="button"
               accessibilityLabel="Open settings"
             >

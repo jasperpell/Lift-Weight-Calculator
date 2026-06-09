@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useCallback } from "react";
 import {
   View,
   Text,
@@ -20,6 +20,7 @@ import Animated, { FadeInDown, FadeOutUp, Layout } from "react-native-reanimated
 import { ColorPalette, getContrastTextColor } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
+import { DEV_MENU_LONG_PRESS_DELAY_MS, useDevMenuLongPress } from "@/hooks/useDevMenuLongPress";
 import { getColorMap } from "@/lib/calculator";
 import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
 
@@ -235,6 +236,13 @@ export default function InventoryScreen() {
   const [showResetModal, setShowResetModal] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
 
+  const handleSettingsPress = useCallback(() => {
+    Haptics.selectionAsync();
+    setShowSettings(true);
+  }, [setShowSettings]);
+
+  const settingsLongPressHandlers = useDevMenuLongPress(handleSettingsPress);
+
   const colorMap = useMemo(() => {
     const uniqueWeightsSet = inventory.reduce((acc, p) => {
       if (p.weight > 0) acc.add(p.weight);
@@ -329,10 +337,10 @@ export default function InventoryScreen() {
               <Pressable
                 style={({ pressed }) => [styles.glassButton, pressed && { opacity: 0.7 }]}
                 hitSlop={HIT_SLOP}
-                onPress={() => {
-                  Haptics.selectionAsync();
-                  setShowSettings(true);
-                }}
+                onPressIn={settingsLongPressHandlers.onPressIn}
+                onLongPress={settingsLongPressHandlers.onLongPress}
+                delayLongPress={DEV_MENU_LONG_PRESS_DELAY_MS}
+                onPress={settingsLongPressHandlers.onPress}
                 accessibilityRole="button"
                 accessibilityLabel="Settings"
                 accessibilityHint="Open settings"

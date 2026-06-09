@@ -21,6 +21,7 @@ import Animated, { FadeIn } from "react-native-reanimated";
 import { ColorPalette, getContrastTextColor } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
+import { DEV_MENU_LONG_PRESS_DELAY_MS, useDevMenuLongPress } from "@/hooks/useDevMenuLongPress";
 import { calculate } from "@/lib/calculator";
 import { BarbellVisual } from "@/components/BarbellVisual";
 import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
@@ -109,6 +110,13 @@ export default function CalculatorScreen() {
       return () => setIsFocused(false);
     }, [])
   );
+
+  const handleSettingsPress = useCallback(() => {
+    Haptics.selectionAsync();
+    setShowSettings(true);
+  }, [setShowSettings]);
+
+  const settingsLongPressHandlers = useDevMenuLongPress(handleSettingsPress);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
@@ -206,10 +214,10 @@ export default function CalculatorScreen() {
             <Pressable
               style={({ pressed }) => [styles.settingsBtn, pressed && { opacity: 0.7 }]}
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-              onPress={() => {
-                Haptics.selectionAsync();
-                setShowSettings(true);
-              }}
+              onPressIn={settingsLongPressHandlers.onPressIn}
+              onLongPress={settingsLongPressHandlers.onLongPress}
+              delayLongPress={DEV_MENU_LONG_PRESS_DELAY_MS}
+              onPress={settingsLongPressHandlers.onPress}
               accessibilityRole="button"
               accessibilityLabel="Settings"
               accessibilityHint="Open calculator settings"

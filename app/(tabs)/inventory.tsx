@@ -21,7 +21,7 @@ import { ColorPalette, getContrastTextColor } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
 import { DEV_MENU_LONG_PRESS_DELAY_MS, useDevMenuLongPress } from "@/hooks/useDevMenuLongPress";
-import { generateSpectrumColors, generateGradientColors, generateSolidColors } from "@/lib/calculator";
+import { getColorMap } from "@/lib/calculator";
 import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
 
 function PlateRow({
@@ -244,20 +244,14 @@ export default function InventoryScreen() {
   const settingsLongPressHandlers = useDevMenuLongPress(handleSettingsPress);
 
   const colorMap = useMemo(() => {
-    const sortedPositiveWeights = [...inventory]
-      .filter((p) => p.weight > 0)
-      .sort((a, b) => b.weight - a.weight)
-      .map((p) => p.weight);
+    const uniqueWeightsSet = inventory.reduce((acc, p) => {
+      if (p.weight > 0) acc.add(p.weight);
+      return acc;
+    }, new Set<number>());
 
-    const uniqueWeights = Array.from(new Set(sortedPositiveWeights));
+    const uniqueWeights = [...uniqueWeightsSet].sort((a, b) => b - a);
 
-    if (plateColorMode === "gradient" && plateColorBase) {
-      return generateGradientColors(uniqueWeights, plateColorBase);
-    }
-    if (plateColorMode === "solid" && plateColorBase) {
-      return generateSolidColors(uniqueWeights, plateColorBase);
-    }
-    return generateSpectrumColors(uniqueWeights);
+    return getColorMap(uniqueWeights, plateColorMode, plateColorBase);
   }, [inventory, plateColorMode, plateColorBase]);
 
   const handleResetPress = () => {

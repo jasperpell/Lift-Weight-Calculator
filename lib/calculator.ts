@@ -135,6 +135,27 @@ export function generateSolidColors(sortedWeightsDesc: number[], solidHex: strin
   return colorMap;
 }
 
+/**
+ * Helper to consolidate the generation of plate colors based on the current mode and base color.
+ *
+ * @param sortedWeightsDesc - Plate weights sorted heaviest to lightest
+ * @param plateColorMode - The current mode for generating colors (rainbow, gradient, solid)
+ * @param plateColorBase - The base hex color, required for gradient and solid modes
+ */
+export function getColorMap(
+  sortedWeightsDesc: number[],
+  plateColorMode?: PlateColorMode,
+  plateColorBase?: string,
+): Record<number, string> {
+  if (plateColorMode === "gradient" && plateColorBase) {
+    return generateGradientColors(sortedWeightsDesc, plateColorBase);
+  }
+  if (plateColorMode === "solid" && plateColorBase) {
+    return generateSolidColors(sortedWeightsDesc, plateColorBase);
+  }
+  return generateSpectrumColors(sortedWeightsDesc);
+}
+
 export const MAX_WEIGHT_KG = 1000;
 export const MAX_WEIGHT_LB = 2200;
 export const MAX_PLATES_PER_SIDE = 10;
@@ -196,20 +217,14 @@ export function calculate(
     };
   }
 
-  const allWeights = [...inventory]
+  const allWeights = inventory
     .filter((p) => p.weight > 0)
     .map((p) => p.weight)
     .sort((a, b) => b - a);
-  let colorMap: Record<number, string>;
-  if (plateColorMode === "gradient" && plateColorBase) {
-    colorMap = generateGradientColors(allWeights, plateColorBase);
-  } else if (plateColorMode === "solid" && plateColorBase) {
-    colorMap = generateSolidColors(allWeights, plateColorBase);
-  } else {
-    colorMap = generateSpectrumColors(allWeights);
-  }
 
-  const sorted = [...inventory]
+  const colorMap = getColorMap(allWeights, plateColorMode, plateColorBase);
+
+  const sorted = inventory
     .filter((p) => p.quantity > 0 && p.weight > 0)
     .sort((a, b) => b.weight - a.weight);
 
@@ -271,6 +286,7 @@ export function calculate(
 export type PRAlgorithm = "epley" | "brzycki" | "lombardi";
 
 export const PR_ALGORITHMS: readonly PRAlgorithm[] = ["epley", "brzycki", "lombardi"];
+export const PR_ALGORITHMS_SET = new Set<string>(PR_ALGORITHMS);
 
 export const PR_ALGORITHM_LABELS: Record<PRAlgorithm, string> = {
   epley: "Epley",

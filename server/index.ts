@@ -23,7 +23,7 @@ function setupCors(app: express.Application) {
     }
 
     if (process.env.ALLOWED_ORIGINS) {
-      process.env.ALLOWED_ORIGINS.split(",").forEach((d) => {
+      process.env.ALLOWED_ORIGINS.split(",").forEach((d: string) => {
         const trimmed = d.trim();
         origins.add(trimmed.startsWith("http") ? trimmed : `https://${trimmed}`);
       });
@@ -101,7 +101,8 @@ function setupRequestLogging(app: express.Application) {
 
           const sanitized: Record<string, any> = {};
           for (const key in obj) {
-            if (sensitiveKeys.some(k => key.toLowerCase().includes(k))) {
+            const lowerKey = key.toLowerCase();
+            if (sensitiveKeys.some(k => lowerKey.includes(k))) {
               sanitized[key] = '[REDACTED]';
             } else {
               sanitized[key] = sanitize(obj[key]);
@@ -177,6 +178,34 @@ function escapeHtml(str: string): string {
   });
 }
 
+export function isHostAllowed(host: string): boolean {
+  const allowedHosts = new Set<string>();
+
+  if (process.env.REPLIT_DEV_DOMAIN) {
+    allowedHosts.add(process.env.REPLIT_DEV_DOMAIN.toLowerCase());
+  }
+
+  if (process.env.REPLIT_DOMAINS) {
+    process.env.REPLIT_DOMAINS.split(",").forEach((d: string) => {
+      allowedHosts.add(d.trim().toLowerCase());
+    });
+  }
+
+  const hostName = host.split(":")[0].toLowerCase();
+
+  if (allowedHosts.has(hostName)) {
+    return true;
+  }
+
+  if (process.env.NODE_ENV !== "production") {
+    if (hostName === "localhost" || hostName === "127.0.0.1") {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 function serveLandingPage({
   req,
   res,
@@ -191,7 +220,13 @@ function serveLandingPage({
   const forwardedProto = req.header("x-forwarded-proto");
   const protocol = forwardedProto || req.protocol || "https";
   const forwardedHost = req.header("x-forwarded-host");
-  const host = forwardedHost || req.get("host");
+  const host = forwardedHost || req.get("host") || "";
+
+  if (!isHostAllowed(host)) {
+    res.status(400).send("Bad Request: Unauthorized Host");
+    return;
+  }
+
   const baseUrl = escapeHtml(`${protocol}://${host}`);
   const expsUrl = escapeHtml(`${host}`);
   const escapedAppName = escapeHtml(appName);
@@ -252,25 +287,36 @@ function configureExpoAndLanding(app: express.Application) {
   log("Expo routing: Checking expo-platform header on / and /manifest");
 }
 
+export function errorHandler(
+  err: unknown,
+  _req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  const error = err as {
+    status?: number;
+    statusCode?: number;
+    message?: string;
+  };
+
+  const status = error.status || error.statusCode || 500;
+  let message = error.message || "Internal Server Error";
+
+  if (process.env.NODE_ENV === "production" && status >= 500) {
+    message = "Internal Server Error";
+  }
+
+  console.error("Internal Server Error:", err);
+
+  if (res.headersSent) {
+    return next(err);
+  }
+
+  return res.status(status).json({ message });
+}
+
 function setupErrorHandler(app: express.Application) {
-  app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
-    const error = err as {
-      status?: number;
-      statusCode?: number;
-      message?: string;
-    };
-
-    const status = error.status || error.statusCode || 500;
-    const message = error.message || "Internal Server Error";
-
-    console.error("Internal Server Error:", err);
-
-    if (res.headersSent) {
-      return next(err);
-    }
-
-    return res.status(status).json({ message });
-  });
+  app.use(errorHandler);
 }
 
 (async () => {

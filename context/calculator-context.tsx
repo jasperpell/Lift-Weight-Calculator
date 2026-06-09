@@ -16,6 +16,7 @@ import {
   PlateColorMode,
   PRAlgorithm,
   PR_ALGORITHMS,
+  PR_ALGORITHMS_SET,
   calculate,
   DEFAULT_PLATE_COLOR_BASE,
   getMaxSupportedTotalWeight,
@@ -301,10 +302,22 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   }, [persist]);
 
   const setPRAlgorithms = useCallback((a: PRAlgorithm[]) => {
-    const normalized = a.filter(
-      (alg, index, self) =>
-        PR_ALGORITHMS.includes(alg) && self.indexOf(alg) === index,
-    );
+    let normalized: PRAlgorithm[];
+    if (a.length <= 4) {
+      normalized = a.filter(
+        (alg, index, self) =>
+          PR_ALGORITHMS.includes(alg) && self.indexOf(alg) === index,
+      );
+    } else {
+      normalized = [];
+      const seen = new Set<string>();
+      for (const alg of a) {
+        if (!seen.has(alg) && PR_ALGORITHMS_SET.has(alg)) {
+          seen.add(alg);
+          normalized.push(alg);
+        }
+      }
+    }
     if (normalized.length === 0) return;
     setPRAlgorithmsState(normalized);
     persist({ prAlgorithms: normalized });
@@ -324,7 +337,7 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
 
   const addPlate = useCallback((weight: number) => {
     applyToUnitInventory((prev) => {
-      if (prev.find((p) => p.weight === weight)) return prev;
+      if (prev.some((p) => p.weight === weight)) return prev;
       return [...prev, { weight, quantity: 2 }].sort((a, b) => b.weight - a.weight);
     });
   }, [applyToUnitInventory]);

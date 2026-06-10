@@ -15,8 +15,11 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.barbellcalculator.app",
-      "buildNumber": "2"
+      "bundleIdentifier": "app.replit.barbellcalculator",
+      "buildNumber": "2",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.barbellcalculator.app",

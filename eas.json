@@ -9,5 +9,8 @@
   },
   "submit": {
     "production": {}
+  },
+  "cli": {
+    "appVersionSource": "local"
   }
 }

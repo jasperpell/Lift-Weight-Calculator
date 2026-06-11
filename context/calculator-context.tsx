@@ -60,22 +60,22 @@ const DEFAULT_KG_BAR_WEIGHT = 20;
 const DEFAULT_LB_BAR_WEIGHT = 45;
 
 const DEFAULT_KG_INVENTORY: PlateEntry[] = [
-  { weight: 25, quantity: 4 },
-  { weight: 20, quantity: 4 },
+  { weight: 25, quantity: 6 },
+  { weight: 20, quantity: 2 },
   { weight: 15, quantity: 2 },
-  { weight: 10, quantity: 4 },
-  { weight: 5, quantity: 4 },
-  { weight: 2.5, quantity: 4 },
-  { weight: 1.25, quantity: 4 },
+  { weight: 10, quantity: 2 },
+  { weight: 5, quantity: 2 },
+  { weight: 2.5, quantity: 2 },
+  { weight: 1.25, quantity: 2 },
 ];
 
 const DEFAULT_LB_INVENTORY: PlateEntry[] = [
-  { weight: 45, quantity: 4 },
+  { weight: 45, quantity: 6 },
   { weight: 35, quantity: 2 },
-  { weight: 25, quantity: 4 },
+  { weight: 25, quantity: 2 },
   { weight: 10, quantity: 4 },
   { weight: 5, quantity: 4 },
-  { weight: 2.5, quantity: 4 },
+  { weight: 2.5, quantity: 2 },
 ];
 
 /**

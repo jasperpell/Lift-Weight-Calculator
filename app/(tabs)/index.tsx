@@ -9,6 +9,7 @@ import {
   Keyboard,
   Alert,
   Modal,
+  ScrollView,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { BlurView } from "expo-blur";
@@ -23,6 +24,7 @@ import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
 import { DEV_MENU_LONG_PRESS_DELAY_MS, useDevMenuLongPress } from "@/hooks/useDevMenuLongPress";
 import { calculate } from "@/lib/calculator";
+import { getNextTargetInputAfterAddingPlate, getUnusedPlateWeights } from "@/lib/add-plate";
 import { BarbellVisual } from "@/components/BarbellVisual";
 import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
 
@@ -101,6 +103,7 @@ export default function CalculatorScreen() {
   const styles = useMemo(() => makeStyles(C), [C]);
   const inputRef = useRef<TextInput>(null);
   const [showAndroidPrompt, setShowAndroidPrompt] = useState(false);
+  const [showAddPlateSelector, setShowAddPlateSelector] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [isFocused, setIsFocused] = useState(true);
 
@@ -198,6 +201,25 @@ export default function CalculatorScreen() {
 
   const TAB_BAR_HEIGHT = Platform.OS === "web" ? 84 : 49;
   const footerPad = TAB_BAR_HEIGHT + insets.bottom;
+  const availablePlateWeights = useMemo(
+    () => getUnusedPlateWeights(inventory, result?.plates ?? []),
+    [inventory, result?.plates]
+  );
+
+  const handleAddPlate = useCallback(
+    (plateWeight: number) => {
+      const next = getNextTargetInputAfterAddingPlate(targetInput, inputMode, barWeight, plateWeight, maxTargetInput);
+      Haptics.selectionAsync();
+      setTargetInput(next);
+      setShowAddPlateSelector(false);
+    },
+    [targetInput, inputMode, barWeight, maxTargetInput, setTargetInput]
+  );
+
+  const openAddPlateSelector = useCallback(() => {
+    if (availablePlateWeights.length === 0) return;
+    setShowAddPlateSelector(true);
+  }, [availablePlateWeights.length]);
 
   return (
     <View style={styles.root}>
@@ -247,6 +269,8 @@ export default function CalculatorScreen() {
             errorMessage={
               result && !result.success ? result.errorMessage : undefined
             }
+            onAddPlatePress={openAddPlateSelector}
+            canAddPlate={availablePlateWeights.length > 0}
           />
         </View>
 
@@ -341,6 +365,34 @@ export default function CalculatorScreen() {
           onClose={() => setShowAndroidPrompt(false)}
           C={C}
         />
+      )}
+
+      {showAddPlateSelector && (
+        <Modal transparent animationType="fade" onRequestClose={() => setShowAddPlateSelector(false)}>
+          <Pressable style={styles.modalOverlay} onPress={() => setShowAddPlateSelector(false)}>
+            <Pressable style={styles.androidDialog} onPress={() => {}}>
+              <Text style={styles.androidDialogTitle}>Add plate</Text>
+              <ScrollView style={styles.addPlateList} contentContainerStyle={styles.addPlateListContent}>
+                {availablePlateWeights.map((weight) => (
+                  <Pressable
+                    key={weight}
+                    style={({ pressed }) => [styles.addPlateOption, pressed && styles.addPlateOptionPressed]}
+                    onPress={() => handleAddPlate(weight)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Add ${weight} ${unit} plate`}
+                    accessibilityHint="Adds this plate to the barbell and updates target weight"
+                  >
+                    <Ionicons name="add" size={16} color={C.text} />
+                    <Text style={styles.addPlateOptionText}>{weight} {unit}</Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+              <Pressable style={styles.androidDialogCancel} onPress={() => setShowAddPlateSelector(false)}>
+                <Text style={styles.androidDialogCancelText}>Cancel</Text>
+              </Pressable>
+            </Pressable>
+          </Pressable>
+        </Modal>
       )}
 
       <SettingsBottomSheet
@@ -513,6 +565,31 @@ function makeStyles(C: ColorPalette) {
       paddingHorizontal: 14,
       paddingVertical: 12,
       fontSize: 18,
+      fontFamily: "Inter_600SemiBold",
+      color: C.text,
+    },
+    addPlateList: {
+      maxHeight: 240,
+    },
+    addPlateListContent: {
+      gap: 8,
+    },
+    addPlateOption: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      paddingVertical: 10,
+      paddingHorizontal: 12,
+      borderRadius: 10,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: C.glassBorder,
+      backgroundColor: C.surface,
+    },
+    addPlateOptionPressed: {
+      opacity: 0.7,
+    },
+    addPlateOptionText: {
+      fontSize: 16,
       fontFamily: "Inter_600SemiBold",
       color: C.text,
     },

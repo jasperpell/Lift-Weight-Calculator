@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { View, StyleSheet, Text } from "react-native";
+import { View, StyleSheet, Text, Pressable, Platform } from "react-native";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -24,6 +24,8 @@ interface BarbellVisualProps {
   barWeight?: number;
   errorMessage?: string;
   infoMessage?: string;
+  onAddPlatePress?: () => void;
+  canAddPlate?: boolean;
   /** When false, all animations and haptics are suppressed (e.g. when the screen is not focused). */
   isFocused?: boolean;
 }
@@ -243,7 +245,7 @@ const FALLBACK_ROW_HEIGHT = 22;
 const FALLBACK_FOOTER_HEIGHT = 48;
 const FALLBACK_ERROR_BOX_HEIGHT = 44;
 
-export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWeight, errorMessage, infoMessage, isFocused = true }: BarbellVisualProps) {
+export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWeight, errorMessage, infoMessage, onAddPlatePress, canAddPlate = false, isFocused = true }: BarbellVisualProps) {
   const C = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
 
@@ -637,6 +639,19 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
             </View>
           )}
           <Animated.View style={[staticStyles.plateListContent, plateListAnimStyle]}>
+            {onAddPlatePress && (
+              <Pressable
+                style={({ pressed }) => [styles.addPlateBtn, pressed && styles.addPlateBtnPressed, !canAddPlate && styles.addPlateBtnDisabled]}
+                onPress={onAddPlatePress}
+                disabled={!canAddPlate}
+                accessibilityRole="button"
+                accessibilityLabel="Add plate"
+                accessibilityHint="Open the list of available unused plates"
+              >
+                <Ionicons name="add" size={16} color={canAddPlate ? C.text : C.textTertiary} />
+                <Text style={[styles.addPlateBtnText, !canAddPlate && { color: C.textTertiary }]}>Add plate</Text>
+              </Pressable>
+            )}
             <Text
               style={styles.label}
               onLayout={(e) => {
@@ -795,6 +810,30 @@ function makeStyles(C: ColorPalette) {
       textTransform: "uppercase",
       letterSpacing: 0.5,
       marginBottom: 6,
+    },
+    addPlateBtn: {
+      alignSelf: "flex-start",
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      borderRadius: 10,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: C.glassBorder,
+      backgroundColor: Platform.OS !== "ios" ? C.glassBg : "transparent",
+      marginBottom: 2,
+    },
+    addPlateBtnPressed: {
+      opacity: 0.7,
+    },
+    addPlateBtnDisabled: {
+      opacity: 0.5,
+    },
+    addPlateBtnText: {
+      fontSize: 13,
+      color: C.text,
+      fontFamily: "Inter_600SemiBold",
     },
     summaryDot: {
       width: 10,

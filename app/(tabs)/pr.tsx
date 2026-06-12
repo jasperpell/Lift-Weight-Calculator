@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import Animated, { FadeIn } from "react-native-reanimated";
+import { AnimatedNumber } from "@/components/AnimatedNumber";
 
 import { ColorPalette, getContrastTextColor } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
@@ -220,7 +221,7 @@ export default function PRScreen() {
               <Text style={styles.resultLabel}>Estimated 1RM</Text>
               {prResult ? (
                 <View style={styles.resultValueRow}>
-                  <Text style={styles.resultValue}>{prResult.oneRepMax}</Text>
+                  <AnimatedNumber value={prResult.oneRepMax} style={styles.resultValue} height={72} />
                   <Text style={styles.resultUnit}>{unit}</Text>
                 </View>
               ) : (
@@ -308,9 +309,13 @@ export default function PRScreen() {
             <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
           )}
           <View style={[StyleSheet.absoluteFill, styles.glassCardOverlay]} />
-          <Text style={[styles.bigInput, !weight && { color: C.textTertiary }]}>
-            {weight || "0"}
-          </Text>
+          {weight ? (
+            <AnimatedNumber value={weight} style={styles.bigInput} height={44} />
+          ) : (
+            <Text style={[styles.bigInput, { color: C.textTertiary }]}>
+              0
+            </Text>
+          )}
           <View style={styles.bigInputUnitWrap} pointerEvents="none">
             <Text style={styles.bigInputUnit}>{unit}</Text>
           </View>
@@ -339,7 +344,7 @@ export default function PRScreen() {
               <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
             )}
             <View style={[StyleSheet.absoluteFill, styles.glassCardOverlay]} />
-            <Text style={styles.repsValue}>{reps}</Text>
+            <AnimatedNumber value={reps} style={styles.repsValue} height={44} />
           </View>
 
           <Pressable
@@ -553,6 +558,7 @@ function makeStyles(C: ColorPalette) {
       letterSpacing: -1,
       textAlign: "center",
       paddingVertical: 0,
+      lineHeight: 44,
     },
     bigInputUnitWrap: {
       position: "absolute",
@@ -619,6 +625,7 @@ function makeStyles(C: ColorPalette) {
       letterSpacing: -1,
       textAlign: "center",
       paddingVertical: 0,
+      lineHeight: 44,
     },
     // Android modal
     modalOverlay: {

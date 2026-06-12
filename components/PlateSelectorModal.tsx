@@ -17,10 +17,75 @@ import * as Haptics from "expo-haptics";
 
 import { ColorPalette } from "@/constants/colors";
 import { useTheme } from "@/hooks/useTheme";
+import { estimatePlateRowSeparatorMarginLeft, PLATE_SELECTOR_ROW_INSET, PlateLabel } from "@/components/PlateLabel";
 import { PlateEntry } from "@/lib/calculator";
 
 const SCREEN_HEIGHT = Dimensions.get("window").height;
 const SHEET_BOTTOM_OVERHANG = 48;
+
+function PlateSelectorRow({
+  plate,
+  unit,
+  color,
+  selectable,
+  isLast,
+  onSelect,
+  styles,
+}: {
+  plate: PlateEntry;
+  unit: string;
+  color: string;
+  selectable: boolean;
+  isLast: boolean;
+  onSelect: (weight: number) => void;
+  styles: ReturnType<typeof makeStyles>;
+}) {
+  const [separatorMarginLeft, setSeparatorMarginLeft] = useState(() =>
+    estimatePlateRowSeparatorMarginLeft(plate.quantity),
+  );
+
+  useEffect(() => {
+    setSeparatorMarginLeft(estimatePlateRowSeparatorMarginLeft(plate.quantity));
+  }, [plate.quantity]);
+
+  return (
+    <>
+      <Pressable
+        style={({ pressed }) => [
+          styles.plateRow,
+          pressed && selectable && styles.plateRowPressed,
+          !selectable && styles.plateRowDisabled,
+        ]}
+        onPress={() => onSelect(plate.weight)}
+        disabled={!selectable}
+        accessibilityRole="button"
+        accessibilityLabel={`Add ${plate.weight} ${unit} plate`}
+        accessibilityHint={`Adds one ${plate.weight} ${unit} plate per side`}
+        accessibilityState={{ disabled: !selectable }}
+      >
+        <PlateLabel
+          color={color}
+          quantity={plate.quantity}
+          dimmed={!selectable}
+          rowInset={PLATE_SELECTOR_ROW_INSET}
+          onSeparatorMarginLeft={setSeparatorMarginLeft}
+        >
+          <Text style={[styles.plateWeight, !selectable && styles.plateTextDisabled]}>
+            {plate.weight}
+          </Text>
+          <Text style={[styles.plateUnit, !selectable && styles.plateTextDisabled]}>{unit}</Text>
+        </PlateLabel>
+        <Text
+          style={[styles.quantity, !selectable && styles.plateTextDisabled]}
+          accessibilityLabel={`${plate.quantity} remaining`}
+        >
+          {plate.quantity}
+        </Text>
+      </Pressable>
+      {!isLast && <View style={[styles.separator, { marginLeft: separatorMarginLeft }]} />}
+    </>
+  );
+}
 
 interface Props {
   visible: boolean;
@@ -175,43 +240,18 @@ export function PlateSelectorModal({
                 )}
                 <View style={[StyleSheet.absoluteFill, styles.listCardOverlay]} />
                 <ScrollView bounces={false} keyboardShouldPersistTaps="handled">
-                  {displayPlates.map((plate, i) => {
-                    const selectable = selectableWeights.has(plate.weight);
-                    return (
-                      <React.Fragment key={plate.weight}>
-                        <Pressable
-                          style={({ pressed }) => [
-                            styles.plateRow,
-                            pressed && selectable && styles.plateRowPressed,
-                            !selectable && styles.plateRowDisabled,
-                          ]}
-                          onPress={() => handleSelect(plate.weight)}
-                          disabled={!selectable}
-                          accessibilityRole="button"
-                          accessibilityLabel={`Add ${plate.weight} ${unit} plate`}
-                          accessibilityHint={`Adds one ${plate.weight} ${unit} plate per side`}
-                          accessibilityState={{ disabled: !selectable }}
-                        >
-                          <View
-                            style={[styles.colorDot, { backgroundColor: colorMap[plate.weight] ?? "#64748B" }]}
-                          />
-                          <View style={styles.plateInfo}>
-                            <Text style={[styles.plateWeight, !selectable && styles.plateTextDisabled]}>
-                              {plate.weight}
-                            </Text>
-                            <Text style={[styles.plateUnit, !selectable && styles.plateTextDisabled]}>{unit}</Text>
-                          </View>
-                          <Text
-                            style={[styles.quantity, !selectable && styles.plateTextDisabled]}
-                            accessibilityLabel={`${plate.quantity} remaining`}
-                          >
-                            {plate.quantity}
-                          </Text>
-                        </Pressable>
-                        {i < displayPlates.length - 1 && <View style={styles.separator} />}
-                      </React.Fragment>
-                    );
-                  })}
+                  {displayPlates.map((plate, i) => (
+                    <PlateSelectorRow
+                      key={plate.weight}
+                      plate={plate}
+                      unit={unit}
+                      color={colorMap[plate.weight] ?? "#64748B"}
+                      selectable={selectableWeights.has(plate.weight)}
+                      isLast={i === displayPlates.length - 1}
+                      onSelect={handleSelect}
+                      styles={styles}
+                    />
+                  ))}
                 </ScrollView>
               </View>
             )}
@@ -289,7 +329,6 @@ function makeStyles(C: ColorPalette) {
     separator: {
       height: StyleSheet.hairlineWidth,
       backgroundColor: C.glassSeparator,
-      marginLeft: 52,
     },
     plateRow: {
       flexDirection: "row",
@@ -303,17 +342,6 @@ function makeStyles(C: ColorPalette) {
     },
     plateRowDisabled: {
       opacity: 0.45,
-    },
-    colorDot: {
-      width: 12,
-      height: 12,
-      borderRadius: 6,
-    },
-    plateInfo: {
-      flex: 1,
-      flexDirection: "row",
-      alignItems: "baseline",
-      gap: 3,
     },
     plateWeight: {
       fontSize: 17,

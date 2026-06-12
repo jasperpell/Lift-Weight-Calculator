@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useCallback } from "react";
+import React, { useMemo, useState, useCallback, useEffect } from "react";
 import {
   View,
   Text,
@@ -22,6 +22,7 @@ import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
 import { DEV_MENU_LONG_PRESS_DELAY_MS, useDevMenuLongPress } from "@/hooks/useDevMenuLongPress";
 import { getColorMap } from "@/lib/calculator";
+import { estimatePlateRowSeparatorMarginLeft, INVENTORY_ROW_INSET, PlateLabel } from "@/components/PlateLabel";
 import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
 
 function PlateRow({
@@ -48,6 +49,13 @@ function PlateRow({
   styles: ReturnType<typeof makeStyles>;
 }) {
   const shouldShowTrash = quantity <= 2;
+  const [separatorMarginLeft, setSeparatorMarginLeft] = useState(() =>
+    estimatePlateRowSeparatorMarginLeft(quantity),
+  );
+
+  useEffect(() => {
+    setSeparatorMarginLeft(estimatePlateRowSeparatorMarginLeft(quantity));
+  }, [quantity]);
 
   const decrement = () => {
     Haptics.selectionAsync();
@@ -66,11 +74,15 @@ function PlateRow({
       exiting={FadeOutUp.duration(200)}
     >
       <View style={styles.plateRow}>
-        <View style={[styles.colorDot, { backgroundColor: color }]} />
-        <View style={styles.plateInfo}>
+        <PlateLabel
+          color={color}
+          quantity={quantity}
+          rowInset={INVENTORY_ROW_INSET}
+          onSeparatorMarginLeft={setSeparatorMarginLeft}
+        >
           <Text style={styles.plateWeight}>{weight}</Text>
           <Text style={styles.plateUnit}>{unit}</Text>
-        </View>
+        </PlateLabel>
 
         <View style={styles.quantityControl}>
           <Pressable
@@ -117,7 +129,7 @@ function PlateRow({
           </Pressable>
         </View>
       </View>
-      {!isLast && <View style={styles.separator} />}
+      {!isLast && <View style={[styles.separator, { marginLeft: separatorMarginLeft }]} />}
     </Animated.View>
   );
 }
@@ -524,7 +536,6 @@ function makeStyles(C: ColorPalette) {
     separator: {
       height: StyleSheet.hairlineWidth,
       backgroundColor: C.glassSeparator,
-      marginLeft: 52,
     },
     plateRow: {
       flexDirection: "row",
@@ -532,17 +543,6 @@ function makeStyles(C: ColorPalette) {
       paddingHorizontal: 16,
       paddingVertical: 13,
       gap: 12,
-    },
-    colorDot: {
-      width: 12,
-      height: 12,
-      borderRadius: 6,
-    },
-    plateInfo: {
-      flex: 1,
-      flexDirection: "row",
-      alignItems: "baseline",
-      gap: 3,
     },
     plateWeight: {
       fontSize: 17,

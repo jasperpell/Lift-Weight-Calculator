@@ -35,6 +35,7 @@ interface Props {
 }
 
 const SCREEN_HEIGHT = Dimensions.get("window").height;
+const SHEET_BOTTOM_OVERHANG = 48;
 
 const VALID_DECIMAL_RE = /^\d+(\.\d*)?$/;
 function isValidWeight(clean: string): boolean {
@@ -270,20 +271,6 @@ export function SettingsBottomSheet({ visible, onClose, page = "barbell" }: Prop
 
           <View style={styles.handleContainer}>
             <View style={styles.handle} />
-          </View>
-
-          <View style={styles.header}>
-            <View style={styles.closeBtnSpacer} />
-            <Text style={styles.title}>Settings</Text>
-            <Pressable
-              style={({ pressed }) => [styles.closeBtn, pressed && { opacity: 0.7 }]}
-              hitSlop={{ top: 7, bottom: 7, left: 7, right: 7 }}
-              onPress={handleClose}
-              accessibilityRole="button"
-              accessibilityLabel="Close settings"
-            >
-              <Ionicons name="close" size={18} color={C.textSecondary} />
-            </Pressable>
           </View>
 
           {/* Bar weight - Barbell only */}
@@ -563,7 +550,7 @@ export function SettingsBottomSheet({ visible, onClose, page = "barbell" }: Prop
           </View>
           )}
 
-          <View style={{ height: insets.bottom + 16 }} />
+          <View style={{ height: insets.bottom + 16 + SHEET_BOTTOM_OVERHANG }} />
         </View>
       </Animated.View>
 
@@ -591,7 +578,7 @@ function makeStyles(C: ColorPalette) {
       position: "absolute",
       left: 0,
       right: 0,
-      bottom: 0,
+      bottom: -SHEET_BOTTOM_OVERHANG,
     },
     sheet: {
       borderTopLeftRadius: 20,
@@ -611,39 +598,13 @@ function makeStyles(C: ColorPalette) {
     handleContainer: {
       alignItems: "center",
       paddingTop: 12,
-      paddingBottom: 4,
+      paddingBottom: 16,
     },
     handle: {
       width: 36,
       height: 5,
       borderRadius: 3,
       backgroundColor: C.systemFill,
-    },
-    header: {
-      flexDirection: "row",
-      alignItems: "center",
-      paddingHorizontal: 20,
-      paddingTop: 4,
-      paddingBottom: 14,
-    },
-    title: {
-      flex: 1,
-      fontSize: 17,
-      fontFamily: "Inter_700Bold",
-      color: C.text,
-      textAlign: "center",
-    },
-    closeBtn: {
-      width: 30,
-      height: 30,
-      borderRadius: 15,
-      backgroundColor: C.surface,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    closeBtnSpacer: {
-      width: 30,
-      height: 30,
     },
     section: {
       paddingHorizontal: 20,

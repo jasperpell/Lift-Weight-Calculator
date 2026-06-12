@@ -20,6 +20,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { PlateEntry } from "@/lib/calculator";
 
 const SCREEN_HEIGHT = Dimensions.get("window").height;
+const SHEET_BOTTOM_OVERHANG = 48;
 
 interface Props {
   visible: boolean;
@@ -216,7 +217,7 @@ export function PlateSelectorModal({
             )}
           </View>
 
-          <View style={{ height: insets.bottom + 16 }} />
+          <View style={{ height: insets.bottom + 16 + SHEET_BOTTOM_OVERHANG }} />
         </View>
       </Animated.View>
     </Modal>
@@ -233,7 +234,7 @@ function makeStyles(C: ColorPalette) {
       position: "absolute",
       left: 0,
       right: 0,
-      bottom: 0,
+      bottom: -SHEET_BOTTOM_OVERHANG,
     },
     sheet: {
       borderTopLeftRadius: 20,

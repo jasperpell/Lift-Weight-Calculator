@@ -4,6 +4,10 @@
       "ios": {
         "distribution": "store",
         "autoIncrement": true
+      },
+      "android": {
+        "distribution": "store",
+        "autoIncrement": true
       }
     }
   },

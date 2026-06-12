@@ -17,6 +17,7 @@ import { useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import Animated, { FadeIn } from "react-native-reanimated";
+import { AnimatedNumber } from "@/components/AnimatedNumber";
 
 import { ColorPalette, getContrastTextColor } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
@@ -401,9 +402,13 @@ export default function CalculatorScreen() {
                 selectTextOnFocus
               />
             ) : (
-              <Text style={[styles.bigInput, !targetInput && { color: C.textTertiary }]}>
-                {targetInput || "0"}
-              </Text>
+              targetInput ? (
+                <AnimatedNumber value={targetInput} style={styles.bigInput} height={44} />
+              ) : (
+                <Text style={[styles.bigInput, { color: C.textTertiary }]}>
+                  0
+                </Text>
+              )
             )}
             <View style={styles.bigInputUnitWrap} pointerEvents="none">
               <Text style={styles.bigInputUnit}>{unit}</Text>
@@ -548,6 +553,7 @@ function makeStyles(C: ColorPalette) {
       letterSpacing: -1,
       textAlign: "center",
       paddingVertical: 0,
+      lineHeight: 44,
     },
     bigInputUnitWrap: {
       position: "absolute",

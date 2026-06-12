@@ -35,7 +35,7 @@ function TickerDigit({ digit, textStyle, height }: TickerDigitProps) {
     if (nextIndex > 24) nextIndex -= 10;
 
     currentIndex.value = nextIndex;
-  }, [digitValue, currentIndex]);
+  }, [digitValue]);
 
   const animatedStyle = useAnimatedStyle(() => {
     return {

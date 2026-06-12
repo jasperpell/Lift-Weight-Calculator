@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import Animated, {
   useAnimatedStyle,
+  useSharedValue,
   withSpring,
   SlideInDown,
   SlideOutUp,
@@ -9,6 +10,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+const LOOPED_DIGITS = [...DIGITS, ...DIGITS, ...DIGITS];
 
 interface TickerDigitProps {
   digit: string;
@@ -18,12 +20,28 @@ interface TickerDigitProps {
 
 function TickerDigit({ digit, textStyle, height }: TickerDigitProps) {
   const digitValue = parseInt(digit, 10);
+  const currentIndex = useSharedValue(isNaN(digitValue) ? 0 : 10 + digitValue);
+
+  useEffect(() => {
+    if (isNaN(digitValue)) return;
+
+    const currentDigit = ((currentIndex.value % 10) + 10) % 10;
+    let delta = (digitValue - currentDigit + 10) % 10;
+    if (delta > 5) delta -= 10;
+
+    let nextIndex = currentIndex.value + delta;
+
+    if (nextIndex < 5) nextIndex += 10;
+    if (nextIndex > 24) nextIndex -= 10;
+
+    currentIndex.value = nextIndex;
+  }, [digitValue, currentIndex]);
 
   const animatedStyle = useAnimatedStyle(() => {
     return {
       transform: [
         {
-          translateY: withSpring(isNaN(digitValue) ? 0 : -digitValue * height, {
+          translateY: withSpring(isNaN(digitValue) ? 0 : -currentIndex.value * height, {
             damping: 18,
             stiffness: 150,
             mass: 0.8,
@@ -46,8 +64,8 @@ function TickerDigit({ digit, textStyle, height }: TickerDigitProps) {
   return (
     <View style={{ height, overflow: 'hidden' }}>
       <Animated.View style={animatedStyle}>
-        {DIGITS.map((d) => (
-          <Text key={d} style={[textStyle, { height, lineHeight: height, textAlign: 'center' }]}>
+        {LOOPED_DIGITS.map((d, index) => (
+          <Text key={`${d}-${index}`} style={[textStyle, { height, lineHeight: height, textAlign: 'center' }]}>
             {d}
           </Text>
         ))}

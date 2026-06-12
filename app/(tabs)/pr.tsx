@@ -335,7 +335,7 @@ export default function PRScreen() {
               <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
             )}
             <View style={[StyleSheet.absoluteFill, styles.glassCardOverlay, { borderRadius: 14 }]} />
-            <Ionicons name="remove" size={22} color={reps <= MIN_REPS ? C.textTertiary : C.text} />
+            <Ionicons name="remove" size={22} color={reps <= MIN_REPS ? C.textTertiary : C.accent} />
             <Text style={[styles.adjBtnLabelMinus, reps <= MIN_REPS && { color: C.textTertiary }]}>1</Text>
           </Pressable>
 
@@ -588,9 +588,7 @@ function makeStyles(C: ColorPalette) {
       overflow: "hidden",
     },
     adjBtnMinus: {
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: C.glassBorder,
-      backgroundColor: Platform.OS !== "ios" ? C.glassBg : "transparent",
+      backgroundColor: C.accentDim,
     },
     adjBtnPlus: {
       backgroundColor: C.accent,
@@ -606,7 +604,7 @@ function makeStyles(C: ColorPalette) {
     adjBtnLabelMinus: {
       fontSize: 12,
       fontFamily: "Inter_600SemiBold",
-      color: C.textSecondary,
+      color: C.accent,
     },
     repsDisplay: {
       flex: 2,

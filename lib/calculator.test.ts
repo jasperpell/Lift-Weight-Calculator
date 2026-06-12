@@ -1,6 +1,12 @@
 import test from "node:test";
 import assert from "node:assert";
-import { generateSpectrumColors, calculate, getMaxSupportedTotalWeight, calculatePR } from "./calculator";
+import {
+  generateSpectrumColors,
+  calculate,
+  getMaxSupportedTotalWeight,
+  getRemainingInventory,
+  calculatePR,
+} from "./calculator";
 
 test("calculatePR with empty algorithms array defaults to all active", () => {
   const result = calculatePR(100, 5, []);
@@ -138,6 +144,33 @@ test("calculate respects maxTotalWeight limit", () => {
   assert.deepStrictEqual(result3.plates, []);
   assert.strictEqual(result3.leftover, 0);
   assert.strictEqual(result3.errorMessage, "Target exceeds the maximum supported weight of 30 lb");
+});
+
+test("getRemainingInventory subtracts plates loaded on the bar", () => {
+  const inventory = [
+    { weight: 45, quantity: 6 },
+    { weight: 25, quantity: 4 },
+    { weight: 10, quantity: 2 },
+  ];
+  const usedPlates = [
+    { weight: 45, count: 2, color: "#ee2b2b" },
+    { weight: 25, count: 1, color: "#c02bee" },
+  ];
+
+  const remaining = getRemainingInventory(inventory, usedPlates);
+
+  assert.deepStrictEqual(remaining, [
+    { weight: 45, quantity: 2 },
+    { weight: 25, quantity: 2 },
+    { weight: 10, quantity: 2 },
+  ]);
+});
+
+test("getRemainingInventory omits fully used denominations", () => {
+  const inventory = [{ weight: 45, quantity: 4 }];
+  const usedPlates = [{ weight: 45, count: 2, color: "#ee2b2b" }];
+
+  assert.deepStrictEqual(getRemainingInventory(inventory, usedPlates), []);
 });
 
 test("getMaxSupportedTotalWeight uses the heaviest ten available plates", () => {

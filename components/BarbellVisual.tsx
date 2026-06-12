@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { View, StyleSheet, Text } from "react-native";
+import { View, StyleSheet, Text, Pressable, Platform } from "react-native";
+import { BlurView } from "expo-blur";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -26,6 +27,8 @@ interface BarbellVisualProps {
   infoMessage?: string;
   /** When false, all animations and haptics are suppressed (e.g. when the screen is not focused). */
   isFocused?: boolean;
+  onAddPlatePress?: () => void;
+  canAddPlate?: boolean;
 }
 
 const PLATE_SPACING = 2;
@@ -243,7 +246,7 @@ const FALLBACK_ROW_HEIGHT = 22;
 const FALLBACK_FOOTER_HEIGHT = 48;
 const FALLBACK_ERROR_BOX_HEIGHT = 44;
 
-export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWeight, errorMessage, infoMessage, isFocused = true }: BarbellVisualProps) {
+export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWeight, errorMessage, infoMessage, isFocused = true, onAddPlatePress, canAddPlate = true }: BarbellVisualProps) {
   const C = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
 
@@ -637,15 +640,35 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
             </View>
           )}
           <Animated.View style={[staticStyles.plateListContent, plateListAnimStyle]}>
-            <Text
-              style={styles.label}
-              onLayout={(e) => {
-                const h = e.nativeEvent.layout.height;
-                if (Math.abs(h - measuredLabelHeight) > 1) setMeasuredLabelHeight(h);
-              }}
-            >
-              Plates
-            </Text>
+            <View style={staticStyles.platesHeaderRow}>
+              <Pressable
+                style={({ pressed }) => [
+                  styles.platesButton,
+                  pressed && onAddPlatePress && canAddPlate && styles.platesButtonPressed,
+                  onAddPlatePress && !canAddPlate && styles.platesButtonDisabled,
+                ]}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  onAddPlatePress?.();
+                }}
+                disabled={!!onAddPlatePress && !canAddPlate}
+                onLayout={(e) => {
+                  const h = e.nativeEvent.layout.height;
+                  if (Math.abs(h - measuredLabelHeight) > 1) setMeasuredLabelHeight(h);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Add plate"
+                accessibilityHint="Open the list of available unused plates"
+                accessibilityState={{ disabled: !!onAddPlatePress && !canAddPlate }}
+              >
+                {Platform.OS === "ios" && (
+                  <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
+                )}
+                <View style={[StyleSheet.absoluteFill, styles.platesButtonOverlay]} />
+                <Text style={styles.platesButtonText}>Plates</Text>
+                <Ionicons name="add" size={14} color={C.text} />
+              </Pressable>
+            </View>
             <View style={staticStyles.summaryColumns}>
               {displayedColumnChunks.map((chunk, colIdx) => (
                 <View key={colIdx} style={staticStyles.summaryColumn}>
@@ -744,6 +767,10 @@ const staticStyles = StyleSheet.create({
   plateListContent: {
     gap: 6,
   },
+  platesHeaderRow: {
+    flexDirection: "row",
+    justifyContent: "flex-start",
+  },
   summaryColumns: {
     flexDirection: "row",
     gap: 12,
@@ -788,13 +815,39 @@ function makeStyles(C: ColorPalette) {
       fontFamily: "Inter_500Medium",
       color: C.error,
     },
-    label: {
+    platesButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 3,
+      minHeight: 28,
+      paddingLeft: 10,
+      paddingRight: 7,
+      borderRadius: 999,
+      overflow: "hidden",
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: C.glassBorder,
+      backgroundColor: Platform.OS !== "ios" ? C.glassBg : "transparent",
+      marginBottom: 6,
+    },
+    platesButtonOverlay: {
+      backgroundColor: C.glassHighlight,
+      borderRadius: 999,
+    },
+    platesButtonPressed: {
+      opacity: 0.8,
+    },
+    platesButtonDisabled: {
+      opacity: 0.5,
+    },
+    platesButtonText: {
       fontSize: 12,
+      lineHeight: 14,
       fontFamily: "Inter_600SemiBold",
-      color: C.textSecondary,
+      color: C.text,
       textTransform: "uppercase",
       letterSpacing: 0.5,
-      marginBottom: 6,
+      ...(Platform.OS === "android" ? { includeFontPadding: false, textAlignVertical: "center" } : {}),
     },
     summaryDot: {
       width: 10,

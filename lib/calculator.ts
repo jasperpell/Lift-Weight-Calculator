@@ -160,6 +160,26 @@ export const MAX_WEIGHT_KG = 1000;
 export const MAX_WEIGHT_LB = 2200;
 export const MAX_PLATES_PER_SIDE = 10;
 
+/**
+ * Returns inventory entries with quantities reduced by plates already loaded on the bar.
+ * Inventory quantities are total plate counts (pairs); used plate counts are per side.
+ */
+export function getRemainingInventory(
+  inventory: PlateEntry[],
+  usedPlates: PlateResult[],
+): PlateEntry[] {
+  const usedPerSide = new Map(usedPlates.map((p) => [p.weight, p.count]));
+
+  return inventory
+    .map((plate) => {
+      const usedOnSide = usedPerSide.get(plate.weight) ?? 0;
+      const remaining = Math.max(0, plate.quantity - usedOnSide * 2);
+      return { weight: plate.weight, quantity: remaining };
+    })
+    .filter((p) => p.weight > 0 && p.quantity > 0)
+    .sort((a, b) => b.weight - a.weight);
+}
+
 export function getMaxSupportedTotalWeight(inventory: PlateEntry[], barWeight: number): number {
   const availablePlates = inventory
     .flatMap((plate) => {

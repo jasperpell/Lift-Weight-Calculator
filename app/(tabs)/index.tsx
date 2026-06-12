@@ -22,8 +22,14 @@ import { ColorPalette, getContrastTextColor } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
 import { DEV_MENU_LONG_PRESS_DELAY_MS, useDevMenuLongPress } from "@/hooks/useDevMenuLongPress";
-import { calculate } from "@/lib/calculator";
+import {
+  calculate,
+  getColorMap,
+  getRemainingInventory,
+  MAX_PLATES_PER_SIDE,
+} from "@/lib/calculator";
 import { BarbellVisual } from "@/components/BarbellVisual";
+import { PlateSelectorModal } from "@/components/PlateSelectorModal";
 import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
 
 function cleanWeightInput(text: string): string {
@@ -96,11 +102,23 @@ function TargetWeightAndroidModal({
 
 export default function CalculatorScreen() {
   const insets = useSafeAreaInsets();
-  const { unit, inputMode, targetInput, setTargetInput, barWeight, inventory, maxSupportedWeight, result } = useCalculator();
+  const {
+    unit,
+    inputMode,
+    targetInput,
+    setTargetInput,
+    barWeight,
+    inventory,
+    maxSupportedWeight,
+    result,
+    plateColorMode,
+    plateColorBase,
+  } = useCalculator();
   const C = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
   const inputRef = useRef<TextInput>(null);
   const [showAndroidPrompt, setShowAndroidPrompt] = useState(false);
+  const [showPlateSelector, setShowPlateSelector] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [isFocused, setIsFocused] = useState(true);
 
@@ -134,6 +152,81 @@ export default function CalculatorScreen() {
     }
     return maxSupportedWeight;
   }, [inputMode, maxSupportedWeight, barWeight]);
+
+  const effectiveTarget = useMemo(() => {
+    const num = parseFloat(targetInput);
+    if (isNaN(num) || num <= 0) return 0;
+    if (inputMode === "perside") return num * 2 + barWeight;
+    return num;
+  }, [targetInput, inputMode, barWeight]);
+
+  const remainingInventory = useMemo(
+    () => getRemainingInventory(inventory, result?.plates ?? []),
+    [inventory, result?.plates],
+  );
+
+  const plateColorMap = useMemo(() => {
+    const uniqueWeights = inventory
+      .filter((p) => p.weight > 0)
+      .map((p) => p.weight)
+      .sort((a, b) => b - a);
+    return getColorMap(uniqueWeights, plateColorMode, plateColorBase);
+  }, [inventory, plateColorMode, plateColorBase]);
+
+  const platesPerSide = useMemo(
+    () => (result?.plates ?? []).reduce((sum, p) => sum + p.count, 0),
+    [result?.plates],
+  );
+
+  const canSelectPlateWeight = useCallback(
+    (weight: number) => {
+      if (platesPerSide >= MAX_PLATES_PER_SIDE) return false;
+      const remaining = remainingInventory.find((p) => p.weight === weight);
+      if (!remaining || remaining.quantity < 2) return false;
+      const next = effectiveTarget + weight * 2;
+      if (next > maxTargetInput) return false;
+      const trial = calculate(
+        next,
+        barWeight,
+        inventory,
+        maxSupportedWeight,
+        unit,
+        plateColorMode,
+        plateColorBase,
+      );
+      return trial.success;
+    },
+    [
+      platesPerSide,
+      remainingInventory,
+      effectiveTarget,
+      maxTargetInput,
+      barWeight,
+      inventory,
+      maxSupportedWeight,
+      unit,
+      plateColorMode,
+      plateColorBase,
+    ],
+  );
+
+  const canAddPlate = useMemo(
+    () => remainingInventory.some((p) => canSelectPlateWeight(p.weight)),
+    [remainingInventory, canSelectPlateWeight],
+  );
+
+  const handleAddPlatePress = useCallback(() => {
+    setShowPlateSelector(true);
+  }, []);
+
+  const handleSelectPlate = useCallback(
+    (weight: number) => {
+      if (!canSelectPlateWeight(weight)) return;
+      const next = Math.min(maxTargetInput, effectiveTarget + weight * 2);
+      setTargetInput(String(next));
+    },
+    [canSelectPlateWeight, maxTargetInput, effectiveTarget, setTargetInput],
+  );
 
   const adjust = useCallback(
     (dir: 1 | -1) => {
@@ -239,6 +332,8 @@ export default function CalculatorScreen() {
             totalWeight={result?.totalWeight}
             barWeight={barWeight}
             isFocused={isFocused}
+            onAddPlatePress={handleAddPlatePress}
+            canAddPlate={canAddPlate}
             infoMessage={
               result && result.success && result.plates.length === 0
                 ? "Your target weight requires no plates. Change your target weight below."
@@ -331,6 +426,16 @@ export default function CalculatorScreen() {
           )}
         </View>
       </View>
+
+      <PlateSelectorModal
+        visible={showPlateSelector}
+        onClose={() => setShowPlateSelector(false)}
+        plates={remainingInventory}
+        unit={unit}
+        colorMap={plateColorMap}
+        onSelect={handleSelectPlate}
+        canSelectWeight={canSelectPlateWeight}
+      />
 
       {showAndroidPrompt && (
         <TargetWeightAndroidModal

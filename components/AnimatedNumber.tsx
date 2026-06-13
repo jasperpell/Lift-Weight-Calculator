@@ -18,8 +18,6 @@ const TICKER_SPRING = { damping: 18, stiffness: 150, mass: 0.8 };
 const IOS_NUMBER_Y_OFFSET = 5;
 // Slot width as a fraction of font size; sized to fit the widest numeral ("0"/"8").
 const DIGIT_WIDTH_RATIO = 0.7;
-// Pull '1' columns left — full-width slots leave excess space before a right-aligned "1".
-const ONE_COLUMN_LEFT_PULL = 0.26;
 
 function fontSizeFromStyle(textStyle: object, height: number): number {
   const flat = StyleSheet.flatten(textStyle) || {};
@@ -31,8 +29,9 @@ function digitSlotWidth(textStyle: object, height: number): number {
   return Math.round(fontSize * DIGIT_WIDTH_RATIO);
 }
 
-function oneColumnPullLeft(textStyle: object, height: number): number {
-  return Math.round(fontSizeFromStyle(textStyle, height) * ONE_COLUMN_LEFT_PULL);
+function letterSpacingFromStyle(textStyle: object): number {
+  const flat = StyleSheet.flatten(textStyle) || {};
+  return typeof flat.letterSpacing === 'number' ? flat.letterSpacing : 0;
 }
 
 function digitTextStyle(textStyle: object, height: number, glyph: string, digitWidth: number) {
@@ -131,7 +130,7 @@ export function AnimatedNumber({ value, style, height: explicitHeight }: Animate
 
   const flatStyle = StyleSheet.flatten(style) || {};
   const height = explicitHeight || flatStyle.lineHeight || (flatStyle.fontSize ? flatStyle.fontSize * 1.2 : 40);
-  const onePullLeft = oneColumnPullLeft(flatStyle, height);
+  const letterSpacing = letterSpacingFromStyle(flatStyle);
 
   return (
     <Animated.View
@@ -139,19 +138,21 @@ export function AnimatedNumber({ value, style, height: explicitHeight }: Animate
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
+        alignSelf: 'stretch',
         ...(Platform.OS === 'ios' ? { transform: [{ translateY: IOS_NUMBER_Y_OFFSET }] } : {}),
       }}
       layout={LinearTransition}
     >
       {chars.map((char, index) => {
         const key = chars.length - 1 - index;
+        const isLast = index === chars.length - 1;
         return (
           <Animated.View
             key={`digit-${key}`}
             entering={SlideInDown}
             exiting={SlideOutUp}
             layout={LinearTransition}
-            style={char === '1' ? { marginLeft: -onePullLeft } : undefined}
+            style={!isLast && letterSpacing !== 0 ? { marginRight: letterSpacing } : undefined}
           >
             <TickerDigit digit={char} textStyle={flatStyle} height={height} />
           </Animated.View>

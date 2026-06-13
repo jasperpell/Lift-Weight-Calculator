@@ -75,17 +75,22 @@ function TickerDigit({ digit, textStyle, height }: TickerDigitProps) {
   useEffect(() => {
     if (isNaN(digitValue)) return;
 
-    const currentDigit = ((currentIndex.value % 10) + 10) % 10;
-    let delta = (digitValue - currentDigit + 10) % 10;
+    // Snap the current position into the middle copy [10, 19] before animating.
+    // Index n and n +/- 10 render the same glyph, so this jump is invisible, but
+    // it guarantees the upcoming shortest-path roll never runs off the cell
+    // buffer (and never gets clamped into a long detour through extra digits).
+    const normalized = 10 + (((currentIndex.value % 10) + 10) % 10);
+    if (normalized !== currentIndex.value) {
+      currentIndex.value = normalized;
+      scrollY.value = -normalized * height;
+    }
+
+    let delta = (digitValue - (normalized - 10) + 10) % 10;
     if (delta > 5) delta -= 10;
 
-    let nextIndex = currentIndex.value + delta;
+    if (delta === 0) return;
 
-    if (nextIndex < 5) nextIndex += 10;
-    if (nextIndex > 24) nextIndex -= 10;
-
-    if (nextIndex === currentIndex.value) return;
-
+    const nextIndex = normalized + delta;
     currentIndex.value = nextIndex;
     scrollY.value = withSpring(-nextIndex * height, TICKER_SPRING);
   }, [digitValue, height, currentIndex, scrollY]);

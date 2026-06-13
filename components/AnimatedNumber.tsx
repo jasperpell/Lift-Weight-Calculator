@@ -12,22 +12,51 @@ import Animated, {
 const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 const LOOPED_DIGITS = [...DIGITS, ...DIGITS, ...DIGITS];
 
-// iOS Inter numerals sit high at lineHeight === fontSize; a small nudge down optically centers them.
-const IOS_DIGIT_Y_OFFSET = 3;
+const TICKER_SPRING = { damping: 18, stiffness: 150, mass: 0.8 };
 
-function digitTextStyle(textStyle: object, height: number) {
+// iOS Inter numerals sit high in their line box; nudge the whole readout down to optically center it.
+const IOS_NUMBER_Y_OFFSET = 5;
+// Slot width as a fraction of font size; sized to fit the widest numeral ("0"/"8").
+const DIGIT_WIDTH_RATIO = 0.7;
+// Pull '1' columns left — full-width slots leave excess space before a right-aligned "1".
+const ONE_COLUMN_LEFT_PULL = 0.26;
+
+function fontSizeFromStyle(textStyle: object, height: number): number {
   const flat = StyleSheet.flatten(textStyle) || {};
-  const { height: _h, lineHeight: _lh, transform: _t, ...rest } = flat;
+  return typeof flat.fontSize === 'number' ? flat.fontSize : height;
+}
+
+function digitSlotWidth(textStyle: object, height: number): number {
+  const fontSize = fontSizeFromStyle(textStyle, height);
+  return Math.round(fontSize * DIGIT_WIDTH_RATIO);
+}
+
+function oneColumnPullLeft(textStyle: object, height: number): number {
+  return Math.round(fontSizeFromStyle(textStyle, height) * ONE_COLUMN_LEFT_PULL);
+}
+
+function digitTextStyle(textStyle: object, height: number, glyph: string, digitWidth: number) {
+  const flat = StyleSheet.flatten(textStyle) || {};
+  // letterSpacing is for whole-number strings; per-digit cells handle spacing via slot width.
+  const { height: _h, lineHeight: _lh, transform: _t, width: _w, letterSpacing: _ls, ...rest } = flat;
   return [
     rest,
     {
       height,
       lineHeight: height,
-      textAlign: 'center' as const,
-      ...(Platform.OS === 'ios' ? { transform: [{ translateY: IOS_DIGIT_Y_OFFSET }] } : {}),
+      width: digitWidth,
+      textAlign: glyph === '1' ? ('right' as const) : ('center' as const),
       ...(Platform.OS === 'android' ? { includeFontPadding: false } : {}),
     },
   ];
+}
+
+function digitClipStyle(height: number, digitWidth: number) {
+  return {
+    height,
+    width: digitWidth,
+    overflow: 'hidden' as const,
+  };
 }
 
 interface TickerDigitProps {
@@ -38,7 +67,10 @@ interface TickerDigitProps {
 
 function TickerDigit({ digit, textStyle, height }: TickerDigitProps) {
   const digitValue = parseInt(digit, 10);
-  const currentIndex = useSharedValue(isNaN(digitValue) ? 0 : 10 + digitValue);
+  const digitWidth = digitSlotWidth(textStyle, height);
+  const initialIndex = isNaN(digitValue) ? 0 : 10 + digitValue;
+  const currentIndex = useSharedValue(initialIndex);
+  const scrollY = useSharedValue(-initialIndex * height);
 
   useEffect(() => {
     if (isNaN(digitValue)) return;
@@ -52,36 +84,29 @@ function TickerDigit({ digit, textStyle, height }: TickerDigitProps) {
     if (nextIndex < 5) nextIndex += 10;
     if (nextIndex > 24) nextIndex -= 10;
 
-    currentIndex.value = nextIndex;
-  }, [digitValue]);
+    if (nextIndex === currentIndex.value) return;
 
-  const animatedStyle = useAnimatedStyle(() => {
-    return {
-      transform: [
-        {
-          translateY: withSpring(isNaN(digitValue) ? 0 : -currentIndex.value * height, {
-            damping: 18,
-            stiffness: 150,
-            mass: 0.8,
-          }),
-        },
-      ],
-    };
-  });
+    currentIndex.value = nextIndex;
+    scrollY.value = withSpring(-nextIndex * height, TICKER_SPRING);
+  }, [digitValue, height, currentIndex, scrollY]);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: scrollY.value }],
+  }));
 
   if (isNaN(digitValue)) {
     return (
-      <Text style={digitTextStyle(textStyle, height)}>
+      <Text style={digitTextStyle(textStyle, height, digit, digitWidth)}>
         {digit}
       </Text>
     );
   }
 
   return (
-    <View style={{ height, overflow: 'hidden' }}>
+    <View style={digitClipStyle(height, digitWidth)}>
       <Animated.View style={animatedStyle}>
         {LOOPED_DIGITS.map((d, index) => (
-          <Text key={`${d}-${index}`} style={digitTextStyle(textStyle, height)}>
+          <Text key={`${d}-${index}`} style={digitTextStyle(textStyle, height, d, digitWidth)}>
             {d}
           </Text>
         ))}
@@ -101,9 +126,18 @@ export function AnimatedNumber({ value, style, height: explicitHeight }: Animate
 
   const flatStyle = StyleSheet.flatten(style) || {};
   const height = explicitHeight || flatStyle.lineHeight || (flatStyle.fontSize ? flatStyle.fontSize * 1.2 : 40);
+  const onePullLeft = oneColumnPullLeft(flatStyle, height);
 
   return (
-    <Animated.View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }} layout={LinearTransition}>
+    <Animated.View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        ...(Platform.OS === 'ios' ? { transform: [{ translateY: IOS_NUMBER_Y_OFFSET }] } : {}),
+      }}
+      layout={LinearTransition}
+    >
       {chars.map((char, index) => {
         const key = chars.length - 1 - index;
         return (
@@ -112,6 +146,7 @@ export function AnimatedNumber({ value, style, height: explicitHeight }: Animate
             entering={SlideInDown}
             exiting={SlideOutUp}
             layout={LinearTransition}
+            style={char === '1' ? { marginLeft: -onePullLeft } : undefined}
           >
             <TickerDigit digit={char} textStyle={flatStyle} height={height} />
           </Animated.View>

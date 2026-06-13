@@ -557,7 +557,7 @@ function makeStyles(C: ColorPalette) {
     },
     bigInputPlaceholder: {
       color: C.textTertiary,
-      ...(Platform.OS === "ios" ? { transform: [{ translateY: 3 }] } : {}),
+      ...(Platform.OS === "ios" ? { transform: [{ translateY: 5 }] } : {}),
     },
     bigInputUnitWrap: {
       position: "absolute",

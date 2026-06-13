@@ -312,7 +312,7 @@ export default function PRScreen() {
           {weight ? (
             <AnimatedNumber value={weight} style={styles.bigInput} height={44} />
           ) : (
-            <Text style={[styles.bigInput, { color: C.textTertiary }]}>
+            <Text style={[styles.bigInput, styles.bigInputPlaceholder]}>
               0
             </Text>
           )}
@@ -344,7 +344,7 @@ export default function PRScreen() {
               <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
             )}
             <View style={[StyleSheet.absoluteFill, styles.glassCardOverlay]} />
-            <AnimatedNumber value={reps} style={styles.repsValue} height={44} />
+            <AnimatedNumber value={reps} style={styles.bigInput} height={44} />
           </View>
 
           <Pressable
@@ -560,6 +560,10 @@ function makeStyles(C: ColorPalette) {
       paddingVertical: 0,
       lineHeight: 44,
     },
+    bigInputPlaceholder: {
+      color: C.textTertiary,
+      ...(Platform.OS === "ios" ? { transform: [{ translateY: 5 }] } : {}),
+    },
     bigInputUnitWrap: {
       position: "absolute",
       right: 18,
@@ -617,15 +621,6 @@ function makeStyles(C: ColorPalette) {
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: C.glassBorder,
       backgroundColor: Platform.OS !== "ios" ? C.glassBg : "transparent",
-    },
-    repsValue: {
-      fontSize: 44,
-      fontFamily: "Inter_700Bold",
-      color: C.text,
-      letterSpacing: -1,
-      textAlign: "center",
-      paddingVertical: 0,
-      lineHeight: 44,
     },
     // Android modal
     modalOverlay: {

@@ -30,18 +30,22 @@ export function BottomSheetBlurBackground({
         style={[
           StyleSheet.absoluteFill,
           radiusStyle,
-          { backgroundColor: C.isDark ? "rgba(28, 28, 30, 0.92)" : "rgba(255, 255, 255, 0.92)" },
+          { backgroundColor: bottomSheetFrostedBackground(C.isDark) },
           style,
         ]}
       />
     );
   }
 
+  const blurTint = Platform.OS === "android" ? C.blurTintBar : C.blurTintRegular;
+
   return (
     <>
       <BlurView
         intensity={intensity}
-        tint={C.blurTintRegular}
+        tint={blurTint}
+        experimentalBlurMethod={Platform.OS === "android" ? "dimezisBlurView" : undefined}
+        blurReductionFactor={Platform.OS === "android" ? 4 : undefined}
         style={[StyleSheet.absoluteFill, radiusStyle, style]}
       />
       <View
@@ -49,6 +53,10 @@ export function BottomSheetBlurBackground({
       />
     </>
   );
+}
+
+export function bottomSheetFrostedBackground(isDark: boolean): string {
+  return isDark ? "rgba(28, 28, 30, 0.92)" : "rgba(255, 255, 255, 0.92)";
 }
 
 export function bottomSheetEdgeFadeColor(isDark: boolean): string {

@@ -10,6 +10,9 @@ export const TAB_BAR_HEIGHT = Platform.select({
   default: 49,
 })!;
 
+/** Extra sheet extent below the screen edge (iOS home-indicator overscroll). */
+export const SHEET_BOTTOM_OVERHANG = Platform.OS === "ios" ? 48 : 0;
+
 export function getTabBarFooterPadding(insetsBottom: number): number {
   return TAB_BAR_HEIGHT + insetsBottom;
 }

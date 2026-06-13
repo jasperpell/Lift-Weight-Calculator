@@ -11,7 +11,7 @@ import {
   ScrollView,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { GestureHandlerRootView, GestureDetector } from "react-native-gesture-handler";
+import { GestureDetector } from "react-native-gesture-handler";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -23,7 +23,9 @@ import { useTheme } from "@/hooks/useTheme";
 import { useBottomSheetAnimation } from "@/hooks/useBottomSheetAnimation";
 import { SegmentControl } from "@/components/SegmentControl";
 import { BottomSheetBlurBackground, bottomSheetEdgeFadeColor } from "@/components/BottomSheetBlurBackground";
+import { BottomSheetHost } from "@/components/BottomSheetHost";
 import { PlateColorMode, PLATE_COLOR_OPTIONS, PR_ALGORITHM_LABELS, PR_ALGORITHMS } from "@/lib/calculator";
+import { SHEET_BOTTOM_OVERHANG } from "@/constants/layout";
 
 type SettingsPage = "barbell" | "pr" | "inventory";
 
@@ -32,8 +34,6 @@ interface Props {
   onClose: () => void;
   page?: SettingsPage;
 }
-
-const SHEET_BOTTOM_OVERHANG = 48;
 
 const VALID_DECIMAL_RE = /^\d+(\.\d*)?$/;
 function isValidWeight(clean: string): boolean {
@@ -165,13 +165,7 @@ export function SettingsBottomSheet({ visible, onClose, page = "barbell" }: Prop
   };
 
   return (
-    <Modal
-      visible={sheetVisible}
-      transparent
-      animationType="none"
-      onRequestClose={handleSheetClose}
-    >
-      <GestureHandlerRootView style={styles.modalRoot}>
+    <BottomSheetHost visible={sheetVisible} onRequestClose={handleSheetClose}>
         <Animated.View style={[styles.overlay, overlayStyle]} pointerEvents="box-none">
           <Pressable style={StyleSheet.absoluteFill} onPress={handleSheetClose} />
         </Animated.View>
@@ -440,8 +434,7 @@ export function SettingsBottomSheet({ visible, onClose, page = "barbell" }: Prop
           styles={styles}
         />
       )}
-      </GestureHandlerRootView>
-    </Modal>
+    </BottomSheetHost>
   );
 }
 

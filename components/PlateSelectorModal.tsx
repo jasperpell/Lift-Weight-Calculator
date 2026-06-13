@@ -3,12 +3,11 @@ import {
   View,
   Text,
   StyleSheet,
-  Modal,
   Pressable,
   ScrollView,
   Dimensions,
 } from "react-native";
-import { GestureHandlerRootView, GestureDetector } from "react-native-gesture-handler";
+import { GestureDetector } from "react-native-gesture-handler";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
@@ -17,11 +16,12 @@ import { ColorPalette } from "@/constants/colors";
 import { useTheme } from "@/hooks/useTheme";
 import { useBottomSheetAnimation } from "@/hooks/useBottomSheetAnimation";
 import { BottomSheetBlurBackground } from "@/components/BottomSheetBlurBackground";
+import { BottomSheetHost } from "@/components/BottomSheetHost";
 import { estimatePlateRowSeparatorMarginLeft, PLATE_SELECTOR_ROW_INSET, PlateLabel } from "@/components/PlateLabel";
 import { PlateEntry } from "@/lib/calculator";
+import { SHEET_BOTTOM_OVERHANG } from "@/constants/layout";
 
 const SCREEN_HEIGHT = Dimensions.get("window").height;
-const SHEET_BOTTOM_OVERHANG = 48;
 
 function PlateSelectorRow({
   plate,
@@ -138,8 +138,7 @@ export function PlateSelectorModal({
   };
 
   return (
-    <Modal visible={sheetVisible} transparent animationType="none" onRequestClose={handleClose}>
-      <GestureHandlerRootView style={styles.modalRoot}>
+    <BottomSheetHost visible={sheetVisible} onRequestClose={handleClose}>
         <Animated.View style={[styles.overlay, overlayStyle]} pointerEvents="box-none">
           <Pressable style={StyleSheet.absoluteFill} onPress={handleClose} />
         </Animated.View>
@@ -179,8 +178,7 @@ export function PlateSelectorModal({
             </View>
           </GestureDetector>
         </Animated.View>
-      </GestureHandlerRootView>
-    </Modal>
+    </BottomSheetHost>
   );
 }
 

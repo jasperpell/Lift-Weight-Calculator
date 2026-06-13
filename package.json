@@ -1,7 +1,7 @@
 {
   "name": "expo-app",
   "main": "expo-router/entry",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "scripts": {
     "expo:dev": "npx expo start --localhost",
     "server:dev": "NODE_ENV=development tsx server/index.ts",

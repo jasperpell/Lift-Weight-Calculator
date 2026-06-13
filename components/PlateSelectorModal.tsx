@@ -5,18 +5,18 @@ import {
   StyleSheet,
   Modal,
   Pressable,
-  Platform,
   ScrollView,
-  Animated,
-  PanResponder,
   Dimensions,
 } from "react-native";
-import { BlurView } from "expo-blur";
+import { GestureHandlerRootView, GestureDetector } from "react-native-gesture-handler";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 
 import { ColorPalette } from "@/constants/colors";
 import { useTheme } from "@/hooks/useTheme";
+import { useBottomSheetAnimation } from "@/hooks/useBottomSheetAnimation";
+import { BottomSheetBlurBackground } from "@/components/BottomSheetBlurBackground";
 import { estimatePlateRowSeparatorMarginLeft, PLATE_SELECTOR_ROW_INSET, PlateLabel } from "@/components/PlateLabel";
 import { PlateEntry } from "@/lib/calculator";
 
@@ -109,70 +109,12 @@ export function PlateSelectorModal({
   const insets = useSafeAreaInsets();
   const C = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
-  const [sheetVisible, setSheetVisible] = useState(false);
   const [displayPlates, setDisplayPlates] = useState<PlateEntry[]>([]);
   const [selectableWeights, setSelectableWeights] = useState<Set<number>>(() => new Set());
   const wasOpenRef = useRef(false);
 
-  const translateY = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
-  const overlayOpacity = useRef(new Animated.Value(0)).current;
-
-  const onCloseRef = useRef(onClose);
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  }, [onClose]);
-
-  const skipOnCloseRef = useRef(false);
-
-  const animateCloseRef = useRef(() => {
-    Animated.parallel([
-      Animated.timing(overlayOpacity, { toValue: 0, duration: 200, useNativeDriver: true }),
-      Animated.timing(translateY, { toValue: SCREEN_HEIGHT, duration: 250, useNativeDriver: true }),
-    ]).start(() => {
-      setSheetVisible(false);
-      translateY.setValue(SCREEN_HEIGHT);
-      overlayOpacity.setValue(0);
-      if (!skipOnCloseRef.current) {
-        onCloseRef.current();
-      }
-      skipOnCloseRef.current = false;
-    });
-  });
-
-  const panResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: (_, { dy, dx }) =>
-        dy > 8 && Math.abs(dy) > Math.abs(dx) * 1.5,
-      onMoveShouldSetPanResponderCapture: (_, { dy, dx }) =>
-        dy > 8 && Math.abs(dy) > Math.abs(dx) * 1.5,
-      onPanResponderMove: (_, { dy }) => {
-        if (dy > 0) {
-          translateY.setValue(dy);
-          overlayOpacity.setValue(Math.max(0, 1 - dy / 300));
-        }
-      },
-      onPanResponderRelease: (_, { dy, vy }) => {
-        if (dy > 120 || vy > 0.5) {
-          animateCloseRef.current();
-        } else {
-          Animated.parallel([
-            Animated.spring(translateY, {
-              toValue: 0,
-              useNativeDriver: true,
-              damping: 20,
-              stiffness: 200,
-            }),
-            Animated.timing(overlayOpacity, {
-              toValue: 1,
-              duration: 150,
-              useNativeDriver: true,
-            }),
-          ]).start();
-        }
-      },
-    }),
-  ).current;
+  const { sheetVisible, overlayStyle, sheetStyle, panGesture, handleClose } =
+    useBottomSheetAnimation(visible, onClose);
 
   useEffect(() => {
     if (visible && !wasOpenRef.current) {
@@ -186,22 +128,7 @@ export function PlateSelectorModal({
       );
     }
     wasOpenRef.current = visible;
-
-    if (visible) {
-      setSheetVisible(true);
-      translateY.setValue(SCREEN_HEIGHT);
-      overlayOpacity.setValue(0);
-      Animated.parallel([
-        Animated.timing(overlayOpacity, { toValue: 1, duration: 220, useNativeDriver: true }),
-        Animated.spring(translateY, { toValue: 0, useNativeDriver: true, damping: 22, stiffness: 200 }),
-      ]).start();
-    } else if (sheetVisible) {
-      skipOnCloseRef.current = true;
-      animateCloseRef.current();
-    }
-  }, [visible, sheetVisible, translateY, overlayOpacity, plates, canSelectWeight]);
-
-  const handleClose = animateCloseRef.current;
+  }, [visible, plates, canSelectWeight]);
 
   const handleSelect = (weight: number) => {
     if (!selectableWeights.has(weight)) return;
@@ -212,60 +139,56 @@ export function PlateSelectorModal({
 
   return (
     <Modal visible={sheetVisible} transparent animationType="none" onRequestClose={handleClose}>
-      <Animated.View style={[styles.overlay, { opacity: overlayOpacity }]} pointerEvents="box-none">
-        <Pressable style={StyleSheet.absoluteFill} onPress={handleClose} />
-      </Animated.View>
+      <GestureHandlerRootView style={styles.modalRoot}>
+        <Animated.View style={[styles.overlay, overlayStyle]} pointerEvents="box-none">
+          <Pressable style={StyleSheet.absoluteFill} onPress={handleClose} />
+        </Animated.View>
 
-      <Animated.View
-        style={[styles.sheetWrap, { transform: [{ translateY }] }]}
-        pointerEvents="box-none"
-      >
-        <View style={styles.sheet} {...panResponder.panHandlers}>
-          {Platform.OS === "ios" && (
-            <BlurView intensity={100} tint={C.blurTintRegular} style={StyleSheet.absoluteFill} />
-          )}
-          <View style={[StyleSheet.absoluteFill, styles.sheetBg]} />
-
-          <View style={styles.handleContainer}>
-            <View style={styles.handle} />
-          </View>
-
-          <View style={styles.section}>
-            {displayPlates.length === 0 ? (
-              <Text style={styles.emptyText}>No plates left in your inventory</Text>
-            ) : (
-              <View style={styles.listCard}>
-                {Platform.OS === "ios" && (
-                  <BlurView intensity={50} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
-                )}
-                <View style={[StyleSheet.absoluteFill, styles.listCardOverlay]} />
-                <ScrollView bounces={false} keyboardShouldPersistTaps="handled">
-                  {displayPlates.map((plate, i) => (
-                    <PlateSelectorRow
-                      key={plate.weight}
-                      plate={plate}
-                      unit={unit}
-                      color={colorMap[plate.weight] ?? "#64748B"}
-                      selectable={selectableWeights.has(plate.weight)}
-                      isLast={i === displayPlates.length - 1}
-                      onSelect={handleSelect}
-                      styles={styles}
-                    />
-                  ))}
-                </ScrollView>
+        <Animated.View style={[styles.sheetWrap, sheetStyle]} pointerEvents="box-none">
+          <GestureDetector gesture={panGesture}>
+            <View style={styles.sheet}>
+              <BottomSheetBlurBackground />
+              <View style={styles.handleContainer}>
+                <View style={styles.handle} />
               </View>
-            )}
-          </View>
 
-          <View style={{ height: insets.bottom + 16 + SHEET_BOTTOM_OVERHANG }} />
-        </View>
-      </Animated.View>
+              <View style={styles.section}>
+                {displayPlates.length === 0 ? (
+                  <Text style={styles.emptyText}>No plates left in your inventory</Text>
+                ) : (
+                  <View style={styles.listCard}>
+                    <ScrollView bounces={false} keyboardShouldPersistTaps="handled">
+                      {displayPlates.map((plate, i) => (
+                        <PlateSelectorRow
+                          key={plate.weight}
+                          plate={plate}
+                          unit={unit}
+                          color={colorMap[plate.weight] ?? "#64748B"}
+                          selectable={selectableWeights.has(plate.weight)}
+                          isLast={i === displayPlates.length - 1}
+                          onSelect={handleSelect}
+                          styles={styles}
+                        />
+                      ))}
+                    </ScrollView>
+                  </View>
+                )}
+              </View>
+
+              <View style={{ height: insets.bottom + 16 + SHEET_BOTTOM_OVERHANG }} />
+            </View>
+          </GestureDetector>
+        </Animated.View>
+      </GestureHandlerRootView>
     </Modal>
   );
 }
 
 function makeStyles(C: ColorPalette) {
   return StyleSheet.create({
+    modalRoot: {
+      flex: 1,
+    },
     overlay: {
       ...StyleSheet.absoluteFillObject,
       backgroundColor: "rgba(0,0,0,0.5)",
@@ -283,13 +206,7 @@ function makeStyles(C: ColorPalette) {
       borderWidth: StyleSheet.hairlineWidth,
       borderBottomWidth: 0,
       borderColor: C.glassBorder,
-      backgroundColor: Platform.OS !== "ios" ? C.card : "transparent",
-    },
-    sheetBg: {
-      backgroundColor:
-        Platform.OS !== "ios" ? C.card : C.isDark ? "rgba(0, 0, 0, 0.62)" : "rgba(255, 255, 255, 0.62)",
-      borderTopLeftRadius: 20,
-      borderTopRightRadius: 20,
+      backgroundColor: "transparent",
     },
     handleContainer: {
       alignItems: "center",
@@ -319,12 +236,8 @@ function makeStyles(C: ColorPalette) {
       overflow: "hidden",
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: C.glassBorder,
-      backgroundColor: Platform.OS !== "ios" ? C.glassBg : "transparent",
-      maxHeight: SCREEN_HEIGHT * 0.45,
-    },
-    listCardOverlay: {
       backgroundColor: C.glassBg,
-      borderRadius: 16,
+      maxHeight: SCREEN_HEIGHT * 0.45,
     },
     separator: {
       height: StyleSheet.hairlineWidth,

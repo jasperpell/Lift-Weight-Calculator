@@ -1,6 +1,5 @@
 import React, { useMemo } from "react";
-import { View, Text, Pressable, StyleSheet, Platform } from "react-native";
-import { BlurView } from "expo-blur";
+import { View, Text, Pressable, StyleSheet } from "react-native";
 import * as Haptics from "expo-haptics";
 import { ColorPalette } from "@/constants/colors";
 import { useTheme } from "@/hooks/useTheme";
@@ -19,13 +18,6 @@ export function SegmentControl({
 
   return (
     <View style={styles.wrapper}>
-      {Platform.OS === "ios" && (
-        <BlurView
-          intensity={40}
-          tint={C.blurTintUltraThin}
-          style={StyleSheet.absoluteFill}
-        />
-      )}
       <View style={styles.container}>
         {options.map((opt) => {
           const isSelected = selected === opt.value;
@@ -41,13 +33,6 @@ export function SegmentControl({
               accessibilityState={{ selected: isSelected }}
               accessibilityLabel={opt.label}
             >
-              {isSelected && Platform.OS === "ios" && (
-                <BlurView
-                  intensity={60}
-                  tint={C.blurTintThin}
-                  style={StyleSheet.absoluteFill}
-                />
-              )}
               {isSelected && (
                 <View style={[StyleSheet.absoluteFill, styles.selectedOverlay]} />
               )}
@@ -83,11 +68,6 @@ function makeStyles(C: ColorPalette) {
       overflow: "hidden",
     },
     selected: {
-      shadowColor: "#000",
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.3,
-      shadowRadius: 4,
-      elevation: 3,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: C.glassBorderStrong,
     },

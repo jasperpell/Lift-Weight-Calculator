@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -6,16 +6,13 @@ import {
   Modal,
   Pressable,
   Alert,
-  Animated,
-  Keyboard,
-  PanResponder,
   Platform,
   TextInput,
-  Dimensions,
   ScrollView,
 } from "react-native";
-import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
+import { GestureHandlerRootView, GestureDetector } from "react-native-gesture-handler";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
@@ -23,7 +20,9 @@ import * as Haptics from "expo-haptics";
 import { ColorPalette, getContrastTextColor } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
+import { useBottomSheetAnimation } from "@/hooks/useBottomSheetAnimation";
 import { SegmentControl } from "@/components/SegmentControl";
+import { BottomSheetBlurBackground, bottomSheetEdgeFadeColor } from "@/components/BottomSheetBlurBackground";
 import { PlateColorMode, PLATE_COLOR_OPTIONS, PR_ALGORITHM_LABELS, PR_ALGORITHMS } from "@/lib/calculator";
 
 type SettingsPage = "barbell" | "pr" | "inventory";
@@ -34,7 +33,6 @@ interface Props {
   page?: SettingsPage;
 }
 
-const SCREEN_HEIGHT = Dimensions.get("window").height;
 const SHEET_BOTTOM_OVERHANG = 48;
 
 const VALID_DECIMAL_RE = /^\d+(\.\d*)?$/;
@@ -126,99 +124,21 @@ export function SettingsBottomSheet({ visible, onClose, page = "barbell" }: Prop
     useCalculator();
   const C = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
-  const [sheetVisible, setSheetVisible] = useState(false);
   const [showBarWeightModal, setShowBarWeightModal] = useState(false);
   const [swatchScrollX, setSwatchScrollX] = useState(0);
   const [swatchViewWidth, setSwatchViewWidth] = useState(0);
   const [swatchContentWidth, setSwatchContentWidth] = useState(0);
 
-  const swatchEdgeOverlayDark =
-    Platform.OS !== "ios"
-      ? C.card
-      : C.isDark
-      ? "rgba(0, 0, 0, 0.38)"
-      : "rgba(255, 255, 255, 0.42)";
+  const swatchEdgeOverlayDark = bottomSheetEdgeFadeColor(C.isDark);
   const swatchEdgeOverlayClear = "rgba(0, 0, 0, 0)";
 
-  // Separate animations: overlay fades in, sheet slides up
-  const translateY = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
-  const overlayOpacity = useRef(new Animated.Value(0)).current;
+  const { sheetVisible, overlayStyle, sheetStyle, panGesture, handleClose } =
+    useBottomSheetAnimation(visible, onClose, { dismissKeyboard: true });
 
-  const onCloseRef = useRef(onClose);
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  }, [onClose]);
-
-  const skipOnCloseRef = useRef(false);
-
-  const animateCloseRef = useRef(() => {
-    Keyboard.dismiss();
+  const handleSheetClose = () => {
     setShowBarWeightModal(false);
-    Animated.parallel([
-      Animated.timing(overlayOpacity, { toValue: 0, duration: 200, useNativeDriver: true }),
-      Animated.timing(translateY, { toValue: SCREEN_HEIGHT, duration: 250, useNativeDriver: true }),
-    ]).start(() => {
-      setSheetVisible(false);
-      translateY.setValue(SCREEN_HEIGHT);
-      overlayOpacity.setValue(0);
-      if (!skipOnCloseRef.current) {
-        onCloseRef.current();
-      }
-      skipOnCloseRef.current = false;
-    });
-  });
-
-  const panResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: (_, { dy, dx }) =>
-        dy > 8 && Math.abs(dy) > Math.abs(dx) * 1.5,
-      onMoveShouldSetPanResponderCapture: (_, { dy, dx }) =>
-        dy > 8 && Math.abs(dy) > Math.abs(dx) * 1.5,
-      onPanResponderMove: (_, { dy }) => {
-        if (dy > 0) {
-          translateY.setValue(dy);
-          overlayOpacity.setValue(Math.max(0, 1 - dy / 300));
-        }
-      },
-      onPanResponderRelease: (_, { dy, vy }) => {
-        if (dy > 120 || vy > 0.5) {
-          animateCloseRef.current();
-        } else {
-          Animated.parallel([
-            Animated.spring(translateY, {
-              toValue: 0,
-              useNativeDriver: true,
-              damping: 20,
-              stiffness: 200,
-            }),
-            Animated.timing(overlayOpacity, {
-              toValue: 1,
-              duration: 150,
-              useNativeDriver: true,
-            }),
-          ]).start();
-        }
-      },
-    })
-  ).current;
-
-  useEffect(() => {
-    if (visible) {
-      setSheetVisible(true);
-      translateY.setValue(SCREEN_HEIGHT);
-      overlayOpacity.setValue(0);
-      Animated.parallel([
-        Animated.timing(overlayOpacity, { toValue: 1, duration: 220, useNativeDriver: true }),
-        Animated.spring(translateY, { toValue: 0, useNativeDriver: true, damping: 22, stiffness: 200 }),
-      ]).start();
-    } else if (sheetVisible) {
-      skipOnCloseRef.current = true;
-      animateCloseRef.current();
-    }
-  }, [visible, sheetVisible, translateY, overlayOpacity]);
-
-  const handleClose = animateCloseRef.current;
+    handleClose();
+  };
 
   const handleBarWeightPress = () => {
     if (Platform.OS === "ios") {
@@ -249,26 +169,17 @@ export function SettingsBottomSheet({ visible, onClose, page = "barbell" }: Prop
       visible={sheetVisible}
       transparent
       animationType="none"
-      onRequestClose={handleClose}
+      onRequestClose={handleSheetClose}
     >
-      <Animated.View style={[styles.overlay, { opacity: overlayOpacity }]} pointerEvents="box-none">
-        <Pressable style={StyleSheet.absoluteFill} onPress={handleClose} />
-      </Animated.View>
+      <GestureHandlerRootView style={styles.modalRoot}>
+        <Animated.View style={[styles.overlay, overlayStyle]} pointerEvents="box-none">
+          <Pressable style={StyleSheet.absoluteFill} onPress={handleSheetClose} />
+        </Animated.View>
 
-      <Animated.View
-        style={[styles.sheetWrap, { transform: [{ translateY }] }]}
-        pointerEvents="box-none"
-      >
-        <View style={styles.sheet} {...panResponder.panHandlers}>
-          {Platform.OS === "ios" && (
-            <BlurView
-              intensity={100}
-              tint={C.blurTintRegular}
-              style={StyleSheet.absoluteFill}
-            />
-          )}
-          <View style={[StyleSheet.absoluteFill, styles.sheetBg]} />
-
+        <Animated.View style={[styles.sheetWrap, sheetStyle]} pointerEvents="box-none">
+          <GestureDetector gesture={panGesture}>
+            <View style={styles.sheet}>
+              <BottomSheetBlurBackground />
           <View style={styles.handleContainer}>
             <View style={styles.handle} />
           </View>
@@ -284,14 +195,6 @@ export function SettingsBottomSheet({ visible, onClose, page = "barbell" }: Prop
               accessibilityHint="Tap to set bar weight"
               accessibilityValue={{ text: `${barWeight} ${unit}` }}
             >
-              {Platform.OS === "ios" && (
-                <BlurView
-                  intensity={70}
-                  tint={C.blurTintUltraThin}
-                  style={StyleSheet.absoluteFill}
-                />
-              )}
-              <View style={[StyleSheet.absoluteFill, styles.settingsRowBg]} />
               <Text style={styles.settingsRowLabel}>Bar weight</Text>
               <Text style={styles.settingsRowValue}>{barWeight} {unit}</Text>
             </Pressable>
@@ -334,20 +237,6 @@ export function SettingsBottomSheet({ visible, onClose, page = "barbell" }: Prop
                     accessibilityState={{ selected: isSelected }}
                     accessibilityLabel={`${label} plate color mode`}
                   >
-                    {Platform.OS === "ios" && !isSelected && (
-                      <BlurView
-                        intensity={40}
-                        tint={C.blurTintUltraThin}
-                        style={StyleSheet.absoluteFill}
-                      />
-                    )}
-                    {isSelected && Platform.OS === "ios" && (
-                      <BlurView
-                        intensity={70}
-                        tint={C.blurTintThin}
-                        style={StyleSheet.absoluteFill}
-                      />
-                    )}
                     {isSelected && (
                       <View
                         style={[
@@ -469,20 +358,6 @@ export function SettingsBottomSheet({ visible, onClose, page = "barbell" }: Prop
                     accessibilityState={{ selected: isSelected }}
                     accessibilityLabel={`${label} appearance`}
                   >
-                    {Platform.OS === "ios" && !isSelected && (
-                      <BlurView
-                        intensity={40}
-                        tint={C.blurTintUltraThin}
-                        style={StyleSheet.absoluteFill}
-                      />
-                    )}
-                    {isSelected && Platform.OS === "ios" && (
-                      <BlurView
-                        intensity={70}
-                        tint={C.blurTintThin}
-                        style={StyleSheet.absoluteFill}
-                      />
-                    )}
                     {isSelected && (
                       <View
                         style={[
@@ -551,8 +426,9 @@ export function SettingsBottomSheet({ visible, onClose, page = "barbell" }: Prop
           )}
 
           <View style={{ height: insets.bottom + 16 + SHEET_BOTTOM_OVERHANG }} />
-        </View>
-      </Animated.View>
+            </View>
+          </GestureDetector>
+        </Animated.View>
 
       {showBarWeightModal && (
         <BarWeightAndroidModal
@@ -564,12 +440,16 @@ export function SettingsBottomSheet({ visible, onClose, page = "barbell" }: Prop
           styles={styles}
         />
       )}
+      </GestureHandlerRootView>
     </Modal>
   );
 }
 
 function makeStyles(C: ColorPalette) {
   return StyleSheet.create({
+    modalRoot: {
+      flex: 1,
+    },
     overlay: {
       ...StyleSheet.absoluteFillObject,
       backgroundColor: "rgba(0,0,0,0.5)",
@@ -587,13 +467,7 @@ function makeStyles(C: ColorPalette) {
       borderWidth: StyleSheet.hairlineWidth,
       borderBottomWidth: 0,
       borderColor: C.glassBorder,
-      backgroundColor: Platform.OS !== "ios" ? C.card : "transparent",
-    },
-    sheetBg: {
-      backgroundColor:
-        Platform.OS !== "ios" ? C.card : C.isDark ? "rgba(0, 0, 0, 0.62)" : "rgba(255, 255, 255, 0.62)",
-      borderTopLeftRadius: 20,
-      borderTopRightRadius: 20,
+      backgroundColor: "transparent",
     },
     handleContainer: {
       alignItems: "center",
@@ -632,7 +506,7 @@ function makeStyles(C: ColorPalette) {
       overflow: "hidden",
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: C.glassBorder,
-      backgroundColor: Platform.OS !== "ios" ? C.glassBg : "transparent",
+      backgroundColor: C.glassBg,
     },
     appearanceOptionSelected: {
       borderColor: C.glassBorderStrong,
@@ -659,11 +533,7 @@ function makeStyles(C: ColorPalette) {
       overflow: "hidden",
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: C.glassBorder,
-      backgroundColor: Platform.OS !== "ios" ? C.glassBg : "transparent",
-    },
-    settingsRowBg: {
       backgroundColor: C.glassBg,
-      borderRadius: 12,
     },
     settingsRowLabel: {
       flex: 1,

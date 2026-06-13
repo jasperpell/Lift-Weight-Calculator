@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, Platform } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -11,6 +11,24 @@ import Animated, {
 
 const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 const LOOPED_DIGITS = [...DIGITS, ...DIGITS, ...DIGITS];
+
+// iOS Inter numerals sit high at lineHeight === fontSize; a small nudge down optically centers them.
+const IOS_DIGIT_Y_OFFSET = 3;
+
+function digitTextStyle(textStyle: object, height: number) {
+  const flat = StyleSheet.flatten(textStyle) || {};
+  const { height: _h, lineHeight: _lh, transform: _t, ...rest } = flat;
+  return [
+    rest,
+    {
+      height,
+      lineHeight: height,
+      textAlign: 'center' as const,
+      ...(Platform.OS === 'ios' ? { transform: [{ translateY: IOS_DIGIT_Y_OFFSET }] } : {}),
+      ...(Platform.OS === 'android' ? { includeFontPadding: false } : {}),
+    },
+  ];
+}
 
 interface TickerDigitProps {
   digit: string;
@@ -53,11 +71,9 @@ function TickerDigit({ digit, textStyle, height }: TickerDigitProps) {
 
   if (isNaN(digitValue)) {
     return (
-      <View style={{ height, justifyContent: 'center' }}>
-        <Text style={[textStyle, { height, lineHeight: height, textAlign: 'center' }]}>
-          {digit}
-        </Text>
-      </View>
+      <Text style={digitTextStyle(textStyle, height)}>
+        {digit}
+      </Text>
     );
   }
 
@@ -65,7 +81,7 @@ function TickerDigit({ digit, textStyle, height }: TickerDigitProps) {
     <View style={{ height, overflow: 'hidden' }}>
       <Animated.View style={animatedStyle}>
         {LOOPED_DIGITS.map((d, index) => (
-          <Text key={`${d}-${index}`} style={[textStyle, { height, lineHeight: height, textAlign: 'center' }]}>
+          <Text key={`${d}-${index}`} style={digitTextStyle(textStyle, height)}>
             {d}
           </Text>
         ))}

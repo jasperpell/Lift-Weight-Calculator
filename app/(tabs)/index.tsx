@@ -405,7 +405,7 @@ export default function CalculatorScreen() {
               targetInput ? (
                 <AnimatedNumber value={targetInput} style={styles.bigInput} height={44} />
               ) : (
-                <Text style={[styles.bigInput, { color: C.textTertiary }]}>
+                <Text style={[styles.bigInput, styles.bigInputPlaceholder]}>
                   0
                 </Text>
               )
@@ -554,6 +554,10 @@ function makeStyles(C: ColorPalette) {
       textAlign: "center",
       paddingVertical: 0,
       lineHeight: 44,
+    },
+    bigInputPlaceholder: {
+      color: C.textTertiary,
+      ...(Platform.OS === "ios" ? { transform: [{ translateY: 3 }] } : {}),
     },
     bigInputUnitWrap: {
       position: "absolute",

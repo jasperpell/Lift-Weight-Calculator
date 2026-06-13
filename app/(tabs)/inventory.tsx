@@ -18,6 +18,7 @@ import * as Haptics from "expo-haptics";
 import Animated, { FadeInDown, FadeOutUp, Layout } from "react-native-reanimated";
 
 import { ColorPalette, getContrastTextColor } from "@/constants/colors";
+import { getTabBarFooterPadding } from "@/constants/layout";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
 import { DEV_MENU_LONG_PRESS_DELAY_MS, useDevMenuLongPress } from "@/hooks/useDevMenuLongPress";
@@ -321,7 +322,8 @@ export default function InventoryScreen() {
   };
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
-  const bottomPad = Platform.OS === "web" ? 84 + 34 : 90;
+  const bottomPad =
+    Platform.OS === "web" ? 84 + 34 : Platform.OS === "android" ? getTabBarFooterPadding(insets.bottom) : 90;
 
   const totalPlates = inventory.reduce((acc, p) => acc + p.quantity, 0);
 

@@ -3,9 +3,11 @@ import { Tabs } from "expo-router";
 import { NativeTabs, Icon, Label } from "expo-router/unstable-native-tabs";
 import { BlurView } from "expo-blur";
 import { Platform, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import React from "react";
 import { Ionicons } from "@expo/vector-icons";
 
+import { ANDROID_TAB_BAR_EXTRA_PADDING, TAB_BAR_HEIGHT } from "@/constants/layout";
 import { useTheme } from "@/hooks/useTheme";
 
 function NativeTabLayout() {
@@ -31,8 +33,10 @@ function NativeTabLayout() {
 
 function ClassicTabLayout() {
   const C = useTheme();
+  const insets = useSafeAreaInsets();
   const isWeb = Platform.OS === "web";
   const isIOS = Platform.OS === "ios";
+  const isAndroid = Platform.OS === "android";
 
   return (
     <Tabs
@@ -46,6 +50,12 @@ function ClassicTabLayout() {
           borderTopWidth: 0,
           elevation: 0,
           ...(isWeb ? { height: 84, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.border } : {}),
+          ...(isAndroid
+            ? {
+                height: TAB_BAR_HEIGHT + insets.bottom,
+                paddingBottom: insets.bottom + ANDROID_TAB_BAR_EXTRA_PADDING,
+              }
+            : {}),
         },
         tabBarBackground: () =>
           isIOS ? (

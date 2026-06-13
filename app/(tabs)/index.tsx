@@ -20,6 +20,7 @@ import Animated, { FadeIn } from "react-native-reanimated";
 import { AnimatedNumber } from "@/components/AnimatedNumber";
 
 import { ColorPalette, getContrastTextColor } from "@/constants/colors";
+import { getTabBarFooterPadding } from "@/constants/layout";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
 import { DEV_MENU_LONG_PRESS_DELAY_MS, useDevMenuLongPress } from "@/hooks/useDevMenuLongPress";
@@ -290,8 +291,7 @@ export default function CalculatorScreen() {
     }
   }, [setTargetInput, maxTargetInput]);
 
-  const TAB_BAR_HEIGHT = Platform.OS === "web" ? 84 : 49;
-  const footerPad = TAB_BAR_HEIGHT + insets.bottom;
+  const footerPad = getTabBarFooterPadding(insets.bottom);
 
   return (
     <View style={styles.root}>

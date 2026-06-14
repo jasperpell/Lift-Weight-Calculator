@@ -16,6 +16,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { PlateResult } from "@/lib/calculator";
 import { ColorPalette } from "@/constants/colors";
 import { useTheme } from "@/hooks/useTheme";
+import { plateRowLayoutTransition, plateRowRelayoutTransition, plateRowEntering, plateRowExiting, plateRowFadeEntering, plateRowFadeExiting } from "@/components/plateRowAnimation";
 
 interface BarbellVisualProps {
   plates: PlateResult[];
@@ -67,6 +68,16 @@ function expandPlates(plates: PlateResult[]) {
     }
   }
   return expanded;
+}
+
+function expandedPlatesWithKeys(plates: PlateResult[]) {
+  const expanded = expandPlates(plates);
+  const seen = new Map<number, number>();
+  return expanded.map((plate) => {
+    const occurrence = seen.get(plate.weight) ?? 0;
+    seen.set(plate.weight, occurrence + 1);
+    return { plate, key: `${plate.weight}-${occurrence}` };
+  });
 }
 
 function platesKey(plates: PlateResult[]): string {
@@ -271,7 +282,6 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   const enterReadyRef = useRef(false);
 
   const fadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const plateListFadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const startExitRef = useRef<(() => void) | null>(null);
 
@@ -281,7 +291,6 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   isFocusedRef.current = isFocused;
 
   const snapSummaryRef = useRef<(() => void) | null>(null);
-  const snapPlateListRef = useRef<(() => void) | null>(null);
 
   const updateDisplayedPlates = useCallback((p: PlateResult[]) => {
     displayedPlatesRef.current = p;
@@ -385,14 +394,12 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
       if (animTimerRef.current !== null) { clearTimeout(animTimerRef.current); animTimerRef.current = null; }
       if (settleTimerRef.current !== null) { clearTimeout(settleTimerRef.current); settleTimerRef.current = null; }
       if (fadeTimerRef.current !== null) { clearTimeout(fadeTimerRef.current); fadeTimerRef.current = null; }
-      if (plateListFadeTimerRef.current !== null) { clearTimeout(plateListFadeTimerRef.current); plateListFadeTimerRef.current = null; }
       isAnimatingRef.current = false;
       enterReadyRef.current = false;
       hasSettledRef.current = true;
       setAnimPhase("idle");
       updateDisplayedPlates(pendingRef.current);
       snapSummaryRef.current?.();
-      snapPlateListRef.current?.();
     } else {
       startExit();
     }
@@ -403,7 +410,6 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
       if (animTimerRef.current !== null) clearTimeout(animTimerRef.current);
       if (settleTimerRef.current !== null) clearTimeout(settleTimerRef.current);
       if (fadeTimerRef.current !== null) clearTimeout(fadeTimerRef.current);
-      if (plateListFadeTimerRef.current !== null) clearTimeout(plateListFadeTimerRef.current);
     };
   }, []);
 
@@ -469,55 +475,6 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
     opacity: summaryOpacity.value,
   }));
 
-  const plateListOpacity = useSharedValue(1);
-  const [displayedSummaryPlates, setDisplayedSummaryPlates] = useState<PlateResult[]>(() => plates);
-
-  const plateListKey = platesKey(plates);
-  const prevPlateListKeyRef = useRef(plateListKey);
-
-  // A key that changes whenever plate colors change (used to sync summary on color-only updates).
-  const plateColorsKey = useMemo(() => plates.map((p) => p.color).join(","), [plates]);
-
-  useEffect(() => {
-    if (prevPlateListKeyRef.current === plateListKey) return;
-    prevPlateListKeyRef.current = plateListKey;
-
-    if (plateListFadeTimerRef.current !== null) clearTimeout(plateListFadeTimerRef.current);
-
-    const snapshotPlates = plates;
-
-    if (!isFocusedRef.current) {
-      setDisplayedSummaryPlates(snapshotPlates);
-      plateListOpacity.value = 1;
-      return;
-    }
-
-    plateListOpacity.value = withTiming(0, { duration: FADE_OUT_MS, easing: Easing.in(Easing.ease) });
-
-    plateListFadeTimerRef.current = setTimeout(() => {
-      plateListFadeTimerRef.current = null;
-      setDisplayedSummaryPlates(snapshotPlates);
-      plateListOpacity.value = withTiming(1, { duration: FADE_IN_MS, easing: Easing.out(Easing.ease) });
-    }, FADE_OUT_MS);
-  }, [plateListKey]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // When only plate colors change (structure unchanged), update the summary list immediately
-  // without the fade animation. The plateListKey effect handles structural changes.
-  useEffect(() => {
-    setDisplayedSummaryPlates((prev) =>
-      platesKey(prev) === platesKey(plates) ? plates : prev
-    );
-  }, [plateColorsKey]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const plateListAnimStyle = useAnimatedStyle(() => ({
-    opacity: plateListOpacity.value,
-  }));
-
-  snapPlateListRef.current = () => {
-    setDisplayedSummaryPlates(plates);
-    plateListOpacity.value = 1;
-  };
-
   const totalPlateCount = expandPlates(plates).length;
   const showTotals = displayedPerSideWeight !== undefined && displayedTotalWeight !== undefined;
 
@@ -540,9 +497,9 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
 
   const hasSummaryPlates = totalPlateCount > 0;
 
-  const displayedExpandedPlates = expandPlates(displayedSummaryPlates);
+  const summaryExpandedPlates = expandedPlatesWithKeys(plates);
 
-  const hasAnyPlates = hasSummaryPlates || displayedExpandedPlates.length > 0;
+  const hasAnyPlates = hasSummaryPlates;
 
   const infoIsVisible = !!(infoMessage && !hasAnyPlates);
   const wasInfoVisible = infoVisibleRef.current;
@@ -550,7 +507,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
     infoVisibleRef.current = infoIsVisible;
   }, [infoIsVisible]);
 
-  const effectivePlateCount = totalPlateCount > 0 ? totalPlateCount : displayedExpandedPlates.length;
+  const effectivePlateCount = totalPlateCount;
   const rowsPerCol =
     hasAnyPlates && plateRowsAvailable > 0
       ? Math.max(1, Math.floor((plateRowsAvailable + SUMMARY_COLUMN_GAP) / (effectiveRowHeight + SUMMARY_COLUMN_GAP)))
@@ -558,10 +515,10 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
       ? effectivePlateCount
       : 1;
 
-  const displayedColumnChunks: PlateResult[][] =
-    displayedExpandedPlates.length > 0
-      ? Array.from({ length: Math.max(1, Math.ceil(displayedExpandedPlates.length / rowsPerCol)) }, (_, c) =>
-          displayedExpandedPlates.slice(c * rowsPerCol, (c + 1) * rowsPerCol)
+  const displayedColumnChunks =
+    summaryExpandedPlates.length > 0
+      ? Array.from({ length: Math.max(1, Math.ceil(summaryExpandedPlates.length / rowsPerCol)) }, (_, c) =>
+          summaryExpandedPlates.slice(c * rowsPerCol, (c + 1) * rowsPerCol)
         )
       : [];
 
@@ -609,6 +566,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
         </View>
       </View>
 
+      <Animated.View layout={plateRowLayoutTransition} style={staticStyles.bottomSection}>
       {infoMessage && !hasAnyPlates && (
         <Animated.View
           entering={FadeIn.duration(FADE_IN_MS)}
@@ -621,9 +579,10 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
         </Animated.View>
       )}
 
-      {hasAnyPlates && (
+      {(hasAnyPlates || onAddPlatePress) && (
         <Animated.View
           entering={FadeIn.duration(FADE_IN_MS).delay(wasInfoVisible ? FADE_OUT_MS : 0)}
+          layout={plateRowLayoutTransition}
           style={staticStyles.summaryWrap}
         >
           {errorMessage && (
@@ -639,62 +598,70 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
               <Text style={styles.errorText}>{errorMessage}</Text>
             </View>
           )}
-          <Animated.View style={[staticStyles.plateListContent, plateListAnimStyle]}>
-            <View style={staticStyles.platesHeaderRow}>
-              <Pressable
-                style={({ pressed }) => [
-                  styles.platesButton,
-                  pressed && onAddPlatePress && canAddPlate && styles.platesButtonPressed,
-                  onAddPlatePress && !canAddPlate && styles.platesButtonDisabled,
-                ]}
-                onPress={() => {
-                  Haptics.selectionAsync();
-                  onAddPlatePress?.();
-                }}
-                disabled={!!onAddPlatePress && !canAddPlate}
-                onLayout={(e) => {
-                  const h = e.nativeEvent.layout.height;
-                  if (Math.abs(h - measuredLabelHeight) > 1) setMeasuredLabelHeight(h);
-                }}
-                accessibilityRole="button"
-                accessibilityLabel="Add plate"
-                accessibilityHint="Open the list of available unused plates"
-                accessibilityState={{ disabled: !!onAddPlatePress && !canAddPlate }}
-              >
-                {Platform.OS === "ios" && (
-                  <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
-                )}
-                <View style={[StyleSheet.absoluteFill, styles.platesButtonOverlay]} />
-                <Text style={styles.platesButtonText}>Plates</Text>
-                <Ionicons name="add" size={14} color={C.text} />
-              </Pressable>
-            </View>
-            <View style={staticStyles.summaryColumns}>
-              {displayedColumnChunks.map((chunk, colIdx) => (
-                <View key={colIdx} style={staticStyles.summaryColumn}>
-                  {chunk.map((plate, index) => (
-                    <View
-                      key={`summary-${plate.weight}-${colIdx}-${index}`}
-                      style={staticStyles.summaryRow}
-                      onLayout={
-                        colIdx === 0 && index === 0
-                          ? (e) => {
-                              const h = e.nativeEvent.layout.height;
-                              if (Math.abs(h - measuredRowHeight) > 1) setMeasuredRowHeight(h);
-                            }
-                          : undefined
-                      }
-                    >
-                      <AnimatedSummaryDot color={plate.color} styles={styles} />
-                      <Text style={styles.summaryText}>{plate.weight} {unit}</Text>
-                    </View>
-                  ))}
-                </View>
-              ))}
+          <Animated.View layout={plateRowLayoutTransition} style={staticStyles.plateListContent}>
+            {onAddPlatePress && (
+              <Animated.View layout={plateRowLayoutTransition} style={staticStyles.platesButtonRow}>
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.platesButton,
+                    pressed && canAddPlate && styles.platesButtonPressed,
+                    !canAddPlate && styles.platesButtonDisabled,
+                  ]}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    onAddPlatePress();
+                  }}
+                  disabled={!canAddPlate}
+                  onLayout={(e) => {
+                    const h = e.nativeEvent.layout.height;
+                    if (Math.abs(h - measuredLabelHeight) > 1) setMeasuredLabelHeight(h);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Add plate"
+                  accessibilityHint="Open the list of available unused plates"
+                  accessibilityState={{ disabled: !canAddPlate }}
+                >
+                  {Platform.OS === "ios" && (
+                    <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
+                  )}
+                  <View style={[StyleSheet.absoluteFill, styles.platesButtonOverlay]} />
+                  <Text style={styles.platesButtonText}>Plates</Text>
+                  <Ionicons name="add" size={14} color={C.text} />
+                </Pressable>
+              </Animated.View>
+            )}
+            <View>
+              <View style={staticStyles.summaryColumns}>
+                {displayedColumnChunks.map((chunk, colIdx) => (
+                  <View key={colIdx} style={staticStyles.summaryColumn}>
+                    {chunk.map(({ plate, key }, index) => (
+                      <Animated.View
+                        key={`summary-${key}`}
+                        entering={isFocused ? (colIdx === 0 ? plateRowEntering : plateRowFadeEntering) : undefined}
+                        exiting={isFocused ? (colIdx === 0 ? plateRowExiting : plateRowFadeExiting) : undefined}
+                        layout={plateRowRelayoutTransition}
+                        style={staticStyles.summaryRow}
+                        onLayout={
+                          colIdx === 0 && index === 0
+                            ? (e) => {
+                                const h = e.nativeEvent.layout.height;
+                                if (Math.abs(h - measuredRowHeight) > 1) setMeasuredRowHeight(h);
+                              }
+                            : undefined
+                        }
+                      >
+                        <AnimatedSummaryDot color={plate.color} styles={styles} />
+                        <Text style={styles.summaryText}>{plate.weight} {unit}</Text>
+                      </Animated.View>
+                    ))}
+                  </View>
+                ))}
+              </View>
             </View>
           </Animated.View>
           {showTotals && (
-            <View
+            <Animated.View
+              layout={plateRowLayoutTransition}
               style={{ gap: SUMMARY_WRAP_GAP }}
               onLayout={(e) => {
                 const h = e.nativeEvent.layout.height;
@@ -718,10 +685,11 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
                   {displayedTotalWeight} {unit}
                 </Text>
               </Animated.View>
-            </View>
+            </Animated.View>
           )}
         </Animated.View>
       )}
+      </Animated.View>
     </View>
   );
 }
@@ -729,7 +697,11 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
 const staticStyles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: "space-between",
+    justifyContent: "flex-start",
+  },
+  bottomSection: {
+    marginTop: "auto",
+    width: "100%",
   },
   barbellRow: {
     flexDirection: "row",
@@ -767,16 +739,16 @@ const staticStyles = StyleSheet.create({
   plateListContent: {
     gap: 6,
   },
-  platesHeaderRow: {
+  platesButtonRow: {
     flexDirection: "row",
     justifyContent: "flex-start",
   },
   summaryColumns: {
     flexDirection: "row",
+    alignItems: "flex-start",
     gap: 12,
   },
   summaryColumn: {
-    flex: 1,
     gap: 6,
   },
   summaryRow: {
@@ -828,7 +800,7 @@ function makeStyles(C: ColorPalette) {
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: C.glassBorder,
       backgroundColor: Platform.OS !== "ios" ? C.glassBg : "transparent",
-      marginBottom: 6,
+      marginBottom: 0,
     },
     platesButtonOverlay: {
       backgroundColor: C.glassHighlight,

@@ -476,7 +476,11 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   }));
 
   const totalPlateCount = expandPlates(plates).length;
-  const showTotals = displayedPerSideWeight !== undefined && displayedTotalWeight !== undefined;
+  const hasSummaryPlates = totalPlateCount > 0;
+  const showTotals =
+    hasSummaryPlates &&
+    displayedPerSideWeight !== undefined &&
+    displayedTotalWeight !== undefined;
 
   const barThickness = rowWidth > 0 ? rowWidth * BAR_THICKNESS_RATIO : 16;
   const plateMaxHeight = rowWidth > 0 ? rowWidth * PLATE_HEIGHT_RATIO : 80;
@@ -494,8 +498,6 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
     containerHeight > 0
       ? containerHeight - plateMaxHeight - SUMMARY_MARGIN_TOP - summaryHeaderOverhead - summaryFooterOverhead - errorOverhead
       : 0;
-
-  const hasSummaryPlates = totalPlateCount > 0;
 
   const summaryExpandedPlates = expandedPlatesWithKeys(plates);
 
@@ -567,18 +569,6 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
       </View>
 
       <Animated.View layout={plateRowLayoutTransition} style={staticStyles.bottomSection}>
-      {infoMessage && !hasAnyPlates && (
-        <Animated.View
-          entering={FadeIn.duration(FADE_IN_MS)}
-          exiting={FadeOut.duration(FADE_OUT_MS)}
-          style={styles.infoBox}
-        >
-          <View style={styles.infoBoxOverlay} />
-          <Ionicons name="information-circle" size={16} color={C.textSecondary} />
-          <Text style={styles.infoText}>{infoMessage}</Text>
-        </Animated.View>
-      )}
-
       {(hasAnyPlates || onAddPlatePress) && (
         <Animated.View
           entering={FadeIn.duration(FADE_IN_MS).delay(wasInfoVisible ? FADE_OUT_MS : 0)}
@@ -687,6 +677,18 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
               </Animated.View>
             </Animated.View>
           )}
+        </Animated.View>
+      )}
+
+      {infoMessage && !hasAnyPlates && (
+        <Animated.View
+          entering={FadeIn.duration(FADE_IN_MS)}
+          exiting={FadeOut.duration(FADE_OUT_MS)}
+          style={styles.infoBox}
+        >
+          <View style={styles.infoBoxOverlay} />
+          <Ionicons name="information-circle" size={16} color={C.textSecondary} />
+          <Text style={styles.infoText}>{infoMessage}</Text>
         </Animated.View>
       )}
       </Animated.View>

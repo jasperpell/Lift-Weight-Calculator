@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from "react";
 import { View, StyleSheet, Text, Pressable, Platform } from "react-native";
 import { BlurView } from "expo-blur";
 import Animated, {
@@ -26,6 +26,15 @@ import {
   calculationEntering,
   calculationExiting,
 } from "@/components/plateRowAnimation";
+import {
+  countExpandedByWeight,
+  detectPlateListChange,
+  expandedPlateKeys,
+  shouldAnimatePlateRowEnter,
+  shouldAnimatePlateRowLayout,
+  shouldFreezePlateRow,
+  type PlateListChange,
+} from "@/lib/plate-list-change";
 
 interface BarbellVisualProps {
   plates: PlateResult[];
@@ -57,6 +66,8 @@ const COLOR_FADE_MS = 200;
 /** Duration (ms) for an element to fade out */
 const FADE_OUT_MS = 140;
 const FADE_IN_MS = 260;
+/** Exit (160) + relayout delay (200) + buffer */
+const PLATE_LIST_LAYOUT_FREEZE_MS = 400;
 
 function plateDimensionFromWeight(weight: number, maxDimension: number, weightToRankMap: Map<number, number>, n: number) {
   if (n === 0) return maxDimension;
@@ -303,6 +314,13 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
 
   const snapSummaryRef = useRef<(() => void) | null>(null);
 
+  const prevSummaryPlatesRef = useRef<PlateResult[]>(plates);
+  const prevSummaryKeysRef = useRef<Set<string>>(expandedPlateKeys(plates));
+  const activePlateListChangeRef = useRef<PlateListChange | null>(null);
+  const plateListFreezeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const summaryRowTopsRef = useRef<Map<string, number>>(new Map());
+  const [plateListLayoutEpoch, setPlateListLayoutEpoch] = useState(0);
+
   const updateDisplayedPlates = useCallback((p: PlateResult[]) => {
     displayedPlatesRef.current = p;
     setDisplayedPlates(p);
@@ -421,8 +439,42 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
       if (animTimerRef.current !== null) clearTimeout(animTimerRef.current);
       if (settleTimerRef.current !== null) clearTimeout(settleTimerRef.current);
       if (fadeTimerRef.current !== null) clearTimeout(fadeTimerRef.current);
+      if (plateListFreezeTimerRef.current !== null) clearTimeout(plateListFreezeTimerRef.current);
     };
   }, []);
+
+  useLayoutEffect(() => {
+    const change = detectPlateListChange(prevSummaryPlatesRef.current, plates);
+
+    if (change && isFocusedRef.current) {
+      activePlateListChangeRef.current = change;
+      if (plateListFreezeTimerRef.current !== null) {
+        clearTimeout(plateListFreezeTimerRef.current);
+      }
+      plateListFreezeTimerRef.current = setTimeout(() => {
+        plateListFreezeTimerRef.current = null;
+        activePlateListChangeRef.current = null;
+        setPlateListLayoutEpoch((epoch) => epoch + 1);
+      }, PLATE_LIST_LAYOUT_FREEZE_MS);
+    } else if (!change && plateListFreezeTimerRef.current === null) {
+      activePlateListChangeRef.current = null;
+    }
+
+    prevSummaryKeysRef.current = expandedPlateKeys(plates);
+    prevSummaryPlatesRef.current = plates;
+  }, [plates]);
+
+  useEffect(() => {
+    if (!isFocused) {
+      if (plateListFreezeTimerRef.current !== null) {
+        clearTimeout(plateListFreezeTimerRef.current);
+        plateListFreezeTimerRef.current = null;
+      }
+      activePlateListChangeRef.current = null;
+      prevSummaryPlatesRef.current = plates;
+      prevSummaryKeysRef.current = expandedPlateKeys(plates);
+    }
+  }, [isFocused, plates]);
 
   const expanded = expandPlates(displayedPlates);
   const leftPlates = [...expanded].reverse();
@@ -550,6 +602,27 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
         )
       : [];
 
+  const activePlateListChange =
+    detectPlateListChange(prevSummaryPlatesRef.current, plates) ?? activePlateListChangeRef.current;
+  const prevSummaryCounts = countExpandedByWeight(prevSummaryPlatesRef.current);
+  const nextSummaryCounts = countExpandedByWeight(plates);
+  const summaryRowStride = effectiveRowHeight + SUMMARY_COLUMN_GAP;
+  void plateListLayoutEpoch;
+
+  const getSummaryColumnMinHeight = (chunk: { plate: PlateResult; key: string }[]) => {
+    let minHeight = chunk.length * summaryRowStride - SUMMARY_COLUMN_GAP;
+    for (const { plate, key } of chunk) {
+      const frozenTop = summaryRowTopsRef.current.get(key);
+      if (
+        frozenTop !== undefined &&
+        shouldFreezePlateRow(plate.weight, activePlateListChange, prevSummaryCounts, nextSummaryCounts)
+      ) {
+        minHeight = Math.max(minHeight, frozenTop + effectiveRowHeight);
+      }
+    }
+    return Math.max(minHeight, effectiveRowHeight);
+  };
+
   return (
     <View
       style={staticStyles.container}
@@ -651,27 +724,69 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
                 <View>
                   <View style={staticStyles.summaryColumns}>
                     {displayedColumnChunks.map((chunk, colIdx) => (
-                      <View key={colIdx} style={staticStyles.summaryColumn}>
-                        {chunk.map(({ plate, key }, index) => (
+                      <View
+                        key={colIdx}
+                        style={[
+                          staticStyles.summaryColumn,
+                          {
+                            position: "relative",
+                            minHeight: getSummaryColumnMinHeight(chunk),
+                          },
+                        ]}
+                      >
+                        {chunk.map(({ plate, key }, index) => {
+                          const isNewKey = !prevSummaryKeysRef.current.has(key);
+                          const freezeRow = shouldFreezePlateRow(
+                            plate.weight,
+                            activePlateListChange,
+                            prevSummaryCounts,
+                            nextSummaryCounts,
+                          );
+                          const frozenTop = freezeRow ? summaryRowTopsRef.current.get(key) : undefined;
+                          const animateLayout = shouldAnimatePlateRowLayout(plate.weight, activePlateListChange);
+                          const animateEnter = shouldAnimatePlateRowEnter(
+                            plate.weight,
+                            isNewKey,
+                            activePlateListChange,
+                          );
+                          const enteringAnimation = isFocused
+                            ? animateEnter
+                              ? colIdx === 0
+                                ? plateRowEntering
+                                : plateRowFadeEntering
+                              : undefined
+                            : undefined;
+
+                          return (
                           <Animated.View
                             key={`summary-${key}`}
-                            entering={isFocused ? (colIdx === 0 ? plateRowEntering : plateRowFadeEntering) : undefined}
+                            entering={enteringAnimation}
                             exiting={isFocused ? (colIdx === 0 ? plateRowExiting : plateRowFadeExiting) : undefined}
-                            layout={plateRowRelayoutTransition}
-                            style={staticStyles.summaryRow}
-                            onLayout={
-                              colIdx === 0 && index === 0
-                                ? (e) => {
-                                    const h = e.nativeEvent.layout.height;
-                                    if (Math.abs(h - measuredRowHeight) > 1) setMeasuredRowHeight(h);
+                            layout={animateLayout && frozenTop === undefined ? plateRowRelayoutTransition : undefined}
+                            style={[
+                              staticStyles.summaryRow,
+                              frozenTop !== undefined
+                                ? {
+                                    position: "absolute",
+                                    top: frozenTop,
+                                    left: 0,
+                                    right: 0,
                                   }
-                                : undefined
-                            }
+                                : undefined,
+                            ]}
+                            onLayout={(e) => {
+                              summaryRowTopsRef.current.set(key, e.nativeEvent.layout.y);
+                              if (colIdx === 0 && index === 0) {
+                                const h = e.nativeEvent.layout.height;
+                                if (Math.abs(h - measuredRowHeight) > 1) setMeasuredRowHeight(h);
+                              }
+                            }}
                           >
                             <AnimatedSummaryDot color={plate.color} styles={styles} />
                             <Text style={styles.summaryText}>{plate.weight} {unit}</Text>
                           </Animated.View>
-                        ))}
+                          );
+                        })}
                       </View>
                     ))}
                   </View>

@@ -856,7 +856,7 @@ function makeStyles(C: ColorPalette) {
       borderColor: C.glassBorder,
       overflow: "hidden",
       padding: 12,
-      marginBottom: 14,
+      marginBottom: 6,
     },
     infoBoxOverlay: {
       ...StyleSheet.absoluteFillObject,

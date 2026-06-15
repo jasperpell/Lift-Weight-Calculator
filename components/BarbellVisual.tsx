@@ -221,7 +221,7 @@ function AnimatedPlateStack({
 }
 
 const SUMMARY_MARGIN_TOP = 14;
-const SUMMARY_WRAP_GAP = 6;
+const SUMMARY_WRAP_GAP = 0;
 const SUMMARY_LABEL_MARGIN_BOTTOM = 6;
 const SUMMARY_COLUMN_GAP = 6;
 
@@ -652,7 +652,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
           {showTotals && (
             <Animated.View
               layout={plateRowLayoutTransition}
-              style={{ gap: SUMMARY_WRAP_GAP }}
+              style={{ gap: SUMMARY_WRAP_GAP, paddingBottom: 12 }}
               onLayout={(e) => {
                 const h = e.nativeEvent.layout.height;
                 if (Math.abs(h - measuredFooterHeight) > 1) setMeasuredFooterHeight(h);

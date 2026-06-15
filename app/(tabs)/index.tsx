@@ -470,7 +470,6 @@ function makeStyles(C: ColorPalette) {
     content: {
       flex: 1,
       paddingHorizontal: 20,
-      paddingBottom: 12,
       gap: 16,
     },
     heading: {

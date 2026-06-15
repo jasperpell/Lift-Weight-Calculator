@@ -222,6 +222,8 @@ function AnimatedPlateStack({
 
 const SUMMARY_MARGIN_TOP = 14;
 const SUMMARY_WRAP_GAP = 0;
+const SUMMARY_SECTION_GAP = 6;
+const DIVIDER_SPACING = 10;
 const SUMMARY_LABEL_MARGIN_BOTTOM = 6;
 const SUMMARY_COLUMN_GAP = 6;
 
@@ -652,7 +654,11 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
           {showTotals && (
             <Animated.View
               layout={plateRowLayoutTransition}
-              style={{ gap: SUMMARY_WRAP_GAP, paddingBottom: 12 }}
+              style={{
+                gap: DIVIDER_SPACING,
+                marginTop: hasAnyPlates ? DIVIDER_SPACING - SUMMARY_SECTION_GAP : 0,
+                paddingBottom: 12,
+              }}
               onLayout={(e) => {
                 const h = e.nativeEvent.layout.height;
                 if (Math.abs(h - measuredFooterHeight) > 1) setMeasuredFooterHeight(h);
@@ -736,7 +742,7 @@ const staticStyles = StyleSheet.create({
   },
   summaryWrap: {
     marginTop: 14,
-    gap: 6,
+    gap: SUMMARY_SECTION_GAP,
   },
   plateListContent: {
     gap: 6,
@@ -845,7 +851,6 @@ function makeStyles(C: ColorPalette) {
     divider: {
       height: StyleSheet.hairlineWidth,
       backgroundColor: C.glassSeparator,
-      marginVertical: 10,
     },
     infoBox: {
       flexDirection: "row",

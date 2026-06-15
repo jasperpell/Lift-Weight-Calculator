@@ -16,7 +16,16 @@ import { Ionicons } from "@expo/vector-icons";
 import { PlateResult } from "@/lib/calculator";
 import { ColorPalette } from "@/constants/colors";
 import { useTheme } from "@/hooks/useTheme";
-import { plateRowLayoutTransition, plateRowRelayoutTransition, plateRowEntering, plateRowExiting, plateRowFadeEntering, plateRowFadeExiting } from "@/components/plateRowAnimation";
+import {
+  plateRowLayoutTransition,
+  plateRowRelayoutTransition,
+  plateRowEntering,
+  plateRowExiting,
+  plateRowFadeEntering,
+  plateRowFadeExiting,
+  calculationEntering,
+  calculationExiting,
+} from "@/components/plateRowAnimation";
 
 interface BarbellVisualProps {
   plates: PlateResult[];
@@ -429,12 +438,20 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
     };
   }, [displayedPlates]);
 
+  const totalPlateCount = expandPlates(plates).length;
+  const hasSummaryPlates = totalPlateCount > 0;
+  const showTotals =
+    hasSummaryPlates &&
+    perSideWeight !== undefined &&
+    totalWeight !== undefined;
+
   const summaryOpacity = useSharedValue(1);
-  const [displayedPerSideWeight, setDisplayedPerSideWeight] = useState<number | undefined>(perSideWeight);
-  const [displayedTotalWeight, setDisplayedTotalWeight] = useState<number | undefined>(totalWeight);
+  const [displayedPerSideWeight, setDisplayedPerSideWeight] = useState(perSideWeight);
+  const [displayedTotalWeight, setDisplayedTotalWeight] = useState(totalWeight);
 
   const summaryKey = `${perSideWeight}_${totalWeight}`;
   const prevSummaryKeyRef = useRef(summaryKey);
+  const prevShowTotalsRef = useRef(showTotals);
 
   const applyNewSummary = useCallback(
     (newPerSide: number | undefined, newTotal: number | undefined) => {
@@ -450,13 +467,27 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   };
 
   useEffect(() => {
-    if (prevSummaryKeyRef.current === summaryKey) return;
+    const wasShowing = prevShowTotalsRef.current;
+    prevShowTotalsRef.current = showTotals;
+
+    const keyChanged = prevSummaryKeyRef.current !== summaryKey;
     prevSummaryKeyRef.current = summaryKey;
+
+    if (!keyChanged && wasShowing === showTotals) return;
 
     if (fadeTimerRef.current !== null) clearTimeout(fadeTimerRef.current);
 
     const snapshotPerSide = perSideWeight;
     const snapshotTotal = totalWeight;
+
+    // Appear/disappear uses slide only — sync numbers without fading.
+    if (!wasShowing || !showTotals) {
+      applyNewSummary(snapshotPerSide, snapshotTotal);
+      summaryOpacity.value = 1;
+      return;
+    }
+
+    if (!keyChanged) return;
 
     if (!isFocusedRef.current) {
       applyNewSummary(snapshotPerSide, snapshotTotal);
@@ -471,18 +502,11 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
       applyNewSummary(snapshotPerSide, snapshotTotal);
       summaryOpacity.value = withTiming(1, { duration: FADE_IN_MS, easing: Easing.out(Easing.ease) });
     }, FADE_OUT_MS);
-  }, [summaryKey, applyNewSummary]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [summaryKey, showTotals, perSideWeight, totalWeight, applyNewSummary]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const summaryAnimStyle = useAnimatedStyle(() => ({
     opacity: summaryOpacity.value,
   }));
-
-  const totalPlateCount = expandPlates(plates).length;
-  const hasSummaryPlates = totalPlateCount > 0;
-  const showTotals =
-    hasSummaryPlates &&
-    displayedPerSideWeight !== undefined &&
-    displayedTotalWeight !== undefined;
 
   const barThickness = rowWidth > 0 ? rowWidth * BAR_THICKNESS_RATIO : 16;
   const plateMaxHeight = rowWidth > 0 ? rowWidth * PLATE_HEIGHT_RATIO : 80;
@@ -570,120 +594,130 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
         </View>
       </View>
 
-      <Animated.View layout={plateRowLayoutTransition} style={staticStyles.bottomSection}>
+      <View style={staticStyles.bottomSection}>
       {(hasAnyPlates || onAddPlatePress) && (
-        <Animated.View
-          entering={FadeIn.duration(FADE_IN_MS).delay(wasInfoVisible ? FADE_OUT_MS : 0)}
-          layout={plateRowLayoutTransition}
-          style={staticStyles.summaryWrap}
-        >
-          {errorMessage && (
-            <View
-              style={styles.errorBox}
-              onLayout={(e) => {
-                const h = e.nativeEvent.layout.height;
-                if (Math.abs(h - measuredErrorBoxHeight) > 1) setMeasuredErrorBoxHeight(h);
-              }}
-            >
-              <View style={styles.errorBoxOverlay} />
-              <Ionicons name="alert-circle" size={16} color={C.error} />
-              <Text style={styles.errorText}>{errorMessage}</Text>
-            </View>
-          )}
-          <Animated.View layout={plateRowLayoutTransition} style={staticStyles.plateListContent}>
-            {onAddPlatePress && (
-              <Animated.View layout={plateRowLayoutTransition} style={staticStyles.platesButtonRow}>
-                <Pressable
-                  style={({ pressed }) => [
-                    styles.platesButton,
-                    pressed && canAddPlate && styles.platesButtonPressed,
-                    !canAddPlate && styles.platesButtonDisabled,
-                  ]}
-                  onPress={() => {
-                    Haptics.selectionAsync();
-                    onAddPlatePress();
-                  }}
-                  disabled={!canAddPlate}
-                  onLayout={(e) => {
-                    const h = e.nativeEvent.layout.height;
-                    if (Math.abs(h - measuredLabelHeight) > 1) setMeasuredLabelHeight(h);
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel="Add plate"
-                  accessibilityHint="Open the list of available unused plates"
-                  accessibilityState={{ disabled: !canAddPlate }}
-                >
-                  {Platform.OS === "ios" && (
-                    <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
-                  )}
-                  <View style={[StyleSheet.absoluteFill, styles.platesButtonOverlay]} />
-                  <Text style={styles.platesButtonText}>Plates</Text>
-                  <Ionicons name="add" size={14} color={C.text} />
-                </Pressable>
-              </Animated.View>
+        <>
+          <Animated.View
+            entering={FadeIn.duration(FADE_IN_MS).delay(wasInfoVisible ? FADE_OUT_MS : 0)}
+            layout={plateRowLayoutTransition}
+            style={staticStyles.summaryWrap}
+          >
+            {errorMessage && (
+              <View
+                style={styles.errorBox}
+                onLayout={(e) => {
+                  const h = e.nativeEvent.layout.height;
+                  if (Math.abs(h - measuredErrorBoxHeight) > 1) setMeasuredErrorBoxHeight(h);
+                }}
+              >
+                <View style={styles.errorBoxOverlay} />
+                <Ionicons name="alert-circle" size={16} color={C.error} />
+                <Text style={styles.errorText}>{errorMessage}</Text>
+              </View>
             )}
-            <View>
-              <View style={staticStyles.summaryColumns}>
-                {displayedColumnChunks.map((chunk, colIdx) => (
-                  <View key={colIdx} style={staticStyles.summaryColumn}>
-                    {chunk.map(({ plate, key }, index) => (
-                      <Animated.View
-                        key={`summary-${key}`}
-                        entering={isFocused ? (colIdx === 0 ? plateRowEntering : plateRowFadeEntering) : undefined}
-                        exiting={isFocused ? (colIdx === 0 ? plateRowExiting : plateRowFadeExiting) : undefined}
-                        layout={plateRowRelayoutTransition}
-                        style={staticStyles.summaryRow}
-                        onLayout={
-                          colIdx === 0 && index === 0
-                            ? (e) => {
-                                const h = e.nativeEvent.layout.height;
-                                if (Math.abs(h - measuredRowHeight) > 1) setMeasuredRowHeight(h);
-                              }
-                            : undefined
-                        }
-                      >
-                        <AnimatedSummaryDot color={plate.color} styles={styles} />
-                        <Text style={styles.summaryText}>{plate.weight} {unit}</Text>
-                      </Animated.View>
+            <View style={staticStyles.plateListForeground}>
+              <Animated.View layout={plateRowLayoutTransition} style={staticStyles.plateListContent}>
+                {onAddPlatePress && (
+                  <Animated.View layout={plateRowLayoutTransition} style={staticStyles.platesButtonRow}>
+                    <Pressable
+                      style={({ pressed }) => [
+                        styles.platesButton,
+                        pressed && canAddPlate && styles.platesButtonPressed,
+                        !canAddPlate && styles.platesButtonDisabled,
+                      ]}
+                      onPress={() => {
+                        Haptics.selectionAsync();
+                        onAddPlatePress();
+                      }}
+                      disabled={!canAddPlate}
+                      onLayout={(e) => {
+                        const h = e.nativeEvent.layout.height;
+                        if (Math.abs(h - measuredLabelHeight) > 1) setMeasuredLabelHeight(h);
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel="Add plate"
+                      accessibilityHint="Open the list of available unused plates"
+                      accessibilityState={{ disabled: !canAddPlate }}
+                    >
+                      {Platform.OS === "ios" && (
+                        <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
+                      )}
+                      <View style={[StyleSheet.absoluteFill, styles.platesButtonOverlay]} />
+                      <Text style={styles.platesButtonText}>Plates</Text>
+                      <Ionicons name="add" size={14} color={C.text} />
+                    </Pressable>
+                  </Animated.View>
+                )}
+                <View>
+                  <View style={staticStyles.summaryColumns}>
+                    {displayedColumnChunks.map((chunk, colIdx) => (
+                      <View key={colIdx} style={staticStyles.summaryColumn}>
+                        {chunk.map(({ plate, key }, index) => (
+                          <Animated.View
+                            key={`summary-${key}`}
+                            entering={isFocused ? (colIdx === 0 ? plateRowEntering : plateRowFadeEntering) : undefined}
+                            exiting={isFocused ? (colIdx === 0 ? plateRowExiting : plateRowFadeExiting) : undefined}
+                            layout={plateRowRelayoutTransition}
+                            style={staticStyles.summaryRow}
+                            onLayout={
+                              colIdx === 0 && index === 0
+                                ? (e) => {
+                                    const h = e.nativeEvent.layout.height;
+                                    if (Math.abs(h - measuredRowHeight) > 1) setMeasuredRowHeight(h);
+                                  }
+                                : undefined
+                            }
+                          >
+                            <AnimatedSummaryDot color={plate.color} styles={styles} />
+                            <Text style={styles.summaryText}>{plate.weight} {unit}</Text>
+                          </Animated.View>
+                        ))}
+                      </View>
                     ))}
                   </View>
-                ))}
-              </View>
+                </View>
+              </Animated.View>
             </View>
           </Animated.View>
           {showTotals && (
-            <Animated.View
-              layout={plateRowLayoutTransition}
-              style={{
-                gap: DIVIDER_SPACING,
-                marginTop: hasAnyPlates ? DIVIDER_SPACING - SUMMARY_SECTION_GAP : 0,
-                paddingBottom: 12,
-              }}
-              onLayout={(e) => {
-                const h = e.nativeEvent.layout.height;
-                if (Math.abs(h - measuredFooterHeight) > 1) setMeasuredFooterHeight(h);
-              }}
-            >
-              {hasAnyPlates && <View style={styles.divider} />}
-              <Animated.View style={[staticStyles.summaryRow, summaryAnimStyle]}>
-                <View style={{ width: 10, alignItems: "center" }}>
-                  <Ionicons
-                    name={errorMessage ? "close-circle" : "checkmark"}
-                    size={14}
-                    color={errorMessage ? C.error : C.success}
-                  />
-                </View>
-                <Text style={[styles.summaryText, errorMessage ? styles.summaryTextError : undefined]}>
-                  {displayedPerSideWeight} {unit}{" "}
-                  <Text style={errorMessage ? styles.summaryTextError : styles.totalMath}>
-                    × 2{barWeight ? ` + ${barWeight} ${unit}` : ""} ={" "}
+            <View style={staticStyles.calculationClip}>
+              <Animated.View
+                entering={isFocused ? calculationEntering : undefined}
+                exiting={isFocused ? calculationExiting : undefined}
+                style={[
+                  staticStyles.calculationLayer,
+                  {
+                    gap: DIVIDER_SPACING,
+                    paddingTop: hasAnyPlates ? DIVIDER_SPACING : 0,
+                    paddingBottom: 12,
+                  },
+                ]}
+                onLayout={(e) => {
+                  const h = e.nativeEvent.layout.height;
+                  if (Math.abs(h - measuredFooterHeight) > 1) setMeasuredFooterHeight(h);
+                }}
+              >
+                {hasAnyPlates && <View style={styles.divider} />}
+                <Animated.View style={[staticStyles.summaryRow, summaryAnimStyle]}>
+                  <View style={{ width: 10, alignItems: "center" }}>
+                    <Ionicons
+                      name={errorMessage ? "close-circle" : "checkmark"}
+                      size={14}
+                      color={errorMessage ? C.error : C.success}
+                    />
+                  </View>
+                  <Text style={[styles.summaryText, errorMessage ? styles.summaryTextError : undefined]}>
+                    {displayedPerSideWeight} {unit}{" "}
+                    <Text style={errorMessage ? styles.summaryTextError : styles.totalMath}>
+                      × 2{barWeight ? ` + ${barWeight} ${unit}` : ""} ={" "}
+                    </Text>
+                    {displayedTotalWeight} {unit}
                   </Text>
-                  {displayedTotalWeight} {unit}
-                </Text>
+                </Animated.View>
               </Animated.View>
-            </Animated.View>
+            </View>
           )}
-        </Animated.View>
+        </>
       )}
 
       {infoMessage && !hasAnyPlates && (
@@ -697,7 +731,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
           <Text style={styles.infoText}>{infoMessage}</Text>
         </Animated.View>
       )}
-      </Animated.View>
+      </View>
     </View>
   );
 }
@@ -706,10 +740,23 @@ const staticStyles = StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: "flex-start",
+    overflow: "visible",
   },
   bottomSection: {
     marginTop: "auto",
     width: "100%",
+    overflow: "visible",
+  },
+  plateListForeground: {
+    zIndex: 2,
+    gap: 6,
+  },
+  calculationClip: {
+    overflow: "hidden",
+    zIndex: 1,
+  },
+  calculationLayer: {
+    zIndex: 1,
   },
   barbellRow: {
     flexDirection: "row",
@@ -743,6 +790,7 @@ const staticStyles = StyleSheet.create({
   summaryWrap: {
     marginTop: 14,
     gap: SUMMARY_SECTION_GAP,
+    overflow: "visible",
   },
   plateListContent: {
     gap: 6,

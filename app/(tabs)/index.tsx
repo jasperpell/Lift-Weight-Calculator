@@ -469,6 +469,7 @@ function makeStyles(C: ColorPalette) {
     },
     content: {
       flex: 1,
+      zIndex: 1,
       paddingHorizontal: 20,
       gap: 16,
     },
@@ -500,12 +501,15 @@ function makeStyles(C: ColorPalette) {
     },
     barbellContainer: {
       flex: 1,
+      overflow: "visible",
     },
     glassCardOverlay: {
       backgroundColor: C.glassBg,
       borderRadius: 16,
     },
     targetFooter: {
+      zIndex: 2,
+      elevation: 4,
       paddingHorizontal: 20,
       paddingTop: 12,
       gap: 10,

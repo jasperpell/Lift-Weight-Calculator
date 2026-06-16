@@ -26,6 +26,7 @@ import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
 import { DEV_MENU_LONG_PRESS_DELAY_MS, useDevMenuLongPress } from "@/hooks/useDevMenuLongPress";
 import { calculatePR, PR_ALGORITHM_LABELS, PR_ALGORITHMS } from "@/lib/calculator";
+import { ScreenTopShadow } from "@/components/ScreenTopShadow";
 import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
 
 // Enable LayoutAnimation on Android
@@ -276,6 +277,8 @@ export default function PRScreen() {
           </Animated.View>
         )}
       </ScrollView>
+
+      <ScreenTopShadow topInset={topPad} />
 
       {/* Bottom input footer — mirrors the barbell screen's targetFooter */}
       <View style={[styles.inputFooter, { paddingBottom: footerPad + 12 }]}>

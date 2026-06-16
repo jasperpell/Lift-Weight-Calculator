@@ -24,6 +24,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { DEV_MENU_LONG_PRESS_DELAY_MS, useDevMenuLongPress } from "@/hooks/useDevMenuLongPress";
 import { getColorMap } from "@/lib/calculator";
 import { estimatePlateRowSeparatorMarginLeft, INVENTORY_ROW_INSET, PlateLabel } from "@/components/PlateLabel";
+import { ScreenTopShadow } from "@/components/ScreenTopShadow";
 import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
 
 function PlateRow({
@@ -437,6 +438,8 @@ export default function InventoryScreen() {
           Set how many plates you have access to. The calculator uses this to find the best combination.
         </Text>
       </ScrollView>
+
+      <ScreenTopShadow topInset={topPad} />
 
       {showAndroidModal && (
         <AddPlateModalAndroid

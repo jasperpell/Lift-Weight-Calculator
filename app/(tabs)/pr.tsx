@@ -178,9 +178,12 @@ export default function PRScreen() {
         style={StyleSheet.absoluteFill}
       />
 
-      {/* Main scrollable content */}
-      <View style={[styles.content, { paddingTop: topPad + 20 }]}>
-        {/* Header */}
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={[styles.scrollContent, { paddingTop: topPad + 20 }]}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
         <Animated.View entering={FadeIn.duration(400)}>
           <View style={styles.headerRow}>
             <Text style={styles.screenTitle}>PR</Text>
@@ -203,88 +206,76 @@ export default function PRScreen() {
           </View>
         </Animated.View>
 
-        {/* Scrollable area: result + breakdown */}
-        <ScrollView
-          style={styles.scroll}
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          {/* Result card */}
-          <Animated.View entering={FadeIn.duration(400)}>
-            <View style={styles.resultCard}>
-              {Platform.OS === "ios" && (
-                <BlurView intensity={80} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
-              )}
-              <View style={[StyleSheet.absoluteFill, styles.resultCardBg]} />
-              <Text style={styles.resultLabel}>Estimated 1RM</Text>
-              {prResult ? (
-                <View style={styles.resultValueRow}>
-                  <AnimatedNumber value={prResult.oneRepMax} style={styles.resultValue} height={72} />
-                  <Text style={styles.resultUnit}>{unit}</Text>
-                </View>
-              ) : (
-                <Text style={styles.resultPlaceholder}>—</Text>
-              )}
-            </View>
-          </Animated.View>
+        <Animated.View entering={FadeIn.duration(400)}>
+          <View style={styles.resultCard}>
+            {Platform.OS === "ios" && (
+              <BlurView intensity={80} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
+            )}
+            <View style={[StyleSheet.absoluteFill, styles.resultCardBg]} />
+            <Text style={styles.resultLabel}>Estimated 1RM</Text>
+            {prResult ? (
+              <View style={styles.resultValueRow}>
+                <AnimatedNumber value={prResult.oneRepMax} style={styles.resultValue} height={72} />
+                <Text style={styles.resultUnit}>{unit}</Text>
+              </View>
+            ) : (
+              <Text style={styles.resultPlaceholder}>—</Text>
+            )}
+          </View>
+        </Animated.View>
 
-          {/* Algorithm breakdown — single unified collapsible card */}
-          {prResult && activeAlgos.length > 1 && (
-            <Animated.View entering={FadeIn.duration(300)} style={styles.breakdownCard}>
-              {Platform.OS === "ios" && (
-                <BlurView intensity={60} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
-              )}
-              <View style={[StyleSheet.absoluteFill, styles.glassCardBg]} />
+        {prResult && activeAlgos.length > 1 && (
+          <Animated.View entering={FadeIn.duration(300)} style={styles.breakdownCard}>
+            {Platform.OS === "ios" && (
+              <BlurView intensity={60} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
+            )}
+            <View style={[StyleSheet.absoluteFill, styles.glassCardBg]} />
 
-              {/* Toggle header — sits inside the card */}
-              <Pressable
-                style={({ pressed }) => [styles.breakdownToggle, pressed && { opacity: 0.7 }]}
-                onPress={() => {
-                  LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-                  setBreakdownOpen((v) => !v);
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={breakdownOpen ? "Hide algorithm breakdown" : "Show algorithm breakdown"}
-              >
-                <Text style={styles.breakdownToggleLabel}>Algorithm Breakdown</Text>
-                <Ionicons
-                  name={breakdownOpen ? "chevron-up" : "chevron-down"}
-                  size={16}
-                  color={C.textSecondary}
-                />
-              </Pressable>
+            <Pressable
+              style={({ pressed }) => [styles.breakdownToggle, pressed && { opacity: 0.7 }]}
+              onPress={() => {
+                LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+                setBreakdownOpen((v) => !v);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={breakdownOpen ? "Hide algorithm breakdown" : "Show algorithm breakdown"}
+            >
+              <Text style={styles.breakdownToggleLabel}>Algorithm Breakdown</Text>
+              <Ionicons
+                name={breakdownOpen ? "chevron-up" : "chevron-down"}
+                size={16}
+                color={C.textSecondary}
+              />
+            </Pressable>
 
-              {/* Expandable rows — inside the same card */}
-              {breakdownOpen && (
-                <View>
-                  <View style={styles.breakdownSeparator} />
-                  {activeAlgos.map((algo, index) => {
-                    const value =
-                      algo === "epley"
-                        ? prResult.epley
-                        : algo === "brzycki"
-                        ? prResult.brzycki
-                        : prResult.lombardi;
-                    const isLast = index === activeAlgos.length - 1;
-                    return (
-                      <View key={algo}>
-                        <View style={styles.breakdownRow}>
-                          <Text style={styles.breakdownLabel}>{PR_ALGORITHM_LABELS[algo]}</Text>
-                          <Text style={styles.breakdownValue}>
-                            {value !== null ? `${value} ${unit}` : "N/A"}
-                          </Text>
-                        </View>
-                        {!isLast && <View style={styles.breakdownSeparator} />}
+            {breakdownOpen && (
+              <View>
+                <View style={styles.breakdownSeparator} />
+                {activeAlgos.map((algo, index) => {
+                  const value =
+                    algo === "epley"
+                      ? prResult.epley
+                      : algo === "brzycki"
+                      ? prResult.brzycki
+                      : prResult.lombardi;
+                  const isLast = index === activeAlgos.length - 1;
+                  return (
+                    <View key={algo}>
+                      <View style={styles.breakdownRow}>
+                        <Text style={styles.breakdownLabel}>{PR_ALGORITHM_LABELS[algo]}</Text>
+                        <Text style={styles.breakdownValue}>
+                          {value !== null ? `${value} ${unit}` : "N/A"}
+                        </Text>
                       </View>
-                    );
-                  })}
-                </View>
-              )}
-            </Animated.View>
-          )}
-        </ScrollView>
-      </View>
+                      {!isLast && <View style={styles.breakdownSeparator} />}
+                    </View>
+                  );
+                })}
+              </View>
+            )}
+          </Animated.View>
+        )}
+      </ScrollView>
 
       {/* Bottom input footer — mirrors the barbell screen's targetFooter */}
       <View style={[styles.inputFooter, { paddingBottom: footerPad + 12 }]}>
@@ -379,12 +370,6 @@ function makeStyles(C: ColorPalette) {
     root: {
       flex: 1,
     },
-    content: {
-      flex: 1,
-      paddingHorizontal: 20,
-      paddingBottom: 0,
-      gap: 16,
-    },
     headerRow: {
       flexDirection: "row",
       alignItems: "center",
@@ -411,14 +396,10 @@ function makeStyles(C: ColorPalette) {
       backgroundColor: C.glassHighlight,
       borderRadius: 18,
     },
-    scroll: {
-      flex: 1,
-    },
     scrollContent: {
-      flexGrow: 1,
-      justifyContent: "center",
+      paddingHorizontal: 20,
       gap: 16,
-      paddingVertical: 8,
+      paddingBottom: 8,
     },
     resultCard: {
       borderRadius: 20,

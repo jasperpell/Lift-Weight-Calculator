@@ -358,7 +358,7 @@ export default function CalculatorScreen() {
         )}
         {C.isDark && <View style={[StyleSheet.absoluteFill, styles.footerOverlay]} />}
         <View style={styles.footerBorderTop} />
-        <Text style={styles.targetFooterLabel}>Target weight</Text>
+        <Text style={styles.targetFooterLabel}>Weight</Text>
         <View style={styles.targetInputRow}>
           {selectedIncrement !== null && (
             <Pressable
@@ -380,7 +380,7 @@ export default function CalculatorScreen() {
             style={styles.bigInputWrap}
             onPress={handleTargetWeightPress}
             accessibilityRole="button"
-            accessibilityLabel="Target weight"
+            accessibilityLabel="Weight"
             accessibilityHint="Tap to enter target weight"
             accessibilityValue={{ text: targetInput ? `${targetInput} ${unit}` : "not set" }}
           >
@@ -469,8 +469,8 @@ function makeStyles(C: ColorPalette) {
     },
     content: {
       flex: 1,
+      zIndex: 1,
       paddingHorizontal: 20,
-      paddingBottom: 12,
       gap: 16,
     },
     heading: {
@@ -501,12 +501,15 @@ function makeStyles(C: ColorPalette) {
     },
     barbellContainer: {
       flex: 1,
+      overflow: "visible",
     },
     glassCardOverlay: {
       backgroundColor: C.glassBg,
       borderRadius: 16,
     },
     targetFooter: {
+      zIndex: 2,
+      elevation: 4,
       paddingHorizontal: 20,
       paddingTop: 12,
       gap: 10,

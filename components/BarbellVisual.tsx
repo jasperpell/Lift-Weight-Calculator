@@ -16,6 +16,11 @@ import { Ionicons } from "@expo/vector-icons";
 import { PlateResult } from "@/lib/calculator";
 import { ColorPalette } from "@/constants/colors";
 import { useTheme } from "@/hooks/useTheme";
+import {
+  plateRowLayoutTransition,
+  calculationEntering,
+  calculationExiting,
+} from "@/components/plateRowAnimation";
 
 interface BarbellVisualProps {
   plates: PlateResult[];
@@ -42,11 +47,14 @@ const PLATE_EXIT_DURATION_MS = 160;
 const PLATE_ENTER_DURATION_MS = 180;
 const OFF_SCREEN_DIST = 500;
 const ANIMATION_BUFFER_MS = 80;
-const SETTLE_DEBOUNCE_MS = 300;
 const COLOR_FADE_MS = 200;
 /** Duration (ms) for an element to fade out */
 const FADE_OUT_MS = 140;
 const FADE_IN_MS = 260;
+
+const SUMMARY_ROW_ENTER_MS = 200;
+const SUMMARY_ROW_EXIT_MS = 160;
+const SUMMARY_ROW_RELAYOUT_MS = 200;
 
 function plateDimensionFromWeight(weight: number, maxDimension: number, weightToRankMap: Map<number, number>, n: number) {
   if (n === 0) return maxDimension;
@@ -69,12 +77,119 @@ function expandPlates(plates: PlateResult[]) {
   return expanded;
 }
 
+interface ExpandedPlateWithKey {
+  plate: PlateResult;
+  key: string;
+}
+
+function expandedPlatesWithKeys(plates: PlateResult[]): ExpandedPlateWithKey[] {
+  const expanded = expandPlates(plates);
+  const seen = new Map<number, number>();
+  return expanded.map((plate) => {
+    const occurrence = seen.get(plate.weight) ?? 0;
+    seen.set(plate.weight, occurrence + 1);
+    return { plate, key: `${plate.weight}-${occurrence}` };
+  });
+}
+
+function sortExpandedPlates(items: ExpandedPlateWithKey[]): ExpandedPlateWithKey[] {
+  return [...items].sort((a, b) => {
+    if (b.plate.weight !== a.plate.weight) return b.plate.weight - a.plate.weight;
+    const aOcc = Number.parseInt(a.key.split("-")[1] ?? "0", 10);
+    const bOcc = Number.parseInt(b.key.split("-")[1] ?? "0", 10);
+    return aOcc - bOcc;
+  });
+}
+
+function mergeExpandedWithExiting(
+  current: ExpandedPlateWithKey[],
+  exiting: ExpandedPlateWithKey[],
+): ExpandedPlateWithKey[] {
+  if (exiting.length === 0) return current;
+  const currentKeys = new Set(current.map((p) => p.key));
+  const extra = exiting.filter((p) => !currentKeys.has(p.key));
+  if (extra.length === 0) return current;
+  return sortExpandedPlates([...current, ...extra]);
+}
+
 function platesKey(plates: PlateResult[]): string {
   return plates.map((p) => `${p.weight}:${p.count}`).join(",");
 }
 
 function platesFullKey(plates: PlateResult[]): string {
   return plates.map((p) => `${p.weight}:${p.count}:${p.color}`).join(",");
+}
+
+interface PlateDiff {
+  removed: ExpandedPlateWithKey[];
+  added: ExpandedPlateWithKey[];
+}
+
+function diffExpandedPlates(oldPlates: PlateResult[], newPlates: PlateResult[]): PlateDiff | null {
+  const oldExpanded = expandedPlatesWithKeys(oldPlates);
+  const newExpanded = expandedPlatesWithKeys(newPlates);
+  const newKeySet = new Set(newExpanded.map((p) => p.key));
+  const oldKeySet = new Set(oldExpanded.map((p) => p.key));
+
+  const removed = oldExpanded.filter((p) => !newKeySet.has(p.key));
+  const added = newExpanded.filter((p) => !oldKeySet.has(p.key));
+
+  if (removed.length === 0 && added.length === 0) return null;
+
+  return { removed, added };
+}
+
+interface SummaryPosition {
+  top: number;
+  left: number;
+}
+
+const EMPTY_SUMMARY_POSITIONS: Map<string, SummaryPosition> = new Map();
+
+function gridSlotFromPosition(
+  pos: SummaryPosition,
+  rowStride: number,
+  columnStride: number,
+  rowsPerCol: number,
+): number {
+  const col = Math.round(pos.left / columnStride);
+  const row = Math.round(pos.top / rowStride);
+  return col * rowsPerCol + row;
+}
+
+function computeSummaryPositions(
+  items: ExpandedPlateWithKey[],
+  rowsPerCol: number,
+  rowStride: number,
+  columnStride: number,
+  frozen: Map<string, SummaryPosition>,
+): Map<string, SummaryPosition> {
+  const positions = new Map<string, SummaryPosition>();
+
+  // Slots occupied by frozen items can't be reused by reflowing items.
+  const frozenSlots = new Set<number>();
+  for (const item of items) {
+    const pos = frozen.get(item.key);
+    if (pos) frozenSlots.add(gridSlotFromPosition(pos, rowStride, columnStride, rowsPerCol));
+  }
+
+  let slot = 0;
+  for (const item of items) {
+    if (frozen.has(item.key)) {
+      positions.set(item.key, frozen.get(item.key)!);
+      continue;
+    }
+    while (frozenSlots.has(slot)) slot += 1;
+    const col = Math.floor(slot / rowsPerCol);
+    const row = slot % rowsPerCol;
+    positions.set(item.key, {
+      top: row * rowStride,
+      left: col * columnStride,
+    });
+    slot += 1;
+  }
+
+  return positions;
 }
 
 function hapticStyleForPlate(weight: number, weightToRankMap: Map<number, number>, n: number): Haptics.ImpactFeedbackStyle {
@@ -89,6 +204,7 @@ function hapticStyleForPlate(weight: number, weightToRankMap: Map<number, number
   return Haptics.ImpactFeedbackStyle.Heavy;
 }
 
+type PlateAnimPhase = "idle" | "exiting" | "entering";
 type AnimPhase = "idle" | "exiting" | "entering";
 
 interface AnimatedPlateProps {
@@ -210,9 +326,114 @@ function AnimatedPlateStack({
 }
 
 const SUMMARY_MARGIN_TOP = 14;
-const SUMMARY_WRAP_GAP = 6;
+const SUMMARY_WRAP_GAP = 0;
+const SUMMARY_SECTION_GAP = 6;
+const DIVIDER_SPACING = 10;
 const SUMMARY_LABEL_MARGIN_BOTTOM = 6;
 const SUMMARY_COLUMN_GAP = 6;
+const SUMMARY_COL_WIDTH = 72;
+
+function AnimatedPlateSummaryRow({
+  phase,
+  isFirstColumn,
+  top,
+  left,
+  isFocused,
+  onMeasure,
+  onExitComplete,
+  children,
+}: {
+  phase: PlateAnimPhase;
+  isFirstColumn: boolean;
+  top: number;
+  left: number;
+  isFocused: boolean;
+  onMeasure?: (height: number) => void;
+  onExitComplete?: () => void;
+  children: React.ReactNode;
+}) {
+  const translateX = useSharedValue(
+    phase === "entering" && isFocused && isFirstColumn ? -OFF_SCREEN_DIST : 0,
+  );
+  const opacity = useSharedValue(
+    phase === "entering" && isFocused && !isFirstColumn ? 0 : 1,
+  );
+  const topSv = useSharedValue(top);
+  const leftSv = useSharedValue(left);
+  const exitStarted = useRef(false);
+
+  const triggerExitComplete = useCallback(() => {
+    onExitComplete?.();
+  }, [onExitComplete]);
+
+  useEffect(() => {
+    if (!isFocused) {
+      exitStarted.current = false;
+      translateX.value = 0;
+      opacity.value = 1;
+      topSv.value = top;
+      leftSv.value = left;
+      return;
+    }
+
+    if (phase === "exiting") {
+      if (!exitStarted.current) {
+        exitStarted.current = true;
+        topSv.value = top;
+        leftSv.value = left;
+        translateX.value = 0;
+        opacity.value = 1;
+        translateX.value = withTiming(
+          -OFF_SCREEN_DIST,
+          { duration: SUMMARY_ROW_EXIT_MS, easing: Easing.in(Easing.cubic) },
+          (finished) => {
+            if (finished) runOnJS(triggerExitComplete)();
+          },
+        );
+      }
+      return;
+    }
+
+    exitStarted.current = false;
+
+    if (phase === "entering") {
+      if (isFirstColumn) {
+        translateX.value = -OFF_SCREEN_DIST;
+        translateX.value = withTiming(0, {
+          duration: SUMMARY_ROW_ENTER_MS,
+          easing: Easing.out(Easing.quad),
+        });
+      } else {
+        opacity.value = 0;
+        opacity.value = withTiming(1, {
+          duration: SUMMARY_ROW_ENTER_MS,
+          easing: Easing.out(Easing.quad),
+        });
+      }
+    } else {
+      translateX.value = 0;
+      opacity.value = 1;
+      topSv.value = withTiming(top, { duration: SUMMARY_ROW_RELAYOUT_MS });
+      leftSv.value = withTiming(left, { duration: SUMMARY_ROW_RELAYOUT_MS });
+    }
+  }, [phase, isFirstColumn, isFocused, top, left, translateX, opacity, topSv, leftSv, triggerExitComplete]);
+
+  const animStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: translateX.value }],
+    opacity: opacity.value,
+    top: topSv.value,
+    left: leftSv.value,
+  }));
+
+  return (
+    <Animated.View
+      style={[staticStyles.summaryRow, staticStyles.summaryRowAbsolute, animStyle]}
+      onLayout={onMeasure ? (e) => onMeasure(e.nativeEvent.layout.height) : undefined}
+    >
+      {children}
+    </Animated.View>
+  );
+}
 
 function AnimatedSummaryDot({ color, styles }: { color: string; styles: ReturnType<typeof makeStyles> }) {
   const [colorPair, setColorPair] = useState({ from: color, to: color });
@@ -259,21 +480,27 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
 
   const [displayedPlates, setDisplayedPlates] = useState<PlateResult[]>(plates);
   const displayedPlatesRef = useRef<PlateResult[]>(plates);
+  const [barbellDisplayedPlates, setBarbellDisplayedPlates] = useState<PlateResult[]>(plates);
+  const barbellDisplayedPlatesRef = useRef<PlateResult[]>(plates);
+  const [barbellAnimPhase, setBarbellAnimPhase] = useState<AnimPhase>("idle");
 
-  const [animPhase, setAnimPhase] = useState<AnimPhase>("idle");
+  const [exitingPlates, setExitingPlates] = useState<ExpandedPlateWithKey[]>([]);
+  const [platePhases, setPlatePhases] = useState<Map<string, PlateAnimPhase>>(new Map());
+  const [exitingSummaryPositions, setExitingSummaryPositions] = useState<Map<string, SummaryPosition>>(new Map());
 
   const pendingRef = useRef<PlateResult[]>(plates);
+  const barbellPendingRef = useRef<PlateResult[]>(plates);
   const isAnimatingRef = useRef(false);
   const animTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const hasSettledRef = useRef(true);
-  const enterReadyRef = useRef(false);
+  const barbellAnimatingRef = useRef(false);
+  const barbellTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const fadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const plateListFadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const startExitRef = useRef<(() => void) | null>(null);
+  const rowsPerColRef = useRef(1);
+  const rowStrideRef = useRef(FALLBACK_ROW_HEIGHT + SUMMARY_COLUMN_GAP);
+  const columnStrideRef = useRef(SUMMARY_COL_WIDTH + 12);
+  const applyPlatesChangeRef = useRef<(() => void) | null>(null);
 
   const infoVisibleRef = useRef(false);
 
@@ -281,152 +508,258 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   isFocusedRef.current = isFocused;
 
   const snapSummaryRef = useRef<(() => void) | null>(null);
-  const snapPlateListRef = useRef<(() => void) | null>(null);
 
   const updateDisplayedPlates = useCallback((p: PlateResult[]) => {
     displayedPlatesRef.current = p;
     setDisplayedPlates(p);
   }, []);
+  const updateBarbellDisplayedPlates = useCallback((p: PlateResult[]) => {
+    barbellDisplayedPlatesRef.current = p;
+    setBarbellDisplayedPlates(p);
+  }, []);
 
-  const tryEnter = useCallback(() => {
-    if (!isFocusedRef.current) return;
-    if (!enterReadyRef.current || !hasSettledRef.current || isAnimatingRef.current) return;
-
-    enterReadyRef.current = false;
-    const enterPlates = pendingRef.current;
-    const enterExpanded = expandPlates(enterPlates);
-
-    updateDisplayedPlates(enterPlates);
-
-    if (enterExpanded.length === 0) {
-      setAnimPhase("idle");
+  const runBarbellTransitionRef = useRef<(() => void) | null>(null);
+  const runBarbellTransition = useCallback(() => {
+    if (!isFocusedRef.current) {
+      updateBarbellDisplayedPlates(barbellPendingRef.current);
+      setBarbellAnimPhase("idle");
+      barbellAnimatingRef.current = false;
       return;
     }
 
-    isAnimatingRef.current = true;
-    setAnimPhase("entering");
-    const enterMs = (enterExpanded.length - 1) * PLATE_STAGGER_MS + PLATE_ENTER_DURATION_MS + ANIMATION_BUFFER_MS;
-    animTimerRef.current = setTimeout(() => {
-      setAnimPhase("idle");
-      isAnimatingRef.current = false;
-      if (platesFullKey(pendingRef.current) !== platesFullKey(enterPlates)) {
-        startExitRef.current?.();
-      }
-    }, enterMs);
-  }, [updateDisplayedPlates]);
+    if (barbellAnimatingRef.current) return;
 
-  const startExit = useCallback(() => {
-    if (!isFocusedRef.current) return;
+    const current = barbellDisplayedPlatesRef.current;
+    const next = barbellPendingRef.current;
+    if (platesFullKey(current) === platesFullKey(next)) return;
+
+    const currentExpanded = expandPlates(current);
+    const nextExpanded = expandPlates(next);
+    const finishAndMaybeReplay = () => {
+      setBarbellAnimPhase("idle");
+      barbellAnimatingRef.current = false;
+      if (platesFullKey(barbellDisplayedPlatesRef.current) !== platesFullKey(barbellPendingRef.current)) {
+        runBarbellTransitionRef.current?.();
+      }
+    };
+
+    const startEnter = (target: PlateResult[], expandedTarget: PlateResult[]) => {
+      updateBarbellDisplayedPlates(target);
+      if (expandedTarget.length === 0) {
+        finishAndMaybeReplay();
+        return;
+      }
+      setBarbellAnimPhase("entering");
+      const enterMs =
+        (expandedTarget.length - 1) * PLATE_STAGGER_MS +
+        PLATE_ENTER_DURATION_MS +
+        ANIMATION_BUFFER_MS;
+      barbellTimerRef.current = setTimeout(() => {
+        barbellTimerRef.current = null;
+        finishAndMaybeReplay();
+      }, enterMs);
+    };
+
+    barbellAnimatingRef.current = true;
+    if (currentExpanded.length === 0) {
+      startEnter(next, nextExpanded);
+      return;
+    }
+
+    setBarbellAnimPhase("exiting");
+    const exitMs =
+      (currentExpanded.length - 1) * PLATE_STAGGER_MS +
+      PLATE_EXIT_DURATION_MS +
+      ANIMATION_BUFFER_MS;
+    barbellTimerRef.current = setTimeout(() => {
+      barbellTimerRef.current = null;
+      const pendingNow = barbellPendingRef.current;
+      startEnter(pendingNow, expandPlates(pendingNow));
+    }, exitMs);
+  }, [updateBarbellDisplayedPlates]);
+
+  const clearPlateAnimation = useCallback(() => {
+    setExitingPlates([]);
+    setPlatePhases(new Map());
+    setExitingSummaryPositions(new Map());
+    isAnimatingRef.current = false;
+  }, []);
+
+  const handleSummaryExitComplete = useCallback((key: string) => {
+    setExitingPlates((prev) => prev.filter((p) => p.key !== key));
+    setPlatePhases((prev) => {
+      const next = new Map(prev);
+      next.delete(key);
+      return next;
+    });
+    setExitingSummaryPositions((prev) => {
+      const next = new Map(prev);
+      next.delete(key);
+      return next;
+    });
+  }, []);
+
+  const applyPlatesChange = useCallback(() => {
+    if (!isFocusedRef.current) {
+      updateDisplayedPlates(pendingRef.current);
+      clearPlateAnimation();
+      return;
+    }
+
     if (isAnimatingRef.current) return;
 
-    const currentPlates = displayedPlatesRef.current;
-    if (platesFullKey(currentPlates) === platesFullKey(pendingRef.current)) return;
+    const current = displayedPlatesRef.current;
+    const next = pendingRef.current;
 
-    const currentExpanded = expandPlates(currentPlates);
+    if (platesFullKey(current) === platesFullKey(next)) return;
 
-    if (currentExpanded.length === 0) {
-      enterReadyRef.current = true;
-      tryEnter();
+    if (platesKey(current) === platesKey(next)) {
+      updateDisplayedPlates(next);
       return;
     }
 
+    const diff = diffExpandedPlates(current, next);
+    if (!diff) return;
+
+    const currentExpanded = expandedPlatesWithKeys(current);
+    const beforePositions = computeSummaryPositions(
+      currentExpanded,
+      rowsPerColRef.current,
+      rowStrideRef.current,
+      columnStrideRef.current,
+      new Map(),
+    );
+
+    // Removed rows hold their original slot while sliding out.
+    const exitPosSnapshot = new Map<string, SummaryPosition>();
+    for (const { key } of diff.removed) {
+      const pos = beforePositions.get(key);
+      if (pos) exitPosSnapshot.set(key, pos);
+    }
+
+    const phases = new Map<string, PlateAnimPhase>();
+    for (const { key } of diff.added) phases.set(key, "entering");
+    for (const { key } of diff.removed) phases.set(key, "exiting");
+
+    setExitingSummaryPositions(exitPosSnapshot);
+    setExitingPlates(diff.removed);
+    setPlatePhases(phases);
+    updateDisplayedPlates(next);
+
+    const animCount = Math.max(diff.added.length, diff.removed.length);
+    if (animCount === 0) return;
+
     isAnimatingRef.current = true;
-    enterReadyRef.current = false;
-    setAnimPhase("exiting");
-    const exitMs = (currentExpanded.length - 1) * PLATE_STAGGER_MS + PLATE_EXIT_DURATION_MS + ANIMATION_BUFFER_MS;
+    const animMs =
+      (animCount - 1) * PLATE_STAGGER_MS +
+      Math.max(SUMMARY_ROW_EXIT_MS, PLATE_ENTER_DURATION_MS, PLATE_EXIT_DURATION_MS);
+
+    if (animTimerRef.current !== null) clearTimeout(animTimerRef.current);
     animTimerRef.current = setTimeout(() => {
-      updateDisplayedPlates([]);
-      setAnimPhase("idle");
-      isAnimatingRef.current = false;
-      enterReadyRef.current = true;
-      tryEnter();
-    }, exitMs);
-  }, [updateDisplayedPlates, tryEnter]);
+      animTimerRef.current = null;
+      clearPlateAnimation();
+      if (platesFullKey(displayedPlatesRef.current) !== platesFullKey(pendingRef.current)) {
+        applyPlatesChangeRef.current?.();
+      }
+    }, animMs);
+  }, [clearPlateAnimation, updateDisplayedPlates]);
 
   useEffect(() => {
-    startExitRef.current = startExit;
-  }, [startExit]);
+    applyPlatesChangeRef.current = applyPlatesChange;
+  }, [applyPlatesChange]);
+  useEffect(() => {
+    runBarbellTransitionRef.current = runBarbellTransition;
+  }, [runBarbellTransition]);
 
   useEffect(() => {
     pendingRef.current = plates;
+    barbellPendingRef.current = plates;
 
-    // No change at all (same weight/count/color): nothing to do.
     if (platesFullKey(displayedPlatesRef.current) === platesFullKey(plates)) {
       return;
     }
 
-    // Color-only change on non-focused screen: update instantly without animation.
     if (!isFocusedRef.current && platesKey(displayedPlatesRef.current) === platesKey(plates)) {
       updateDisplayedPlates(plates);
       return;
     }
 
-    if (!isFocusedRef.current) {
-      if (settleTimerRef.current !== null) { clearTimeout(settleTimerRef.current); settleTimerRef.current = null; }
-      hasSettledRef.current = true;
-      return;
-    }
-
-    hasSettledRef.current = false;
-    if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
-    settleTimerRef.current = setTimeout(() => {
-      settleTimerRef.current = null;
-      hasSettledRef.current = true;
-      tryEnter();
-    }, SETTLE_DEBOUNCE_MS);
-
-    if (!isAnimatingRef.current) {
-      startExit();
-    }
-  }, [plates, startExit, tryEnter, updateDisplayedPlates]);
+    applyPlatesChange();
+    runBarbellTransition();
+  }, [plates, applyPlatesChange, runBarbellTransition, updateDisplayedPlates]);
 
   useEffect(() => {
     if (!isFocused) {
-      if (animTimerRef.current !== null) { clearTimeout(animTimerRef.current); animTimerRef.current = null; }
-      if (settleTimerRef.current !== null) { clearTimeout(settleTimerRef.current); settleTimerRef.current = null; }
-      if (fadeTimerRef.current !== null) { clearTimeout(fadeTimerRef.current); fadeTimerRef.current = null; }
-      if (plateListFadeTimerRef.current !== null) { clearTimeout(plateListFadeTimerRef.current); plateListFadeTimerRef.current = null; }
-      isAnimatingRef.current = false;
-      enterReadyRef.current = false;
-      hasSettledRef.current = true;
-      setAnimPhase("idle");
+      if (animTimerRef.current !== null) {
+        clearTimeout(animTimerRef.current);
+        animTimerRef.current = null;
+      }
+      if (fadeTimerRef.current !== null) {
+        clearTimeout(fadeTimerRef.current);
+        fadeTimerRef.current = null;
+      }
+      if (barbellTimerRef.current !== null) {
+        clearTimeout(barbellTimerRef.current);
+        barbellTimerRef.current = null;
+      }
+      barbellAnimatingRef.current = false;
+      setBarbellAnimPhase("idle");
+      updateBarbellDisplayedPlates(barbellPendingRef.current);
+      clearPlateAnimation();
       updateDisplayedPlates(pendingRef.current);
       snapSummaryRef.current?.();
-      snapPlateListRef.current?.();
     } else {
-      startExit();
+      applyPlatesChange();
+      runBarbellTransition();
     }
-  }, [isFocused, updateDisplayedPlates, startExit]);
+  }, [isFocused, updateDisplayedPlates, updateBarbellDisplayedPlates, clearPlateAnimation, applyPlatesChange, runBarbellTransition]);
 
   useEffect(() => {
     return () => {
       if (animTimerRef.current !== null) clearTimeout(animTimerRef.current);
-      if (settleTimerRef.current !== null) clearTimeout(settleTimerRef.current);
       if (fadeTimerRef.current !== null) clearTimeout(fadeTimerRef.current);
-      if (plateListFadeTimerRef.current !== null) clearTimeout(plateListFadeTimerRef.current);
+      if (barbellTimerRef.current !== null) clearTimeout(barbellTimerRef.current);
     };
   }, []);
 
-  const expanded = expandPlates(displayedPlates);
-  const leftPlates = [...expanded].reverse();
-  const rightPlates = expanded;
-
   const { weightToRankMap, distinctWeightsCount } = useMemo(() => {
-    const sorted = Array.from(new Set(displayedPlates.map((p) => p.weight))).sort((a, b) => b - a);
+    const sorted = Array.from(new Set(barbellDisplayedPlates.map((p) => p.weight))).sort((a, b) => b - a);
     const map = new Map<number, number>();
     sorted.forEach((w, i) => map.set(w, i));
     return {
       weightToRankMap: map,
       distinctWeightsCount: sorted.length,
     };
-  }, [displayedPlates]);
+  }, [barbellDisplayedPlates]);
+
+  const barThickness = rowWidth > 0 ? rowWidth * BAR_THICKNESS_RATIO : 16;
+  const plateMaxHeight = rowWidth > 0 ? rowWidth * PLATE_HEIGHT_RATIO : 80;
+  const plateWidth = rowWidth > 0 ? rowWidth * PLATE_WIDTH_RATIO : 16;
+
+  const renderExpandedPlates = useMemo(() => {
+    const current = expandedPlatesWithKeys(displayedPlates);
+    const currentKeys = new Set(current.map((p) => p.key));
+    const exiting = exitingPlates.filter((p) => !currentKeys.has(p.key));
+    return mergeExpandedWithExiting(current, exiting);
+  }, [displayedPlates, exitingPlates]);
+  const barbellExpanded = expandPlates(barbellDisplayedPlates);
+  const leftPlates = [...barbellExpanded].reverse();
+  const rightPlates = barbellExpanded;
+
+  const totalPlateCount = expandPlates(plates).length;
+  const hasSummaryPlates = totalPlateCount > 0;
+  const showTotals =
+    hasSummaryPlates &&
+    perSideWeight !== undefined &&
+    totalWeight !== undefined;
 
   const summaryOpacity = useSharedValue(1);
-  const [displayedPerSideWeight, setDisplayedPerSideWeight] = useState<number | undefined>(perSideWeight);
-  const [displayedTotalWeight, setDisplayedTotalWeight] = useState<number | undefined>(totalWeight);
+  const [displayedPerSideWeight, setDisplayedPerSideWeight] = useState(perSideWeight);
+  const [displayedTotalWeight, setDisplayedTotalWeight] = useState(totalWeight);
 
   const summaryKey = `${perSideWeight}_${totalWeight}`;
   const prevSummaryKeyRef = useRef(summaryKey);
+  const prevShowTotalsRef = useRef(showTotals);
 
   const applyNewSummary = useCallback(
     (newPerSide: number | undefined, newTotal: number | undefined) => {
@@ -442,13 +775,27 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   };
 
   useEffect(() => {
-    if (prevSummaryKeyRef.current === summaryKey) return;
+    const wasShowing = prevShowTotalsRef.current;
+    prevShowTotalsRef.current = showTotals;
+
+    const keyChanged = prevSummaryKeyRef.current !== summaryKey;
     prevSummaryKeyRef.current = summaryKey;
+
+    if (!keyChanged && wasShowing === showTotals) return;
 
     if (fadeTimerRef.current !== null) clearTimeout(fadeTimerRef.current);
 
     const snapshotPerSide = perSideWeight;
     const snapshotTotal = totalWeight;
+
+    // Appear/disappear uses slide only — sync numbers without fading.
+    if (!wasShowing || !showTotals) {
+      applyNewSummary(snapshotPerSide, snapshotTotal);
+      summaryOpacity.value = 1;
+      return;
+    }
+
+    if (!keyChanged) return;
 
     if (!isFocusedRef.current) {
       applyNewSummary(snapshotPerSide, snapshotTotal);
@@ -463,67 +810,11 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
       applyNewSummary(snapshotPerSide, snapshotTotal);
       summaryOpacity.value = withTiming(1, { duration: FADE_IN_MS, easing: Easing.out(Easing.ease) });
     }, FADE_OUT_MS);
-  }, [summaryKey, applyNewSummary]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [summaryKey, showTotals, perSideWeight, totalWeight, applyNewSummary]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const summaryAnimStyle = useAnimatedStyle(() => ({
     opacity: summaryOpacity.value,
   }));
-
-  const plateListOpacity = useSharedValue(1);
-  const [displayedSummaryPlates, setDisplayedSummaryPlates] = useState<PlateResult[]>(() => plates);
-
-  const plateListKey = platesKey(plates);
-  const prevPlateListKeyRef = useRef(plateListKey);
-
-  // A key that changes whenever plate colors change (used to sync summary on color-only updates).
-  const plateColorsKey = useMemo(() => plates.map((p) => p.color).join(","), [plates]);
-
-  useEffect(() => {
-    if (prevPlateListKeyRef.current === plateListKey) return;
-    prevPlateListKeyRef.current = plateListKey;
-
-    if (plateListFadeTimerRef.current !== null) clearTimeout(plateListFadeTimerRef.current);
-
-    const snapshotPlates = plates;
-
-    if (!isFocusedRef.current) {
-      setDisplayedSummaryPlates(snapshotPlates);
-      plateListOpacity.value = 1;
-      return;
-    }
-
-    plateListOpacity.value = withTiming(0, { duration: FADE_OUT_MS, easing: Easing.in(Easing.ease) });
-
-    plateListFadeTimerRef.current = setTimeout(() => {
-      plateListFadeTimerRef.current = null;
-      setDisplayedSummaryPlates(snapshotPlates);
-      plateListOpacity.value = withTiming(1, { duration: FADE_IN_MS, easing: Easing.out(Easing.ease) });
-    }, FADE_OUT_MS);
-  }, [plateListKey]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // When only plate colors change (structure unchanged), update the summary list immediately
-  // without the fade animation. The plateListKey effect handles structural changes.
-  useEffect(() => {
-    setDisplayedSummaryPlates((prev) =>
-      platesKey(prev) === platesKey(plates) ? plates : prev
-    );
-  }, [plateColorsKey]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const plateListAnimStyle = useAnimatedStyle(() => ({
-    opacity: plateListOpacity.value,
-  }));
-
-  snapPlateListRef.current = () => {
-    setDisplayedSummaryPlates(plates);
-    plateListOpacity.value = 1;
-  };
-
-  const totalPlateCount = expandPlates(plates).length;
-  const showTotals = displayedPerSideWeight !== undefined && displayedTotalWeight !== undefined;
-
-  const barThickness = rowWidth > 0 ? rowWidth * BAR_THICKNESS_RATIO : 16;
-  const plateMaxHeight = rowWidth > 0 ? rowWidth * PLATE_HEIGHT_RATIO : 80;
-  const plateWidth = rowWidth > 0 ? rowWidth * PLATE_WIDTH_RATIO : 16;
 
   const effectiveLabelHeight = measuredLabelHeight > 0 ? measuredLabelHeight : FALLBACK_LABEL_HEIGHT;
   const effectiveRowHeight = measuredRowHeight > 0 ? measuredRowHeight : FALLBACK_ROW_HEIGHT;
@@ -538,11 +829,14 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
       ? containerHeight - plateMaxHeight - SUMMARY_MARGIN_TOP - summaryHeaderOverhead - summaryFooterOverhead - errorOverhead
       : 0;
 
-  const hasSummaryPlates = totalPlateCount > 0;
+  const summaryRenderPlates = useMemo(() => {
+    const current = expandedPlatesWithKeys(displayedPlates);
+    const currentKeys = new Set(current.map((p) => p.key));
+    const exiting = exitingPlates.filter((p) => !currentKeys.has(p.key));
+    return mergeExpandedWithExiting(current, exiting);
+  }, [displayedPlates, exitingPlates]);
 
-  const displayedExpandedPlates = expandPlates(displayedSummaryPlates);
-
-  const hasAnyPlates = hasSummaryPlates || displayedExpandedPlates.length > 0;
+  const hasAnyPlates = hasSummaryPlates;
 
   const infoIsVisible = !!(infoMessage && !hasAnyPlates);
   const wasInfoVisible = infoVisibleRef.current;
@@ -550,7 +844,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
     infoVisibleRef.current = infoIsVisible;
   }, [infoIsVisible]);
 
-  const effectivePlateCount = totalPlateCount > 0 ? totalPlateCount : displayedExpandedPlates.length;
+  const effectivePlateCount = totalPlateCount;
   const rowsPerCol =
     hasAnyPlates && plateRowsAvailable > 0
       ? Math.max(1, Math.floor((plateRowsAvailable + SUMMARY_COLUMN_GAP) / (effectiveRowHeight + SUMMARY_COLUMN_GAP)))
@@ -558,12 +852,41 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
       ? effectivePlateCount
       : 1;
 
-  const displayedColumnChunks: PlateResult[][] =
-    displayedExpandedPlates.length > 0
-      ? Array.from({ length: Math.max(1, Math.ceil(displayedExpandedPlates.length / rowsPerCol)) }, (_, c) =>
-          displayedExpandedPlates.slice(c * rowsPerCol, (c + 1) * rowsPerCol)
-        )
-      : [];
+  const rowStride = effectiveRowHeight + SUMMARY_COLUMN_GAP;
+  const columnStride = SUMMARY_COL_WIDTH + 12;
+
+  rowsPerColRef.current = rowsPerCol;
+  rowStrideRef.current = rowStride;
+  columnStrideRef.current = columnStride;
+
+  const summaryPositions = useMemo(() => {
+    const current = expandedPlatesWithKeys(displayedPlates);
+    const currentKeys = new Set(current.map((p) => p.key));
+    const positions = computeSummaryPositions(
+      current,
+      rowsPerCol,
+      rowStride,
+      columnStride,
+      EMPTY_SUMMARY_POSITIONS,
+    );
+    for (const { key } of exitingPlates) {
+      if (!currentKeys.has(key)) {
+        const exitPos = exitingSummaryPositions.get(key);
+        if (exitPos) positions.set(key, exitPos);
+      }
+    }
+    return positions;
+  }, [displayedPlates, exitingPlates, exitingSummaryPositions, rowsPerCol, rowStride, columnStride]);
+
+  const summaryGridHeight = useMemo(() => {
+    let height = 0;
+    for (const { key } of expandedPlatesWithKeys(displayedPlates)) {
+      const pos = summaryPositions.get(key);
+      if (!pos) continue;
+      height = Math.max(height, pos.top + effectiveRowHeight);
+    }
+    return height;
+  }, [displayedPlates, summaryPositions, effectiveRowHeight]);
 
   return (
     <View
@@ -591,7 +914,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
             align="left"
             maxPlateHeight={plateMaxHeight}
             plateWidth={plateWidth}
-            phase={animPhase}
+            phase={barbellAnimPhase}
             weightToRankMap={weightToRankMap}
             distinctWeightsCount={distinctWeightsCount}
           />
@@ -602,12 +925,148 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
             align="right"
             maxPlateHeight={plateMaxHeight}
             plateWidth={plateWidth}
-            phase={animPhase}
+            phase={barbellAnimPhase}
             weightToRankMap={weightToRankMap}
             distinctWeightsCount={distinctWeightsCount}
           />
         </View>
       </View>
+
+      <View style={staticStyles.bottomSection}>
+      {(hasAnyPlates || onAddPlatePress) && (
+        <>
+          <Animated.View
+            entering={FadeIn.duration(FADE_IN_MS).delay(wasInfoVisible ? FADE_OUT_MS : 0)}
+            layout={plateRowLayoutTransition}
+            style={staticStyles.summaryWrap}
+          >
+            {errorMessage && (
+              <View
+                style={styles.errorBox}
+                onLayout={(e) => {
+                  const h = e.nativeEvent.layout.height;
+                  if (Math.abs(h - measuredErrorBoxHeight) > 1) setMeasuredErrorBoxHeight(h);
+                }}
+              >
+                <View style={styles.errorBoxOverlay} />
+                <Ionicons name="alert-circle" size={16} color={C.error} />
+                <Text style={styles.errorText}>{errorMessage}</Text>
+              </View>
+            )}
+            <View style={staticStyles.plateListForeground}>
+              <View style={staticStyles.plateListContent}>
+                {onAddPlatePress && (
+                  <View style={staticStyles.platesButtonRow}>
+                    <Pressable
+                      style={({ pressed }) => [
+                        styles.platesButton,
+                        pressed && canAddPlate && styles.platesButtonPressed,
+                        !canAddPlate && styles.platesButtonDisabled,
+                      ]}
+                      onPress={() => {
+                        Haptics.selectionAsync();
+                        onAddPlatePress();
+                      }}
+                      disabled={!canAddPlate}
+                      onLayout={(e) => {
+                        const h = e.nativeEvent.layout.height;
+                        if (Math.abs(h - measuredLabelHeight) > 1) setMeasuredLabelHeight(h);
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel="Add plate"
+                      accessibilityHint="Open the list of available unused plates"
+                      accessibilityState={{ disabled: !canAddPlate }}
+                    >
+                      {Platform.OS === "ios" && (
+                        <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
+                      )}
+                      <View style={[StyleSheet.absoluteFill, styles.platesButtonOverlay]} />
+                      <Text style={styles.platesButtonText}>Plates</Text>
+                      <Ionicons name="add" size={14} color={C.text} />
+                    </Pressable>
+                  </View>
+                )}
+                <View style={staticStyles.summaryGridStage}>
+                <View
+                  style={[
+                    staticStyles.summaryGrid,
+                    { height: summaryGridHeight },
+                  ]}
+                >
+                  {summaryRenderPlates.map(({ plate, key }) => {
+                    const phase = platePhases.get(key) ?? "idle";
+                    const pos = summaryPositions.get(key);
+                    const isFirstColumn = (pos?.left ?? 0) === 0;
+
+                    return (
+                      <AnimatedPlateSummaryRow
+                        key={`summary-${key}`}
+                        phase={phase}
+                        isFirstColumn={isFirstColumn}
+                        top={pos?.top ?? 0}
+                        left={pos?.left ?? 0}
+                        isFocused={isFocused}
+                        onExitComplete={
+                          phase === "exiting" ? () => handleSummaryExitComplete(key) : undefined
+                        }
+                        onMeasure={
+                          (pos?.top ?? 0) === 0 && (pos?.left ?? 0) === 0
+                            ? (h) => {
+                                if (Math.abs(h - measuredRowHeight) > 1) setMeasuredRowHeight(h);
+                              }
+                            : undefined
+                        }
+                      >
+                        <AnimatedSummaryDot color={plate.color} styles={styles} />
+                        <Text style={styles.summaryText}>{plate.weight} {unit}</Text>
+                      </AnimatedPlateSummaryRow>
+                    );
+                  })}
+                </View>
+                </View>
+              </View>
+            </View>
+          </Animated.View>
+          {showTotals && (
+            <View style={staticStyles.calculationClip}>
+              <Animated.View
+                entering={isFocused ? calculationEntering : undefined}
+                exiting={isFocused ? calculationExiting : undefined}
+                style={[
+                  staticStyles.calculationLayer,
+                  {
+                    gap: DIVIDER_SPACING,
+                    paddingTop: hasAnyPlates ? DIVIDER_SPACING : 0,
+                    paddingBottom: 12,
+                  },
+                ]}
+                onLayout={(e) => {
+                  const h = e.nativeEvent.layout.height;
+                  if (Math.abs(h - measuredFooterHeight) > 1) setMeasuredFooterHeight(h);
+                }}
+              >
+                {hasAnyPlates && <View style={styles.divider} />}
+                <Animated.View style={[staticStyles.summaryRow, summaryAnimStyle]}>
+                  <View style={{ width: 10, alignItems: "center" }}>
+                    <Ionicons
+                      name={errorMessage ? "close-circle" : "checkmark"}
+                      size={14}
+                      color={errorMessage ? C.error : C.success}
+                    />
+                  </View>
+                  <Text style={[styles.summaryText, errorMessage ? styles.summaryTextError : undefined]}>
+                    {displayedPerSideWeight} {unit}{" "}
+                    <Text style={errorMessage ? styles.summaryTextError : styles.totalMath}>
+                      × 2{barWeight ? ` + ${barWeight} ${unit}` : ""} ={" "}
+                    </Text>
+                    {displayedTotalWeight} {unit}
+                  </Text>
+                </Animated.View>
+              </Animated.View>
+            </View>
+          )}
+        </>
+      )}
 
       {infoMessage && !hasAnyPlates && (
         <Animated.View
@@ -620,108 +1079,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
           <Text style={styles.infoText}>{infoMessage}</Text>
         </Animated.View>
       )}
-
-      {hasAnyPlates && (
-        <Animated.View
-          entering={FadeIn.duration(FADE_IN_MS).delay(wasInfoVisible ? FADE_OUT_MS : 0)}
-          style={staticStyles.summaryWrap}
-        >
-          {errorMessage && (
-            <View
-              style={styles.errorBox}
-              onLayout={(e) => {
-                const h = e.nativeEvent.layout.height;
-                if (Math.abs(h - measuredErrorBoxHeight) > 1) setMeasuredErrorBoxHeight(h);
-              }}
-            >
-              <View style={styles.errorBoxOverlay} />
-              <Ionicons name="alert-circle" size={16} color={C.error} />
-              <Text style={styles.errorText}>{errorMessage}</Text>
-            </View>
-          )}
-          <Animated.View style={[staticStyles.plateListContent, plateListAnimStyle]}>
-            <View style={staticStyles.platesHeaderRow}>
-              <Pressable
-                style={({ pressed }) => [
-                  styles.platesButton,
-                  pressed && onAddPlatePress && canAddPlate && styles.platesButtonPressed,
-                  onAddPlatePress && !canAddPlate && styles.platesButtonDisabled,
-                ]}
-                onPress={() => {
-                  Haptics.selectionAsync();
-                  onAddPlatePress?.();
-                }}
-                disabled={!!onAddPlatePress && !canAddPlate}
-                onLayout={(e) => {
-                  const h = e.nativeEvent.layout.height;
-                  if (Math.abs(h - measuredLabelHeight) > 1) setMeasuredLabelHeight(h);
-                }}
-                accessibilityRole="button"
-                accessibilityLabel="Add plate"
-                accessibilityHint="Open the list of available unused plates"
-                accessibilityState={{ disabled: !!onAddPlatePress && !canAddPlate }}
-              >
-                {Platform.OS === "ios" && (
-                  <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
-                )}
-                <View style={[StyleSheet.absoluteFill, styles.platesButtonOverlay]} />
-                <Text style={styles.platesButtonText}>Plates</Text>
-                <Ionicons name="add" size={14} color={C.text} />
-              </Pressable>
-            </View>
-            <View style={staticStyles.summaryColumns}>
-              {displayedColumnChunks.map((chunk, colIdx) => (
-                <View key={colIdx} style={staticStyles.summaryColumn}>
-                  {chunk.map((plate, index) => (
-                    <View
-                      key={`summary-${plate.weight}-${colIdx}-${index}`}
-                      style={staticStyles.summaryRow}
-                      onLayout={
-                        colIdx === 0 && index === 0
-                          ? (e) => {
-                              const h = e.nativeEvent.layout.height;
-                              if (Math.abs(h - measuredRowHeight) > 1) setMeasuredRowHeight(h);
-                            }
-                          : undefined
-                      }
-                    >
-                      <AnimatedSummaryDot color={plate.color} styles={styles} />
-                      <Text style={styles.summaryText}>{plate.weight} {unit}</Text>
-                    </View>
-                  ))}
-                </View>
-              ))}
-            </View>
-          </Animated.View>
-          {showTotals && (
-            <View
-              style={{ gap: SUMMARY_WRAP_GAP }}
-              onLayout={(e) => {
-                const h = e.nativeEvent.layout.height;
-                if (Math.abs(h - measuredFooterHeight) > 1) setMeasuredFooterHeight(h);
-              }}
-            >
-              {hasAnyPlates && <View style={styles.divider} />}
-              <Animated.View style={[staticStyles.summaryRow, summaryAnimStyle]}>
-                <View style={{ width: 10, alignItems: "center" }}>
-                  <Ionicons
-                    name={errorMessage ? "close-circle" : "checkmark"}
-                    size={14}
-                    color={errorMessage ? C.error : C.success}
-                  />
-                </View>
-                <Text style={[styles.summaryText, errorMessage ? styles.summaryTextError : undefined]}>
-                  {displayedPerSideWeight} {unit}{" "}
-                  <Text style={errorMessage ? styles.summaryTextError : styles.totalMath}>
-                    × 2{barWeight ? ` + ${barWeight} ${unit}` : ""} ={" "}
-                  </Text>
-                  {displayedTotalWeight} {unit}
-                </Text>
-              </Animated.View>
-            </View>
-          )}
-        </Animated.View>
-      )}
+      </View>
     </View>
   );
 }
@@ -729,7 +1087,25 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
 const staticStyles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: "space-between",
+    justifyContent: "flex-start",
+    overflow: "visible",
+  },
+  bottomSection: {
+    marginTop: "auto",
+    width: "100%",
+    overflow: "visible",
+  },
+  plateListForeground: {
+    zIndex: 2,
+    gap: 6,
+    overflow: "visible",
+  },
+  calculationClip: {
+    overflow: "hidden",
+    zIndex: 1,
+  },
+  calculationLayer: {
+    zIndex: 1,
   },
   barbellRow: {
     flexDirection: "row",
@@ -762,27 +1138,33 @@ const staticStyles = StyleSheet.create({
   },
   summaryWrap: {
     marginTop: 14,
-    gap: 6,
+    gap: SUMMARY_SECTION_GAP,
+    overflow: "visible",
   },
   plateListContent: {
     gap: 6,
+    overflow: "visible",
   },
-  platesHeaderRow: {
+  platesButtonRow: {
     flexDirection: "row",
     justifyContent: "flex-start",
   },
-  summaryColumns: {
-    flexDirection: "row",
-    gap: 12,
+  summaryGridStage: {
+    width: "100%",
+    overflow: "visible",
   },
-  summaryColumn: {
-    flex: 1,
-    gap: 6,
+  summaryGrid: {
+    position: "relative",
+    width: "100%",
+    overflow: "visible",
   },
   summaryRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
+  },
+  summaryRowAbsolute: {
+    position: "absolute",
   },
 });
 
@@ -828,7 +1210,7 @@ function makeStyles(C: ColorPalette) {
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: C.glassBorder,
       backgroundColor: Platform.OS !== "ios" ? C.glassBg : "transparent",
-      marginBottom: 6,
+      marginBottom: 0,
     },
     platesButtonOverlay: {
       backgroundColor: C.glassHighlight,
@@ -871,7 +1253,6 @@ function makeStyles(C: ColorPalette) {
     divider: {
       height: StyleSheet.hairlineWidth,
       backgroundColor: C.glassSeparator,
-      marginVertical: 10,
     },
     infoBox: {
       flexDirection: "row",
@@ -882,7 +1263,7 @@ function makeStyles(C: ColorPalette) {
       borderColor: C.glassBorder,
       overflow: "hidden",
       padding: 12,
-      marginBottom: 14,
+      marginBottom: 6,
     },
     infoBoxOverlay: {
       ...StyleSheet.absoluteFillObject,

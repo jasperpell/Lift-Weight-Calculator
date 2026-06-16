@@ -383,7 +383,7 @@ function makeStyles(C: ColorPalette) {
     content: {
       flex: 1,
       paddingHorizontal: 20,
-      paddingBottom: 12,
+      paddingBottom: 0,
       gap: 16,
     },
     headerRow: {

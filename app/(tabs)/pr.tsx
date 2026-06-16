@@ -73,7 +73,6 @@ function WeightInputAndroidModal({
     <Modal transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.modalOverlay} onPress={onClose}>
         <Pressable style={styles.androidDialog} onPress={() => {}}>
-          <Text style={styles.androidDialogTitle}>Lift Weight</Text>
           <TextInput
             style={styles.androidDialogInput}
             value={value}
@@ -132,7 +131,7 @@ export default function PRScreen() {
   const handleWeightPress = useCallback(() => {
     if (Platform.OS === "ios") {
       Alert.prompt(
-        "Lift Weight",
+        "",
         "Enter the weight you lifted",
         (text) => {
           if (text != null) {
@@ -151,13 +150,13 @@ export default function PRScreen() {
           }
         },
         "plain-text",
-        weight,
+        "",
         "decimal-pad"
       );
     } else {
       setShowWeightModal(true);
     }
-  }, [weight]);
+  }, []);
 
   const adjustReps = useCallback((delta: 1 | -1) => {
     setReps((prev) => {
@@ -365,7 +364,7 @@ export default function PRScreen() {
       {showWeightModal && (
         <WeightInputAndroidModal
           unit={unit}
-          initialValue={weight}
+          initialValue=""
           onConfirm={(v) => setWeight(v)}
           onClose={() => setShowWeightModal(false)}
           C={C}
@@ -637,11 +636,6 @@ function makeStyles(C: ColorPalette) {
       gap: 16,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: C.glassBorder,
-    },
-    androidDialogTitle: {
-      fontSize: 17,
-      fontFamily: "Inter_700Bold",
-      color: C.text,
     },
     androidDialogInput: {
       backgroundColor: C.surface,

@@ -18,6 +18,8 @@ const TICKER_SPRING = { damping: 18, stiffness: 150, mass: 0.8 };
 const IOS_NUMBER_Y_OFFSET = 5;
 // Slot width as a fraction of font size; sized to fit the widest numeral ("0"/"8").
 const DIGIT_WIDTH_RATIO = 0.7;
+// Pull '1' columns left — full-width slots leave excess space before a right-aligned "1".
+const ONE_COLUMN_LEFT_PULL = 0.18;
 
 function fontSizeFromStyle(textStyle: object, height: number): number {
   const flat = StyleSheet.flatten(textStyle) || {};
@@ -27,6 +29,10 @@ function fontSizeFromStyle(textStyle: object, height: number): number {
 function digitSlotWidth(textStyle: object, height: number): number {
   const fontSize = fontSizeFromStyle(textStyle, height);
   return Math.round(fontSize * DIGIT_WIDTH_RATIO);
+}
+
+function oneColumnPullLeft(textStyle: object, height: number): number {
+  return Math.round(fontSizeFromStyle(textStyle, height) * ONE_COLUMN_LEFT_PULL);
 }
 
 function letterSpacingFromStyle(textStyle: object): number {
@@ -131,6 +137,7 @@ export function AnimatedNumber({ value, style, height: explicitHeight }: Animate
   const flatStyle = StyleSheet.flatten(style) || {};
   const height = explicitHeight || flatStyle.lineHeight || (flatStyle.fontSize ? flatStyle.fontSize * 1.2 : 40);
   const letterSpacing = letterSpacingFromStyle(flatStyle);
+  const onePullLeft = oneColumnPullLeft(flatStyle, height);
 
   return (
     <Animated.View
@@ -152,7 +159,10 @@ export function AnimatedNumber({ value, style, height: explicitHeight }: Animate
             entering={SlideInDown}
             exiting={SlideOutUp}
             layout={LinearTransition}
-            style={!isLast && letterSpacing !== 0 ? { marginRight: letterSpacing } : undefined}
+            style={[
+              char === '1' ? { marginLeft: -onePullLeft } : undefined,
+              !isLast && letterSpacing !== 0 ? { marginRight: letterSpacing } : undefined,
+            ]}
           >
             <TickerDigit digit={char} textStyle={flatStyle} height={height} />
           </Animated.View>

@@ -300,13 +300,11 @@ export default function PRScreen() {
             <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
           )}
           <View style={[StyleSheet.absoluteFill, styles.glassCardOverlay]} />
-          {weight ? (
-            <AnimatedNumber value={weight} style={styles.bigInput} height={44} />
-          ) : (
-            <Text style={[styles.bigInput, styles.bigInputPlaceholder]}>
-              0
-            </Text>
-          )}
+          <AnimatedNumber
+            value={weight || "0"}
+            style={[styles.bigInput, !weight && styles.bigInputPlaceholder]}
+            height={44}
+          />
           <View style={styles.bigInputUnitWrap} pointerEvents="none">
             <Text style={styles.bigInputUnit}>{unit}</Text>
           </View>
@@ -543,7 +541,6 @@ function makeStyles(C: ColorPalette) {
     },
     bigInputPlaceholder: {
       color: C.textTertiary,
-      ...(Platform.OS === "ios" ? { transform: [{ translateY: 5 }] } : {}),
     },
     bigInputUnitWrap: {
       position: "absolute",

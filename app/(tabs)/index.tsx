@@ -8,7 +8,6 @@ import {
   Platform,
   Keyboard,
   Alert,
-  Modal,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { BlurView } from "expo-blur";
@@ -33,73 +32,10 @@ import {
 import { BarbellVisual } from "@/components/BarbellVisual";
 import { PlateSelectorModal } from "@/components/PlateSelectorModal";
 import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
+import { promptTextInput } from "@/lib/native-prompt";
 
 function cleanWeightInput(text: string): string {
   return text.split('.')[0].replace(/[^0-9]/g, "");
-}
-
-function TargetWeightAndroidModal({
-  unit,
-  initialValue,
-  onConfirm,
-  onClose,
-  maxTargetInput,
-  C,
-}: {
-  unit: string;
-  initialValue: string;
-  onConfirm: (value: string) => void;
-  onClose: () => void;
-  maxTargetInput: number;
-  C: ColorPalette;
-}) {
-  const [value, setValue] = useState(initialValue);
-  const styles = useMemo(() => makeStyles(C), [C]);
-
-  const handleConfirm = () => {
-    const clean = cleanWeightInput(value);
-    const numericValue = parseFloat(clean);
-
-    if (!clean || Number.isNaN(numericValue) || numericValue <= 0) {
-      Alert.alert("Invalid weight", "Please enter a valid weight greater than 0.");
-      return;
-    }
-    if (numericValue > maxTargetInput) {
-      Alert.alert("Invalid weight", `Please enter no more than ${maxTargetInput}.`);
-      return;
-    }
-    onConfirm(clean);
-    onClose();
-  };
-
-  return (
-    <Modal transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.modalOverlay} onPress={onClose}>
-        <Pressable style={styles.androidDialog} onPress={() => {}}>
-          <Text style={styles.androidDialogTitle}>Target Weight</Text>
-          <TextInput
-            style={styles.androidDialogInput}
-            value={value}
-            onChangeText={(t) => setValue(cleanWeightInput(t))}
-            keyboardType="number-pad"
-            placeholder={`Weight (${unit})`}
-            placeholderTextColor={C.textTertiary}
-            autoFocus
-            returnKeyType="done"
-            onSubmitEditing={handleConfirm}
-          />
-          <View style={styles.androidDialogActions}>
-            <Pressable style={styles.androidDialogCancel} onPress={onClose}>
-              <Text style={styles.androidDialogCancelText}>Cancel</Text>
-            </Pressable>
-            <Pressable style={styles.androidDialogConfirm} onPress={handleConfirm}>
-              <Text style={styles.androidDialogConfirmText}>OK</Text>
-            </Pressable>
-          </View>
-        </Pressable>
-      </Pressable>
-    </Modal>
-  );
 }
 
 export default function CalculatorScreen() {
@@ -119,7 +55,6 @@ export default function CalculatorScreen() {
   const C = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
   const inputRef = useRef<TextInput>(null);
-  const [showAndroidPrompt, setShowAndroidPrompt] = useState(false);
   const [showPlateSelector, setShowPlateSelector] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [isFocused, setIsFocused] = useState(true);
@@ -265,30 +200,24 @@ export default function CalculatorScreen() {
   );
 
   const handleTargetWeightPress = useCallback(() => {
-    if (Platform.OS === "ios") {
-      Alert.prompt(
-        "Target Weight",
-        undefined,
-        (text) => {
-          if (text != null) {
-            const clean = cleanWeightInput(text);
-            const numericValue = parseFloat(clean);
-            if (clean && !Number.isNaN(numericValue) && numericValue > 0 && numericValue <= maxTargetInput) {
-              setTargetInput(clean);
-            } else {
-              Alert.alert("Invalid weight", `Please enter a number greater than zero${maxTargetInput > 0 ? ` and no more than ${maxTargetInput}` : ""}.`);
-            }
-          }
-        },
-        "plain-text",
-        "",
-        "decimal-pad"
-      );
-    } else if (Platform.OS === "android") {
-      setShowAndroidPrompt(true);
-    } else {
+    if (Platform.OS === "web") {
       inputRef.current?.focus();
+      return;
     }
+
+    promptTextInput({
+      title: "Target Weight",
+      keyboardType: "decimal-pad",
+      onSubmit: (text) => {
+        const clean = cleanWeightInput(text);
+        const numericValue = parseFloat(clean);
+        if (clean && !Number.isNaN(numericValue) && numericValue > 0 && numericValue <= maxTargetInput) {
+          setTargetInput(clean);
+        } else {
+          Alert.alert("Invalid weight", `Please enter a number greater than zero${maxTargetInput > 0 ? ` and no more than ${maxTargetInput}` : ""}.`);
+        }
+      },
+    });
   }, [setTargetInput, maxTargetInput]);
 
   const footerPad = getTabBarFooterPadding(insets.bottom);
@@ -442,17 +371,6 @@ export default function CalculatorScreen() {
         canSelectWeight={canSelectPlateWeight}
       />
 
-      {showAndroidPrompt && (
-        <TargetWeightAndroidModal
-          unit={unit}
-          initialValue=""
-          maxTargetInput={maxTargetInput}
-          onConfirm={(v) => setTargetInput(v)}
-          onClose={() => setShowAndroidPrompt(false)}
-          C={C}
-        />
-      )}
-
       <SettingsBottomSheet
         visible={showSettings}
         onClose={() => setShowSettings(false)}
@@ -601,62 +519,6 @@ function makeStyles(C: ColorPalette) {
       fontSize: 12,
       fontFamily: "Inter_600SemiBold",
       color: C.accent,
-    },
-    modalOverlay: {
-      flex: 1,
-      backgroundColor: "rgba(0,0,0,0.5)",
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    androidDialog: {
-      width: "80%",
-      backgroundColor: C.card,
-      borderRadius: 14,
-      padding: 20,
-      gap: 16,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: C.glassBorder,
-    },
-    androidDialogTitle: {
-      fontSize: 17,
-      fontFamily: "Inter_700Bold",
-      fontWeight: "700",
-      color: C.text,
-    },
-    androidDialogInput: {
-      backgroundColor: C.surface,
-      borderRadius: 10,
-      paddingHorizontal: 14,
-      paddingVertical: 12,
-      fontSize: 18,
-      fontFamily: "Inter_600SemiBold",
-      color: C.text,
-    },
-    androidDialogActions: {
-      flexDirection: "row",
-      justifyContent: "flex-end",
-      gap: 8,
-    },
-    androidDialogCancel: {
-      paddingVertical: 10,
-      paddingHorizontal: 16,
-      borderRadius: 10,
-    },
-    androidDialogCancelText: {
-      fontSize: 16,
-      fontFamily: "Inter_600SemiBold",
-      color: C.textSecondary,
-    },
-    androidDialogConfirm: {
-      paddingVertical: 10,
-      paddingHorizontal: 16,
-      borderRadius: 10,
-      backgroundColor: C.accent,
-    },
-    androidDialogConfirmText: {
-      fontSize: 16,
-      fontFamily: "Inter_600SemiBold",
-      color: getContrastTextColor(C.accent),
     },
   });
 }

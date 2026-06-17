@@ -26,6 +26,7 @@ import { BottomSheetBlurBackground, bottomSheetEdgeFadeColor } from "@/component
 import { BottomSheetHost } from "@/components/BottomSheetHost";
 import { PlateColorMode, PLATE_COLOR_OPTIONS, PR_ALGORITHM_LABELS, PR_ALGORITHMS } from "@/lib/calculator";
 import { SHEET_BOTTOM_OVERHANG } from "@/constants/layout";
+import { promptTextInput } from "@/lib/native-prompt";
 
 type SettingsPage = "barbell" | "pr" | "inventory";
 
@@ -61,7 +62,7 @@ const PLATE_COLOR_MODES: {
 
 /** Returns black or white depending on which contrasts better against the given hex color. */
 
-function BarWeightAndroidModal({
+function BarWeightModalWeb({
   unit,
   initialValue,
   onConfirm,
@@ -141,27 +142,24 @@ export function SettingsBottomSheet({ visible, onClose, page = "barbell" }: Prop
   };
 
   const handleBarWeightPress = () => {
-    if (Platform.OS === "ios") {
-      Alert.prompt(
-        "Bar weight",
-        undefined,
-        (text) => {
-          if (text != null) {
-            const clean = text.replace(/[^0-9.]/g, "");
-            if (isValidWeight(clean)) {
-              setBarWeight(parseFloat(clean));
-            } else {
-              Alert.alert("Invalid weight", "Please enter a number greater than zero.");
-            }
-          }
-        },
-        "plain-text",
-        String(barWeight),
-        "decimal-pad"
-      );
-    } else {
+    if (Platform.OS === "web") {
       setShowBarWeightModal(true);
+      return;
     }
+
+    promptTextInput({
+      title: "Bar weight",
+      defaultValue: String(barWeight),
+      keyboardType: "decimal-pad",
+      onSubmit: (text) => {
+        const clean = text.replace(/[^0-9.]/g, "");
+        if (isValidWeight(clean)) {
+          setBarWeight(parseFloat(clean));
+        } else {
+          Alert.alert("Invalid weight", "Please enter a number greater than zero.");
+        }
+      },
+    });
   };
 
   return (
@@ -425,7 +423,7 @@ export function SettingsBottomSheet({ visible, onClose, page = "barbell" }: Prop
         </Animated.View>
 
       {showBarWeightModal && (
-        <BarWeightAndroidModal
+        <BarWeightModalWeb
           unit={unit}
           initialValue={String(barWeight)}
           onConfirm={(v) => setBarWeight(parseFloat(v))}

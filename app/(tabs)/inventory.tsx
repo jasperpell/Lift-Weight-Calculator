@@ -23,6 +23,7 @@ import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
 import { DEV_MENU_LONG_PRESS_DELAY_MS, useDevMenuLongPress } from "@/hooks/useDevMenuLongPress";
 import { getColorMap } from "@/lib/calculator";
+import { promptTextInput } from "@/lib/native-prompt";
 import { estimatePlateRowSeparatorMarginLeft, INVENTORY_ROW_INSET, PlateLabel } from "@/components/PlateLabel";
 import { ScreenTopShadow } from "@/components/ScreenTopShadow";
 import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
@@ -183,7 +184,7 @@ function ResetConfirmModal({
   );
 }
 
-function AddPlateModalAndroid({
+function AddPlateModalWeb({
   unit,
   onAdd,
   onClose,
@@ -246,7 +247,7 @@ export default function InventoryScreen() {
   const { unit, inventory, updatePlateQuantity, addPlate, removePlate, resetInventory, plateColorMode, plateColorBase } = useCalculator();
   const C = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
-  const [showAndroidModal, setShowAndroidModal] = useState(false);
+  const [showAddPlateModal, setShowAddPlateModal] = useState(false);
   const [showResetModal, setShowResetModal] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
 
@@ -270,56 +271,49 @@ export default function InventoryScreen() {
 
   const handleResetPress = () => {
     Haptics.selectionAsync();
-    if (Platform.OS === "ios") {
-      Alert.alert(
-        "Reset to default plates?",
-        `This will replace your current ${unit} inventory with the default plates.`,
-        [
-          { text: "Cancel", style: "cancel" },
-          {
-            text: "Reset",
-            style: "destructive",
-            onPress: () => {
-              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-              resetInventory();
-            },
-          },
-        ]
-      );
-    } else {
+    if (Platform.OS === "web") {
       setShowResetModal(true);
+      return;
     }
+
+    Alert.alert(
+      "Reset to default plates?",
+      `This will replace your current ${unit} inventory with the default plates.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Reset",
+          style: "destructive",
+          onPress: () => {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+            resetInventory();
+          },
+        },
+      ]
+    );
   };
 
   const handleAddPlatePress = () => {
     Haptics.selectionAsync();
-    if (Platform.OS === "ios") {
-      Alert.prompt(
-        MODAL_TITLE,
-        undefined,
-        [
-          { text: "Cancel", style: "cancel" },
-          {
-            text: "Add",
-            style: "default",
-            onPress: (value?: string) => {
-              const n = validatePlateWeight(value ?? "");
-              if (n === null) {
-                Alert.alert("Invalid weight", "Please enter a valid weight greater than 0.");
-                return;
-              }
-              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-              addPlate(n);
-            },
-          },
-        ],
-        "plain-text",
-        "",
-        "decimal-pad"
-      );
-    } else {
-      setShowAndroidModal(true);
+    if (Platform.OS === "web") {
+      setShowAddPlateModal(true);
+      return;
     }
+
+    promptTextInput({
+      title: MODAL_TITLE,
+      confirmText: "Add",
+      keyboardType: "decimal-pad",
+      onSubmit: (value) => {
+        const n = validatePlateWeight(value);
+        if (n === null) {
+          Alert.alert("Invalid weight", "Please enter a valid weight greater than 0.");
+          return;
+        }
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        addPlate(n);
+      },
+    });
   };
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
@@ -441,11 +435,11 @@ export default function InventoryScreen() {
 
       <ScreenTopShadow topInset={topPad} />
 
-      {showAndroidModal && (
-        <AddPlateModalAndroid
+      {showAddPlateModal && (
+        <AddPlateModalWeb
           unit={unit}
           onAdd={addPlate}
-          onClose={() => setShowAndroidModal(false)}
+          onClose={() => setShowAddPlateModal(false)}
           C={C}
           styles={styles}
         />

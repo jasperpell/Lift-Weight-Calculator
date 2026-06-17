@@ -26,6 +26,7 @@ import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
 import { DEV_MENU_LONG_PRESS_DELAY_MS, useDevMenuLongPress } from "@/hooks/useDevMenuLongPress";
 import { calculatePR, PR_ALGORITHM_LABELS, PR_ALGORITHMS } from "@/lib/calculator";
+import { promptTextInput } from "@/lib/native-prompt";
 import { ScreenTopShadow } from "@/components/ScreenTopShadow";
 import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
 
@@ -38,7 +39,7 @@ const MIN_REPS = 1;
 const MAX_REPS = 36;
 const MIN_WEIGHT = 0.5;
 
-function WeightInputAndroidModal({
+function WeightInputModalWeb({
   unit,
   initialValue,
   onConfirm,
@@ -130,33 +131,30 @@ export default function PRScreen() {
   }, [weightNum, reps, prAlgorithms, hasValidInput]);
 
   const handleWeightPress = useCallback(() => {
-    if (Platform.OS === "ios") {
-      Alert.prompt(
-        "",
-        "Enter the weight you lifted",
-        (text) => {
-          if (text != null) {
-            const clean = text.replace(/[^0-9.]/g, "");
-            const isValidFormat = clean === "" || /^\d*\.?\d*$/.test(clean);
-            if (!isValidFormat) {
-              Alert.alert("Invalid weight", "Please enter a valid number.");
-              return;
-            }
-            const num = parseFloat(clean);
-            if (clean && !isNaN(num) && num >= MIN_WEIGHT) {
-              setWeight(String(num));
-            } else if (clean) {
-              Alert.alert("Invalid weight", `Please enter a weight of at least ${MIN_WEIGHT}.`);
-            }
-          }
-        },
-        "plain-text",
-        "",
-        "decimal-pad"
-      );
-    } else {
+    if (Platform.OS === "web") {
       setShowWeightModal(true);
+      return;
     }
+
+    promptTextInput({
+      title: "",
+      message: "Enter the weight you lifted",
+      keyboardType: "decimal-pad",
+      onSubmit: (text) => {
+        const clean = text.replace(/[^0-9.]/g, "");
+        const isValidFormat = clean === "" || /^\d*\.?\d*$/.test(clean);
+        if (!isValidFormat) {
+          Alert.alert("Invalid weight", "Please enter a valid number.");
+          return;
+        }
+        const num = parseFloat(clean);
+        if (clean && !isNaN(num) && num >= MIN_WEIGHT) {
+          setWeight(String(num));
+        } else if (clean) {
+          Alert.alert("Invalid weight", `Please enter a weight of at least ${MIN_WEIGHT}.`);
+        }
+      },
+    });
   }, []);
 
   const adjustReps = useCallback((delta: 1 | -1) => {
@@ -356,7 +354,7 @@ export default function PRScreen() {
       <SettingsBottomSheet visible={showSettings} onClose={() => setShowSettings(false)} page="pr" />
 
       {showWeightModal && (
-        <WeightInputAndroidModal
+        <WeightInputModalWeb
           unit={unit}
           initialValue=""
           onConfirm={(v) => setWeight(v)}
@@ -605,7 +603,7 @@ function makeStyles(C: ColorPalette) {
       borderColor: C.glassBorder,
       backgroundColor: Platform.OS !== "ios" ? C.glassBg : "transparent",
     },
-    // Android modal
+    // Web modal
     modalOverlay: {
       flex: 1,
       backgroundColor: "rgba(0,0,0,0.5)",

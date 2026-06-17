@@ -59,3 +59,61 @@ export const calculationExiting: EntryExitAnimationFunction = () => {
   };
   return { initialValues, animations };
 };
+
+const CLEAR_BUTTON_SLIDE_MS = 220;
+const CLEAR_BUTTON_SLIDE_EXIT_MS = 180;
+
+/** Clear button emerges from behind the Plates pill and slides into place. */
+export function clearButtonEntering(slideDistance: number): EntryExitAnimationFunction {
+  return () => {
+    "worklet";
+    return {
+      initialValues: {
+        opacity: 0,
+        transform: [{ translateX: slideDistance }],
+      },
+      animations: {
+        opacity: withTiming(1, {
+          duration: CLEAR_BUTTON_SLIDE_MS,
+          easing: Easing.out(Easing.cubic),
+        }),
+        transform: [
+          {
+            translateX: withTiming(0, {
+              duration: CLEAR_BUTTON_SLIDE_MS,
+              easing: Easing.out(Easing.cubic),
+            }),
+          },
+        ],
+      },
+    };
+  };
+}
+
+export function clearButtonExiting(slideDistance: number): EntryExitAnimationFunction {
+  return () => {
+    "worklet";
+    return {
+      initialValues: {
+        opacity: 1,
+        transform: [{ translateX: 0 }],
+      },
+      animations: {
+        opacity: withTiming(0, {
+          duration: CLEAR_BUTTON_SLIDE_EXIT_MS,
+          easing: Easing.in(Easing.cubic),
+        }),
+        transform: [
+          {
+            translateX: withTiming(slideDistance, {
+              duration: CLEAR_BUTTON_SLIDE_EXIT_MS,
+              easing: Easing.in(Easing.cubic),
+            }),
+          },
+        ],
+      },
+    };
+  };
+}
+
+export const clearButtonLayoutTransition = LinearTransition.duration(CLEAR_BUTTON_SLIDE_MS);

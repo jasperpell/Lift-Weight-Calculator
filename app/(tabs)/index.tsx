@@ -156,6 +156,10 @@ export default function CalculatorScreen() {
     setShowPlateSelector(true);
   }, []);
 
+  const handleClearPlatePress = useCallback(() => {
+    setTargetInput(inputMode === "perside" ? "0" : String(barWeight));
+  }, [setTargetInput, inputMode, barWeight]);
+
   const handleSelectPlate = useCallback(
     (weight: number) => {
       if (!canSelectPlateWeight(weight)) return;
@@ -264,6 +268,7 @@ export default function CalculatorScreen() {
             isFocused={isFocused}
             onAddPlatePress={handleAddPlatePress}
             canAddPlate={canAddPlate}
+            onClearPlatePress={handleClearPlatePress}
             infoMessage={
               result && result.success && result.plates.length === 0
                 ? "Your target weight requires no plates. Change your target weight below."

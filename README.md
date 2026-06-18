@@ -1,5 +1,5 @@
-# Barbell Calculator
-## Getting Started
+# The Barbell Calculator
+## Setup
 ### 1. Clone the Repository
 
 ```bash
@@ -13,13 +13,18 @@ cd Lift-Weight-Calculator
 npm install
 ```
 
-### 3. Begin testing
-#### Expo CLI
+## Testing
+### Expo CLI
 ```bash
 npm start
 ```
 This runs `npx expo start` and opens the Expo CLI.
-#### Android local
+### Android local
 ```bash
 npm run dev:android
+```
+## Submitting
+### iOS latest production build
+```bash
+eas submit --platform ios --profile production --latest
 ```

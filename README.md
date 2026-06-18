@@ -12,7 +12,11 @@ cd Lift-Weight-Calculator
 ```bash
 npm install
 ```
-
+## Building
+### iOS production
+```bash
+eas build --platform ios --profile production
+```
 ## Testing
 ### Expo CLI
 ```bash

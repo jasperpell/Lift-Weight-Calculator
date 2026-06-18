@@ -13,10 +13,13 @@ cd Lift-Weight-Calculator
 npm install
 ```
 
-### 3. Start the Development Server
-
+### 3. Begin testing
+#### Expo CLI
 ```bash
 npm start
 ```
-
 This runs `npx expo start` and opens the Expo CLI.
+#### Android local
+```bash
+npm run dev:android
+```

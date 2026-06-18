@@ -53,6 +53,17 @@ if ($content -notmatch "--enable-native-access=ALL-UNNAMED") {
   $content = $content -replace "org\.gradle\.jvmargs=(-Xmx\d+m -XX:MaxMetaspaceSize=\d+m)", 'org.gradle.jvmargs=$1 --enable-native-access=ALL-UNNAMED'
 }
 
+# Release lint (e.g. react-native-reanimated:lintVitalAnalyzeRelease) can exhaust Metaspace on Windows.
+if ($content -match "MaxMetaspaceSize=(\d+)m" -and [int]$Matches[1] -lt 1024) {
+  $content = $content -replace "MaxMetaspaceSize=\d+m", "MaxMetaspaceSize=1024m"
+}
+if ($content -match "-Xmx(\d+)m" -and [int]$Matches[1] -lt 4096) {
+  $content = $content -replace "-Xmx\d+m", "-Xmx4096m"
+}
+if ($content -notmatch "android\.lint\.checkReleaseBuilds=") {
+  $content += "`nandroid.lint.checkReleaseBuilds=false`n"
+}
+
 Set-Content -Encoding ASCII $gradleProps $content
 Write-Host "Updated android/gradle.properties"
 

@@ -162,6 +162,23 @@ function gridSlotFromPosition(
   return col * rowsPerCol + row;
 }
 
+function exitStaggerIndexByPosition(
+  items: ExpandedPlateWithKey[],
+  positions: Map<string, SummaryPosition>,
+): Map<string, number> {
+  const sorted = [...items].sort((a, b) => {
+    const posA = positions.get(a.key);
+    const posB = positions.get(b.key);
+    const topA = posA?.top ?? 0;
+    const topB = posB?.top ?? 0;
+    if (topB !== topA) return topB - topA;
+    return (posA?.left ?? 0) - (posB?.left ?? 0);
+  });
+  const result = new Map<string, number>();
+  sorted.forEach((item, index) => result.set(item.key, index));
+  return result;
+}
+
 function computeSummaryPositions(
   items: ExpandedPlateWithKey[],
   rowsPerCol: number,
@@ -344,6 +361,7 @@ function AnimatedPlateSummaryRow({
   top,
   left,
   isFocused,
+  exitDelayMs = 0,
   onMeasure,
   onExitComplete,
   children,
@@ -353,6 +371,7 @@ function AnimatedPlateSummaryRow({
   top: number;
   left: number;
   isFocused: boolean;
+  exitDelayMs?: number;
   onMeasure?: (height: number) => void;
   onExitComplete?: () => void;
   children: React.ReactNode;
@@ -388,12 +407,15 @@ function AnimatedPlateSummaryRow({
         leftSv.value = left;
         translateX.value = 0;
         opacity.value = 1;
-        translateX.value = withTiming(
-          -OFF_SCREEN_DIST,
-          { duration: SUMMARY_ROW_EXIT_MS, easing: Easing.in(Easing.cubic) },
-          (finished) => {
-            if (finished) runOnJS(triggerExitComplete)();
-          },
+        translateX.value = withDelay(
+          exitDelayMs,
+          withTiming(
+            -OFF_SCREEN_DIST,
+            { duration: SUMMARY_ROW_EXIT_MS, easing: Easing.in(Easing.cubic) },
+            (finished) => {
+              if (finished) runOnJS(triggerExitComplete)();
+            },
+          ),
         );
       }
       return;
@@ -418,10 +440,14 @@ function AnimatedPlateSummaryRow({
     } else {
       translateX.value = 0;
       opacity.value = 1;
-      topSv.value = withTiming(top, { duration: SUMMARY_ROW_RELAYOUT_MS });
-      leftSv.value = withTiming(left, { duration: SUMMARY_ROW_RELAYOUT_MS });
+      if (topSv.value !== top) {
+        topSv.value = withTiming(top, { duration: SUMMARY_ROW_RELAYOUT_MS });
+      }
+      if (leftSv.value !== left) {
+        leftSv.value = withTiming(left, { duration: SUMMARY_ROW_RELAYOUT_MS });
+      }
     }
-  }, [phase, isFirstColumn, isFocused, top, left, translateX, opacity, topSv, leftSv, triggerExitComplete]);
+  }, [phase, isFirstColumn, isFocused, top, left, exitDelayMs, translateX, opacity, topSv, leftSv, triggerExitComplete]);
 
   const animStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: translateX.value }],
@@ -656,9 +682,17 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
     if (animCount === 0) return;
 
     isAnimatingRef.current = true;
-    const animMs =
-      (animCount - 1) * PLATE_STAGGER_MS +
-      Math.max(SUMMARY_ROW_EXIT_MS, PLATE_ENTER_DURATION_MS, PLATE_EXIT_DURATION_MS);
+    const exitAnimMs =
+      diff.removed.length > 0
+        ? (diff.removed.length - 1) * PLATE_STAGGER_MS +
+          Math.max(SUMMARY_ROW_EXIT_MS, PLATE_ENTER_DURATION_MS, PLATE_EXIT_DURATION_MS)
+        : 0;
+    const enterAnimMs =
+      diff.added.length > 0
+        ? (diff.added.length - 1) * PLATE_STAGGER_MS +
+          Math.max(SUMMARY_ROW_ENTER_MS, PLATE_ENTER_DURATION_MS, PLATE_EXIT_DURATION_MS)
+        : 0;
+    const animMs = Math.max(exitAnimMs, enterAnimMs);
 
     if (animTimerRef.current !== null) clearTimeout(animTimerRef.current);
     animTimerRef.current = setTimeout(() => {
@@ -758,6 +792,12 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
     hasSummaryPlates &&
     perSideWeight !== undefined &&
     totalWeight !== undefined;
+  const showTotalsForLayout = showTotals || exitingPlates.length > 0;
+  const layoutPlateCount = Math.max(
+    expandPlates(displayedPlates).length,
+    exitingPlates.length,
+  );
+  const hasLayoutPlates = layoutPlateCount > 0;
 
   const summaryOpacity = useSharedValue(1);
   const [displayedPerSideWeight, setDisplayedPerSideWeight] = useState(perSideWeight);
@@ -828,7 +868,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   const effectiveErrorBoxHeight = measuredErrorBoxHeight > 0 ? measuredErrorBoxHeight : FALLBACK_ERROR_BOX_HEIGHT;
 
   const summaryHeaderOverhead = effectiveLabelHeight + SUMMARY_LABEL_MARGIN_BOTTOM + SUMMARY_WRAP_GAP;
-  const summaryFooterOverhead = showTotals ? SUMMARY_WRAP_GAP + effectiveFooterHeight : 0;
+  const summaryFooterOverhead = showTotalsForLayout ? SUMMARY_WRAP_GAP + effectiveFooterHeight : 0;
   const errorOverhead = errorMessage ? effectiveErrorBoxHeight + SUMMARY_WRAP_GAP : 0;
   const plateRowsAvailable =
     containerHeight > 0
@@ -863,12 +903,11 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
     infoVisibleRef.current = infoIsVisible;
   }, [infoIsVisible]);
 
-  const effectivePlateCount = totalPlateCount;
   const rowsPerCol =
-    hasAnyPlates && plateRowsAvailable > 0
+    hasLayoutPlates && plateRowsAvailable > 0
       ? Math.max(1, Math.floor((plateRowsAvailable + SUMMARY_COLUMN_GAP) / (effectiveRowHeight + SUMMARY_COLUMN_GAP)))
-      : hasAnyPlates
-      ? effectivePlateCount
+      : hasLayoutPlates
+      ? layoutPlateCount
       : 1;
 
   const rowStride = effectiveRowHeight + SUMMARY_COLUMN_GAP;
@@ -897,15 +936,22 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
     return positions;
   }, [displayedPlates, exitingPlates, exitingSummaryPositions, rowsPerCol, rowStride, columnStride]);
 
+  const exitStaggerByKey = useMemo(() => {
+    const exiting = summaryRenderPlates.filter(
+      ({ key }) => (platePhases.get(key) ?? "idle") === "exiting",
+    );
+    return exitStaggerIndexByPosition(exiting, summaryPositions);
+  }, [summaryRenderPlates, platePhases, summaryPositions]);
+
   const summaryGridHeight = useMemo(() => {
     let height = 0;
-    for (const { key } of expandedPlatesWithKeys(displayedPlates)) {
+    for (const { key } of summaryRenderPlates) {
       const pos = summaryPositions.get(key);
       if (!pos) continue;
       height = Math.max(height, pos.top + effectiveRowHeight);
     }
     return height;
-  }, [displayedPlates, summaryPositions, effectiveRowHeight]);
+  }, [summaryRenderPlates, summaryPositions, effectiveRowHeight]);
 
   return (
     <View
@@ -1067,6 +1113,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
                         top={pos?.top ?? 0}
                         left={pos?.left ?? 0}
                         isFocused={isFocused}
+                        exitDelayMs={(exitStaggerByKey.get(key) ?? 0) * PLATE_STAGGER_MS}
                         onExitComplete={
                           phase === "exiting" ? () => handleSummaryExitComplete(key) : undefined
                         }

@@ -11,6 +11,11 @@ if (-not (Test-Path $androidDir)) {
   Push-Location $projectRoot
   npx expo prebuild --platform android --no-install
   Pop-Location
+} else {
+  Write-Host "Syncing Android launcher icons from app.json..."
+  Push-Location $projectRoot
+  node scripts/sync-android-icons.mjs
+  Pop-Location
 }
 
 $sdkPath = Join-Path $env:LOCALAPPDATA "Android\Sdk"

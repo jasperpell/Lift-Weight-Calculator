@@ -5,7 +5,8 @@
       "distribution": "internal",
       "android": {
         "buildType": "apk"
-      }
+      },
+      "channel": "development"
     },
     "production": {
       "ios": {
@@ -15,7 +16,8 @@
       "android": {
         "distribution": "store",
         "autoIncrement": true
-      }
+      },
+      "channel": "production"
     }
   },
   "submit": {

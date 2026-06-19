@@ -3,6 +3,8 @@ import assert from "node:assert";
 import type { Request, Response, NextFunction } from "express";
 import { errorHandler } from "../error-handler";
 
+type TestEnv = Omit<NodeJS.ProcessEnv, "NODE_ENV"> & { NODE_ENV?: string };
+
 function mockResponse(headersSent = false) {
   let statusCode = 200;
   let body: unknown;
@@ -43,8 +45,9 @@ test("errorHandler returns custom status and message", () => {
 });
 
 test("errorHandler redacts 5xx messages in production", () => {
-  const originalNodeEnv = process.env.NODE_ENV;
-  process.env.NODE_ENV = "production";
+  const testEnv = process.env as TestEnv;
+  const originalNodeEnv = testEnv.NODE_ENV;
+  testEnv.NODE_ENV = "production";
 
   try {
     const { res, getStatus, getBody } = mockResponse();
@@ -61,9 +64,9 @@ test("errorHandler redacts 5xx messages in production", () => {
     assert.deepStrictEqual(getBody(), { message: "Internal Server Error" });
   } finally {
     if (originalNodeEnv === undefined) {
-      delete process.env.NODE_ENV;
+      testEnv.NODE_ENV = undefined;
     } else {
-      process.env.NODE_ENV = originalNodeEnv;
+      testEnv.NODE_ENV = originalNodeEnv;
     }
   }
 });

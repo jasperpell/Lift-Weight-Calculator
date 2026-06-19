@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { View, Text, StyleSheet, Platform } from 'react-native';
+import { View, Text, StyleSheet, Platform, type TextStyle, type StyleProp } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -21,27 +21,38 @@ const DIGIT_WIDTH_RATIO = 0.7;
 // Pull '1' columns left — full-width slots leave excess space before a right-aligned "1".
 const ONE_COLUMN_LEFT_PULL = 0.18;
 
-function fontSizeFromStyle(textStyle: object, height: number): number {
-  const flat = StyleSheet.flatten(textStyle) || {};
+type FlatTextStyle = TextStyle;
+
+function flattenTextStyle(textStyle: StyleProp<TextStyle>): FlatTextStyle {
+  return (StyleSheet.flatten(textStyle) ?? {}) as FlatTextStyle;
+}
+
+function fontSizeFromStyle(textStyle: StyleProp<TextStyle>, height: number): number {
+  const flat = flattenTextStyle(textStyle);
   return typeof flat.fontSize === 'number' ? flat.fontSize : height;
 }
 
-function digitSlotWidth(textStyle: object, height: number): number {
+function digitSlotWidth(textStyle: StyleProp<TextStyle>, height: number): number {
   const fontSize = fontSizeFromStyle(textStyle, height);
   return Math.round(fontSize * DIGIT_WIDTH_RATIO);
 }
 
-function oneColumnPullLeft(textStyle: object, height: number): number {
+function oneColumnPullLeft(textStyle: StyleProp<TextStyle>, height: number): number {
   return Math.round(fontSizeFromStyle(textStyle, height) * ONE_COLUMN_LEFT_PULL);
 }
 
-function letterSpacingFromStyle(textStyle: object): number {
-  const flat = StyleSheet.flatten(textStyle) || {};
+function letterSpacingFromStyle(textStyle: StyleProp<TextStyle>): number {
+  const flat = flattenTextStyle(textStyle);
   return typeof flat.letterSpacing === 'number' ? flat.letterSpacing : 0;
 }
 
-function digitTextStyle(textStyle: object, height: number, glyph: string, digitWidth: number) {
-  const flat = StyleSheet.flatten(textStyle) || {};
+function digitTextStyle(
+  textStyle: StyleProp<TextStyle>,
+  height: number,
+  glyph: string,
+  digitWidth: number,
+) {
+  const flat = flattenTextStyle(textStyle);
   // letterSpacing is for whole-number strings; per-digit cells handle spacing via slot width.
   const { height: _h, lineHeight: _lh, transform: _t, width: _w, letterSpacing: _ls, ...rest } = flat;
   return [
@@ -66,7 +77,7 @@ function digitClipStyle(height: number, digitWidth: number) {
 
 interface TickerDigitProps {
   digit: string;
-  textStyle: any;
+  textStyle: FlatTextStyle;
   height: number;
 }
 
@@ -127,14 +138,14 @@ function TickerDigit({ digit, textStyle, height }: TickerDigitProps) {
 
 interface AnimatedNumberProps {
   value: string | number;
-  style?: any;
+  style?: StyleProp<TextStyle>;
   height?: number;
 }
 
 export function AnimatedNumber({ value, style, height: explicitHeight }: AnimatedNumberProps) {
   const chars = String(value).split('');
 
-  const flatStyle = StyleSheet.flatten(style) || {};
+  const flatStyle = flattenTextStyle(style);
   const height = explicitHeight || flatStyle.lineHeight || (flatStyle.fontSize ? flatStyle.fontSize * 1.2 : 40);
   const letterSpacing = letterSpacingFromStyle(flatStyle);
   const onePullLeft = oneColumnPullLeft(flatStyle, height);

@@ -1,10 +1,11 @@
 import express from "express";
 import type { Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
+import { isHostAllowed } from "./host-validation";
+import { errorHandler } from "./error-handler";
 import * as fs from "fs";
 import * as path from "path";
 
-const app = express();
 const log = console.log;
 
 declare module "http" {
@@ -90,7 +91,7 @@ function setupRequestLogging(app: express.Application) {
       if (capturedJsonResponse) {
         const sensitiveKeys = ['password', 'token', 'secret', 'authorization'];
 
-        const sanitize = (obj: any): any => {
+        const sanitize = (obj: unknown): unknown => {
           if (obj === null || typeof obj !== 'object') {
             return obj;
           }
@@ -99,13 +100,13 @@ function setupRequestLogging(app: express.Application) {
             return obj.map(sanitize);
           }
 
-          const sanitized: Record<string, any> = {};
-          for (const key in obj) {
+          const sanitized: Record<string, unknown> = {};
+          for (const key in obj as Record<string, unknown>) {
             const lowerKey = key.toLowerCase();
             if (sensitiveKeys.some(k => lowerKey.includes(k))) {
               sanitized[key] = '[REDACTED]';
             } else {
-              sanitized[key] = sanitize(obj[key]);
+              sanitized[key] = sanitize((obj as Record<string, unknown>)[key]);
             }
           }
           return sanitized;
@@ -176,34 +177,6 @@ function escapeHtml(str: string): string {
         return m;
     }
   });
-}
-
-export function isHostAllowed(host: string): boolean {
-  const allowedHosts = new Set<string>();
-
-  if (process.env.REPLIT_DEV_DOMAIN) {
-    allowedHosts.add(process.env.REPLIT_DEV_DOMAIN.toLowerCase());
-  }
-
-  if (process.env.REPLIT_DOMAINS) {
-    process.env.REPLIT_DOMAINS.split(",").forEach((d: string) => {
-      allowedHosts.add(d.trim().toLowerCase());
-    });
-  }
-
-  const hostName = host.split(":")[0].toLowerCase();
-
-  if (allowedHosts.has(hostName)) {
-    return true;
-  }
-
-  if (process.env.NODE_ENV !== "production") {
-    if (hostName === "localhost" || hostName === "127.0.0.1") {
-      return true;
-    }
-  }
-
-  return false;
 }
 
 function serveLandingPage({
@@ -287,39 +260,9 @@ function configureExpoAndLanding(app: express.Application) {
   log("Expo routing: Checking expo-platform header on / and /manifest");
 }
 
-export function errorHandler(
-  err: unknown,
-  _req: Request,
-  res: Response,
-  next: NextFunction,
-) {
-  const error = err as {
-    status?: number;
-    statusCode?: number;
-    message?: string;
-  };
+export async function startServer() {
+  const app = express();
 
-  const status = error.status || error.statusCode || 500;
-  let message = error.message || "Internal Server Error";
-
-  if (process.env.NODE_ENV === "production" && status >= 500) {
-    message = "Internal Server Error";
-  }
-
-  console.error("Internal Server Error:", err);
-
-  if (res.headersSent) {
-    return next(err);
-  }
-
-  return res.status(status).json({ message });
-}
-
-function setupErrorHandler(app: express.Application) {
-  app.use(errorHandler);
-}
-
-(async () => {
   setupCors(app);
   setupBodyParsing(app);
   setupRequestLogging(app);
@@ -328,7 +271,7 @@ function setupErrorHandler(app: express.Application) {
 
   const server = await registerRoutes(app);
 
-  setupErrorHandler(app);
+  app.use(errorHandler);
 
   const port = parseInt(process.env.PORT || "5000", 10);
   server.listen(
@@ -341,4 +284,7 @@ function setupErrorHandler(app: express.Application) {
       log(`express server serving on port ${port}`);
     },
   );
-})();
+}
+
+export { isHostAllowed } from "./host-validation";
+export { errorHandler } from "./error-handler";

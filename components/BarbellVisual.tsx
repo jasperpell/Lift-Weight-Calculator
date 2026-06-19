@@ -850,6 +850,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
       applyNewSummary(snapshotPerSide, snapshotTotal);
       summaryOpacity.value = withTiming(1, { duration: FADE_IN_MS, easing: Easing.out(Easing.ease) });
     }, FADE_OUT_MS);
+    // Reanimated shared values are stable refs and must not be hook deps.
   }, [summaryKey, showTotals, perSideWeight, totalWeight, applyNewSummary]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const summaryAnimStyle = useAnimatedStyle(() => ({

@@ -204,9 +204,6 @@ function serveLandingPage({
   const expsUrl = escapeHtml(`${host}`);
   const escapedAppName = escapeHtml(appName);
 
-  log(`baseUrl`, baseUrl);
-  log(`expsUrl`, expsUrl);
-
   const html = landingPageTemplate
     .replace(/BASE_URL_PLACEHOLDER/g, () => baseUrl)
     .replace(/EXPS_URL_PLACEHOLDER/g, () => expsUrl)
@@ -274,16 +271,9 @@ export async function startServer() {
   app.use(errorHandler);
 
   const port = parseInt(process.env.PORT || "5000", 10);
-  server.listen(
-    {
-      port,
-      host: "0.0.0.0",
-      reusePort: true,
-    },
-    () => {
-      log(`express server serving on port ${port}`);
-    },
-  );
+  server.listen(port, "0.0.0.0", () => {
+    log(`express server serving on port ${port}`);
+  });
 }
 
 export { isHostAllowed } from "./host-validation";

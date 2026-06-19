@@ -776,12 +776,6 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   const plateMaxHeight = rowWidth > 0 ? rowWidth * PLATE_HEIGHT_RATIO : 80;
   const plateWidth = rowWidth > 0 ? rowWidth * PLATE_WIDTH_RATIO : 16;
 
-  const renderExpandedPlates = useMemo(() => {
-    const current = expandedPlatesWithKeys(displayedPlates);
-    const currentKeys = new Set(current.map((p) => p.key));
-    const exiting = exitingPlates.filter((p) => !currentKeys.has(p.key));
-    return mergeExpandedWithExiting(current, exiting);
-  }, [displayedPlates, exitingPlates]);
   const barbellExpanded = expandPlates(barbellDisplayedPlates);
   const leftPlates = [...barbellExpanded].reverse();
   const rightPlates = barbellExpanded;

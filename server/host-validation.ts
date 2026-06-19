@@ -10,7 +10,9 @@ function collectDeploymentDomains(): Set<string> {
   }
 
   const primaryDomain =
-    process.env.DEPLOYMENT_DOMAIN ?? process.env.REPLIT_DEV_DOMAIN;
+    process.env.DEPLOYMENT_DOMAIN ??
+    process.env.DEPLOY_DOMAIN ??
+    process.env.REPLIT_DEV_DOMAIN;
   if (primaryDomain) {
     allowedHosts.add(primaryDomain.trim().toLowerCase());
   }

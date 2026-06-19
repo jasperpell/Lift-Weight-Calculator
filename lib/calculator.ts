@@ -361,20 +361,3 @@ export function calculatePR(
     algorithms: active,
   };
 }
-
-export const BAR_PRESETS_KG = [
-  { name: "Olympic", weight: 20 },
-  { name: "Women's", weight: 15 },
-  { name: "EZ Bar", weight: 10 },
-  { name: "Hex Bar", weight: 25 },
-  { name: "Safety", weight: 20 },
-];
-
-export const BAR_PRESETS_LB = [
-  { name: "Olympic", weight: 45 },
-  { name: "Women's", weight: 35 },
-  { name: "EZ Bar", weight: 25 },
-  { name: "Hex Bar", weight: 55 },
-  { name: "Safety", weight: 45 },
-];
-

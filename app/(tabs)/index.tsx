@@ -42,7 +42,6 @@ export default function CalculatorScreen() {
   const insets = useSafeAreaInsets();
   const {
     unit,
-    inputMode,
     targetInput,
     setTargetInput,
     barWeight,
@@ -83,19 +82,13 @@ export default function CalculatorScreen() {
     );
   }, [inventory]);
 
-  const maxTargetInput = useMemo(() => {
-    if (inputMode === "perside") {
-      return Math.max(0, (maxSupportedWeight - barWeight) / 2);
-    }
-    return maxSupportedWeight;
-  }, [inputMode, maxSupportedWeight, barWeight]);
+  const maxTargetInput = useMemo(() => maxSupportedWeight, [maxSupportedWeight]);
 
   const effectiveTarget = useMemo(() => {
     const num = parseFloat(targetInput);
     if (isNaN(num) || num <= 0) return 0;
-    if (inputMode === "perside") return num * 2 + barWeight;
     return num;
-  }, [targetInput, inputMode, barWeight]);
+  }, [targetInput]);
 
   const remainingInventory = useMemo(
     () => getRemainingInventory(inventory, result?.plates ?? []),
@@ -157,8 +150,8 @@ export default function CalculatorScreen() {
   }, []);
 
   const handleClearPlatePress = useCallback(() => {
-    setTargetInput(inputMode === "perside" ? "0" : String(barWeight));
-  }, [setTargetInput, inputMode, barWeight]);
+    setTargetInput(String(barWeight));
+  }, [setTargetInput, barWeight]);
 
   const handleSelectPlate = useCallback(
     (weight: number) => {

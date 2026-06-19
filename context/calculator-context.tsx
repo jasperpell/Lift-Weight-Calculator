@@ -24,13 +24,11 @@ import {
 import { migrateV1StateToV2, repairLoadedInventories } from "@/lib/storage-state";
 
 type Unit = "kg" | "lb";
-type InputMode = "total" | "perside";
 type AppearanceMode = "dark" | "light";
 
 interface CalculatorContextValue {
   unit: Unit;
   setUnit: (u: Unit) => void;
-  inputMode: InputMode;
   targetInput: string;
   setTargetInput: (v: string) => void;
   barWeight: number;
@@ -96,7 +94,6 @@ function initTargetInputs(
 
 export function CalculatorProvider({ children }: { children: ReactNode }) {
   const [unit, setUnitState] = useState<Unit>("kg");
-  const [inputMode, setInputModeState] = useState<InputMode>("total");
   const [targetInputKg, setTargetInputKgState] = useState<string>(String(DEFAULT_KG_BAR_WEIGHT));
   const [targetInputLb, setTargetInputLbState] = useState<string>(String(DEFAULT_LB_BAR_WEIGHT));
   const [barWeight, setBarWeightState] = useState<number>(DEFAULT_KG_BAR_WEIGHT);
@@ -126,9 +123,6 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
             typeof saved.barWeight === "number"
               ? saved.barWeight
               : (savedUnit === "kg" ? DEFAULT_KG_BAR_WEIGHT : DEFAULT_LB_BAR_WEIGHT);
-          const savedInputMode: InputMode =
-            (saved.inputMode === "total" || saved.inputMode === "perside") ? saved.inputMode : "total";
-
           const savedAppearance: AppearanceMode =
             saved.appearance === "dark" || saved.appearance === "light"
               ? saved.appearance
@@ -137,7 +131,6 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
               : "dark";
 
           setUnitState(savedUnit);
-          setInputModeState(savedInputMode);
           setBarWeightState(savedBarWeight);
           setAppearanceState(savedAppearance);
 
@@ -208,7 +201,6 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
             });
             const v2 = {
               unit: v2Migrated.unit,
-              inputMode: v2Migrated.inputMode,
               barWeight: v2Migrated.barWeight,
               kgInventory: v2Migrated.kgInventory,
               lbInventory: v2Migrated.lbInventory,
@@ -217,7 +209,6 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
             await AsyncStorage.removeItem(STORAGE_KEY_V1);
             skipInitialInventoryPersistWrites.current = 2;
             setUnitState(v2.unit);
-            setInputModeState(v2.inputMode as InputMode);
             setBarWeightState(v2.barWeight);
             // Target resets to bar weight on every reload, separately per unit
             const targets = initTargetInputs(v2.unit, v2.barWeight);
@@ -233,7 +224,7 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const persist = useCallback(
-    (patch: Partial<{ unit: Unit; inputMode: InputMode; barWeight: number; kgInventory: PlateEntry[]; lbInventory: PlateEntry[]; appearance: AppearanceMode; plateColorMode: PlateColorMode; plateColorBase: string; prAlgorithms: PRAlgorithm[] }>) => {
+    (patch: Partial<{ unit: Unit; barWeight: number; kgInventory: PlateEntry[]; lbInventory: PlateEntry[]; appearance: AppearanceMode; plateColorMode: PlateColorMode; plateColorBase: string; prAlgorithms: PRAlgorithm[] }>) => {
       AsyncStorage.getItem(STORAGE_KEY).then((raw) => {
         const current = raw ? JSON.parse(raw) : {};
         AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ ...current, ...patch }));
@@ -266,11 +257,6 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
     setUnitState(u);
     setBarWeightState(defaultBar);
     persist({ unit: u, barWeight: defaultBar });
-  }, [persist]);
-
-  const setInputMode = useCallback((m: InputMode) => {
-    setInputModeState(m);
-    persist({ inputMode: m });
   }, [persist]);
 
   const setTargetInput = useCallback((v: string) => {
@@ -357,9 +343,8 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   const effectiveTarget = useMemo(() => {
     const num = parseFloat(targetInput);
     if (isNaN(num) || num <= 0) return 0;
-    if (inputMode === "perside") return num * 2 + barWeight;
     return num;
-  }, [targetInput, inputMode, barWeight]);
+  }, [targetInput]);
 
   const result = useMemo<CalculationResult | null>(() => {
     if (!loaded) return null;
@@ -371,7 +356,6 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
     () => ({
       unit,
       setUnit,
-      inputMode,
       targetInput,
       setTargetInput,
       barWeight,
@@ -392,7 +376,7 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
       prAlgorithms,
       setPRAlgorithms,
     }),
-    [unit, setUnit, inputMode, targetInput, setTargetInput, barWeight, setBarWeight, inventory, maxSupportedWeight, updatePlateQuantity, addPlate, removePlate, resetInventory, result, appearance, setAppearance, plateColorMode, setPlateColorMode, plateColorBase, setPlateColorBase, prAlgorithms, setPRAlgorithms]
+    [unit, setUnit, targetInput, setTargetInput, barWeight, setBarWeight, inventory, maxSupportedWeight, updatePlateQuantity, addPlate, removePlate, resetInventory, result, appearance, setAppearance, plateColorMode, setPlateColorMode, plateColorBase, setPlateColorBase, prAlgorithms, setPRAlgorithms]
   );
 
   return (

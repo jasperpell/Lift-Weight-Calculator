@@ -1,7 +1,6 @@
 import { PlateEntry } from "./calculator";
 
 export type Unit = "kg" | "lb";
-export type InputMode = "total" | "perside";
 
 // Corrupt state has been observed with impossible one-plate values (for example 532 lb).
 // Keep these limits loose so common custom setups (e.g., 300 lb novelty plates) still survive.
@@ -162,7 +161,6 @@ export function migrateV1StateToV2({
   defaultLbBarWeight: number;
 }): {
   unit: Unit;
-  inputMode: InputMode;
   barWeight: number;
   kgInventory: PlateEntry[];
   lbInventory: PlateEntry[];
@@ -170,7 +168,6 @@ export function migrateV1StateToV2({
 } {
   const record = asRecord(v1State) ?? {};
   const unit: Unit = record.unit === "lb" ? "lb" : "kg";
-  const inputMode: InputMode = record.inputMode === "perside" ? "perside" : "total";
   const defaultBarWeight = unit === "kg" ? defaultKgBarWeight : defaultLbBarWeight;
   const hasInventoryKey = hasOwn(record, "inventory");
   const hasInventoryArray = Array.isArray(record.inventory);
@@ -189,7 +186,6 @@ export function migrateV1StateToV2({
 
   return {
     unit,
-    inputMode,
     barWeight,
     kgInventory:
       unit === "kg"

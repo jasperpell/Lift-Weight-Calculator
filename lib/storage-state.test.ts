@@ -140,7 +140,6 @@ test("migrateV1StateToV2 maps valid legacy inventory to the active unit", () => 
   const migrated = migrateV1StateToV2({
     v1State: {
       unit: "kg",
-      inputMode: "perside",
       barWeight: 15,
       inventory: [
         { weight: 10, quantity: 4 },
@@ -154,7 +153,6 @@ test("migrateV1StateToV2 maps valid legacy inventory to the active unit", () => 
   });
 
   assert.strictEqual(migrated.unit, "kg");
-  assert.strictEqual(migrated.inputMode, "perside");
   assert.strictEqual(migrated.barWeight, 15);
   assert.strictEqual(migrated.repairedInventories, false);
   assert.deepStrictEqual(migrated.kgInventory, [

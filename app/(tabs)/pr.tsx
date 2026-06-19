@@ -102,11 +102,9 @@ function WeightInputModalWeb({
 
 export default function PRScreen() {
   const insets = useSafeAreaInsets();
-  const { unit, targetInput, setTargetInput, prAlgorithms } = useCalculator();
+  const { unit, targetInput, setTargetInput, prAlgorithms, prReps, setPRReps } = useCalculator();
   const C = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
-
-  const [reps, setReps] = useState<number>(5);
   const [showSettings, setShowSettings] = useState(false);
   const [showWeightModal, setShowWeightModal] = useState(false);
   const [breakdownOpen, setBreakdownOpen] = useState(false);
@@ -122,12 +120,12 @@ export default function PRScreen() {
   const footerPad = getTabBarFooterPadding(insets.bottom);
 
   const weightNum = parseFloat(targetInput);
-  const hasValidInput = !isNaN(weightNum) && weightNum >= MIN_WEIGHT && reps >= MIN_REPS;
+  const hasValidInput = !isNaN(weightNum) && weightNum >= MIN_WEIGHT && prReps >= MIN_REPS;
 
   const prResult = useMemo(() => {
     if (!hasValidInput) return null;
-    return calculatePR(weightNum, reps, prAlgorithms);
-  }, [weightNum, reps, prAlgorithms, hasValidInput]);
+    return calculatePR(weightNum, prReps, prAlgorithms);
+  }, [weightNum, prReps, prAlgorithms, hasValidInput]);
 
   const handleWeightPress = useCallback(() => {
     if (Platform.OS === "web") {
@@ -157,13 +155,13 @@ export default function PRScreen() {
   }, [setTargetInput]);
 
   const adjustReps = useCallback((delta: 1 | -1) => {
-    setReps((prev) => {
+    setPRReps((prev) => {
       const next = prev + delta;
       if (next < MIN_REPS || next > MAX_REPS) return prev;
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       return next;
     });
-  }, []);
+  }, [setPRReps]);
 
   const activeAlgos = useMemo(() => {
     return PR_ALGORITHMS.filter((a) => prAlgorithms.includes(a));
@@ -315,7 +313,7 @@ export default function PRScreen() {
           <Pressable
             style={({ pressed }) => [styles.adjBtn, styles.adjBtnMinus, pressed && styles.adjBtnPressed]}
             onPress={() => adjustReps(-1)}
-            disabled={reps <= MIN_REPS}
+            disabled={prReps <= MIN_REPS}
             accessibilityRole="button"
             accessibilityLabel="Decrease reps"
           >
@@ -323,8 +321,8 @@ export default function PRScreen() {
               <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
             )}
             <View style={[StyleSheet.absoluteFill, styles.glassCardOverlay, { borderRadius: 14 }]} />
-            <Ionicons name="remove" size={22} color={reps <= MIN_REPS ? C.textTertiary : C.accent} />
-            <Text style={[styles.adjBtnLabelMinus, reps <= MIN_REPS && { color: C.textTertiary }]}>1</Text>
+            <Ionicons name="remove" size={22} color={prReps <= MIN_REPS ? C.textTertiary : C.accent} />
+            <Text style={[styles.adjBtnLabelMinus, prReps <= MIN_REPS && { color: C.textTertiary }]}>1</Text>
           </Pressable>
 
           <View style={styles.repsDisplay}>
@@ -332,18 +330,18 @@ export default function PRScreen() {
               <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
             )}
             <View style={[StyleSheet.absoluteFill, styles.glassCardOverlay]} />
-            <AnimatedNumber value={reps} style={styles.bigInput} height={44} />
+            <AnimatedNumber value={prReps} style={styles.bigInput} height={44} />
           </View>
 
           <Pressable
             style={({ pressed }) => [styles.adjBtn, styles.adjBtnPlus, pressed && styles.adjBtnPressed]}
             onPress={() => adjustReps(1)}
-            disabled={reps >= MAX_REPS}
+            disabled={prReps >= MAX_REPS}
             accessibilityRole="button"
             accessibilityLabel="Increase reps"
           >
             <Ionicons name="add" size={22} color={getContrastTextColor(C.accent)} />
-            <Text style={[styles.adjBtnLabel, reps >= MAX_REPS && { opacity: 0.4 }]}>1</Text>
+            <Text style={[styles.adjBtnLabel, prReps >= MAX_REPS && { opacity: 0.4 }]}>1</Text>
           </Pressable>
         </View>
       </View>

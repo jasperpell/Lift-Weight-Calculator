@@ -102,11 +102,10 @@ function WeightInputModalWeb({
 
 export default function PRScreen() {
   const insets = useSafeAreaInsets();
-  const { unit, prAlgorithms } = useCalculator();
+  const { unit, targetInput, setTargetInput, prAlgorithms } = useCalculator();
   const C = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
 
-  const [weight, setWeight] = useState<string>("");
   const [reps, setReps] = useState<number>(5);
   const [showSettings, setShowSettings] = useState(false);
   const [showWeightModal, setShowWeightModal] = useState(false);
@@ -122,7 +121,7 @@ export default function PRScreen() {
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const footerPad = getTabBarFooterPadding(insets.bottom);
 
-  const weightNum = parseFloat(weight);
+  const weightNum = parseFloat(targetInput);
   const hasValidInput = !isNaN(weightNum) && weightNum >= MIN_WEIGHT && reps >= MIN_REPS;
 
   const prResult = useMemo(() => {
@@ -149,13 +148,13 @@ export default function PRScreen() {
         }
         const num = parseFloat(clean);
         if (clean && !isNaN(num) && num >= MIN_WEIGHT) {
-          setWeight(String(num));
+          setTargetInput(String(num));
         } else if (clean) {
           Alert.alert("Invalid weight", `Please enter a weight of at least ${MIN_WEIGHT}.`);
         }
       },
     });
-  }, []);
+  }, [setTargetInput]);
 
   const adjustReps = useCallback((delta: 1 | -1) => {
     setReps((prev) => {
@@ -294,15 +293,15 @@ export default function PRScreen() {
           accessibilityRole="button"
           accessibilityLabel="Lift weight input"
           accessibilityHint="Tap to enter weight"
-          accessibilityValue={{ text: weight ? `${weight} ${unit}` : "not set" }}
+          accessibilityValue={{ text: targetInput ? `${targetInput} ${unit}` : "not set" }}
         >
           {Platform.OS === "ios" && (
             <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
           )}
           <View style={[StyleSheet.absoluteFill, styles.glassCardOverlay]} />
           <AnimatedNumber
-            value={weight || "0"}
-            style={[styles.bigInput, !weight && styles.bigInputPlaceholder]}
+            value={targetInput || "0"}
+            style={[styles.bigInput, !targetInput && styles.bigInputPlaceholder]}
             height={44}
           />
           <View style={styles.bigInputUnitWrap} pointerEvents="none">
@@ -354,8 +353,8 @@ export default function PRScreen() {
       {showWeightModal && (
         <WeightInputModalWeb
           unit={unit}
-          initialValue=""
-          onConfirm={(v) => setWeight(v)}
+          initialValue={targetInput}
+          onConfirm={(v) => setTargetInput(v)}
           onClose={() => setShowWeightModal(false)}
           C={C}
         />

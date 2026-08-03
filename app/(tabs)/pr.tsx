@@ -25,7 +25,7 @@ import { getTabBarFooterPadding } from "@/constants/layout";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
 import { DEV_MENU_LONG_PRESS_DELAY_MS, useDevMenuLongPress } from "@/hooks/useDevMenuLongPress";
-import { calculatePR, PR_ALGORITHM_LABELS, PR_ALGORITHMS } from "@/lib/calculator";
+import { calculatePR, getPRAlgorithmValue, PR_ALGORITHM_LABELS, PR_ALGORITHMS } from "@/lib/calculator";
 import { promptTextInput } from "@/lib/native-prompt";
 import { ScreenTopShadow } from "@/components/ScreenTopShadow";
 import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
@@ -248,12 +248,7 @@ export default function PRScreen() {
               <View>
                 <View style={styles.breakdownSeparator} />
                 {activeAlgos.map((algo, index) => {
-                  const value =
-                    algo === "epley"
-                      ? prResult.epley
-                      : algo === "brzycki"
-                      ? prResult.brzycki
-                      : prResult.lombardi;
+                  const value = getPRAlgorithmValue(prResult, algo);
                   const isLast = index === activeAlgos.length - 1;
                   return (
                     <View key={algo}>

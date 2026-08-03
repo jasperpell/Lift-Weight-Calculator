@@ -10,20 +10,23 @@ import {
 
 test("calculatePR with empty algorithms array defaults to all active", () => {
   const result = calculatePR(100, 5, []);
-  assert.strictEqual(result.algorithms.length, 3);
+  assert.strictEqual(result.algorithms.length, 6);
   assert.ok(result.algorithms.includes("epley"));
   assert.ok(result.algorithms.includes("brzycki"));
   assert.ok(result.algorithms.includes("lombardi"));
+  assert.ok(result.algorithms.includes("oconner"));
+  assert.ok(result.algorithms.includes("lander"));
+  assert.ok(result.algorithms.includes("mayhew"));
 
   assert.strictEqual(result.epley, 117);
   assert.strictEqual(result.brzycki, 113);
   assert.strictEqual(result.lombardi, 117);
+  assert.strictEqual(result.oconner, 113);
+  assert.strictEqual(result.lander, 114);
+  assert.strictEqual(result.mayhew, 119);
 
-  // 100 * (1 + 5/30) = 116.666...
-  // 100 * (36 / 32) = 112.5
-  // 100 * (5^0.1) = 117.461...
-  // Average = 115.542... -> 116
-  assert.strictEqual(result.oneRepMax, 116);
+  // Average of raw values = 115.31 -> 115
+  assert.strictEqual(result.oneRepMax, 115);
 });
 
 test("calculatePR uses only selected algorithms for average", () => {
@@ -51,6 +54,13 @@ test("calculatePR handles brzycki edge case for reps >= 37", () => {
 test("calculatePR returns 0 when no valid algorithms are available", () => {
   const result = calculatePR(100, 37, ["brzycki"]);
   assert.strictEqual(result.oneRepMax, 0);
+});
+
+test("calculatePR handles lander edge case for reps >= 38", () => {
+  const result = calculatePR(100, 38, ["lander", "epley"]);
+
+  assert.strictEqual(result.lander, null);
+  assert.strictEqual(result.oneRepMax, result.epley);
 });
 
 test("generateSpectrumColors deduplicates weights", () => {

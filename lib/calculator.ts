@@ -303,15 +303,31 @@ export function calculate(
   };
 }
 
-export type PRAlgorithm = "epley" | "brzycki" | "lombardi";
+export type PRAlgorithm =
+  | "epley"
+  | "brzycki"
+  | "lombardi"
+  | "oconner"
+  | "lander"
+  | "mayhew";
 
-export const PR_ALGORITHMS: readonly PRAlgorithm[] = ["epley", "brzycki", "lombardi"];
+export const PR_ALGORITHMS: readonly PRAlgorithm[] = [
+  "epley",
+  "brzycki",
+  "lombardi",
+  "oconner",
+  "lander",
+  "mayhew",
+];
 export const PR_ALGORITHMS_SET = new Set<string>(PR_ALGORITHMS);
 
 export const PR_ALGORITHM_LABELS: Record<PRAlgorithm, string> = {
   epley: "Epley",
   brzycki: "Brzycki",
   lombardi: "Lombardi",
+  oconner: "O'Conner",
+  lander: "Lander",
+  mayhew: "Mayhew",
 };
 
 export interface PRResult {
@@ -319,7 +335,27 @@ export interface PRResult {
   epley: number;
   brzycki: number | null;
   lombardi: number;
+  oconner: number;
+  lander: number | null;
+  mayhew: number;
   algorithms: PRAlgorithm[];
+}
+
+export function getPRAlgorithmValue(result: PRResult, algo: PRAlgorithm): number | null {
+  switch (algo) {
+    case "epley":
+      return result.epley;
+    case "brzycki":
+      return result.brzycki;
+    case "lombardi":
+      return result.lombardi;
+    case "oconner":
+      return result.oconner;
+    case "lander":
+      return result.lander;
+    case "mayhew":
+      return result.mayhew;
+  }
 }
 
 /**
@@ -330,6 +366,9 @@ export interface PRResult {
  *   Epley:    1RM = weight × (1 + reps / 30)
  *   Brzycki:  1RM = weight × (36 / (37 − reps))  [undefined for reps ≥ 37]
  *   Lombardi: 1RM = weight × reps^0.10
+ *   O'Conner: 1RM = weight × (1 + 0.025 × reps)
+ *   Lander:   1RM = (100 × weight) / (101.3 − 2.67123 × reps)  [undefined for reps ≥ 38]
+ *   Mayhew:   1RM = (100 × weight) / (52.2 + 41.9 × e^(−0.055 × reps))
  *
  * @param weight - Weight lifted (must be > 0)
  * @param reps - Number of reps performed (must be ≥ 1)
@@ -345,11 +384,18 @@ export function calculatePR(
   const epley = weight * (1 + reps / 30);
   const brzycki = reps < 37 ? weight * (36 / (37 - reps)) : null;
   const lombardi = weight * Math.pow(reps, 0.10);
+  const oconner = weight * (1 + 0.025 * reps);
+  const landerDenominator = 101.3 - 2.67123 * reps;
+  const lander = landerDenominator > 0 ? (100 * weight) / landerDenominator : null;
+  const mayhew = (100 * weight) / (52.2 + 41.9 * Math.exp(-0.055 * reps));
 
   const values: number[] = [];
   if (active.includes("epley")) values.push(epley);
   if (active.includes("brzycki") && brzycki !== null) values.push(brzycki);
   if (active.includes("lombardi")) values.push(lombardi);
+  if (active.includes("oconner")) values.push(oconner);
+  if (active.includes("lander") && lander !== null) values.push(lander);
+  if (active.includes("mayhew")) values.push(mayhew);
 
   const avg = values.length > 0 ? values.reduce((sum, v) => sum + v, 0) / values.length : 0;
 
@@ -358,6 +404,9 @@ export function calculatePR(
     epley: Math.round(epley),
     brzycki: brzycki !== null ? Math.round(brzycki) : null,
     lombardi: Math.round(lombardi),
+    oconner: Math.round(oconner),
+    lander: lander !== null ? Math.round(lander) : null,
+    mayhew: Math.round(mayhew),
     algorithms: active,
   };
 }

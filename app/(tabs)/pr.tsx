@@ -271,7 +271,7 @@ export default function PRScreen() {
       <ScreenTopShadow topInset={topPad} />
 
       {/* Bottom input footer — mirrors the barbell screen's targetFooter */}
-      <View style={[styles.inputFooter, { paddingBottom: footerPad + 12 }]}>
+      <View style={[styles.inputFooter, { paddingBottom: footerPad }]}>
         {Platform.OS === "ios" && (
           <BlurView intensity={80} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
         )}

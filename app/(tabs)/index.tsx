@@ -275,7 +275,7 @@ export default function CalculatorScreen() {
 
       </View>
 
-      <View style={[styles.targetFooter, { paddingBottom: footerPad + 12 }]}>
+      <View style={[styles.targetFooter, { paddingBottom: footerPad }]}>
         {Platform.OS === "ios" && (
           <BlurView
             intensity={80}

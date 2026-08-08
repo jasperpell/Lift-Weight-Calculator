@@ -1,6 +1,6 @@
 import { isLiquidGlassAvailable } from "expo-glass-effect";
 import { Tabs } from "expo-router";
-import { NativeTabs, Icon, Label } from "expo-router/unstable-native-tabs";
+import { NativeTabs } from "expo-router/unstable-native-tabs";
 import { BlurView } from "expo-blur";
 import { Platform, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -17,16 +17,16 @@ function NativeTabLayout() {
   return (
     <NativeTabs blurEffect={blurEffect} tintColor={C.accent} disableTransparentOnScrollEdge>
       <NativeTabs.Trigger name="index">
-        <Icon sf={{ default: "dumbbell", selected: "dumbbell.fill" }} />
-        <Label>Barbell</Label>
+        <NativeTabs.Trigger.Icon sf={{ default: "dumbbell", selected: "dumbbell.fill" }} />
+        <NativeTabs.Trigger.Label>Barbell</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="pr">
-        <Icon sf={{ default: "trophy", selected: "trophy.fill" }} />
-        <Label>PR</Label>
+        <NativeTabs.Trigger.Icon sf={{ default: "trophy", selected: "trophy.fill" }} />
+        <NativeTabs.Trigger.Label>PR</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="inventory">
-        <Icon sf={{ default: "list.bullet", selected: "list.bullet" }} />
-        <Label>Inventory</Label>
+        <NativeTabs.Trigger.Icon sf={{ default: "list.bullet", selected: "list.bullet" }} />
+        <NativeTabs.Trigger.Label>Inventory</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
     </NativeTabs>
   );

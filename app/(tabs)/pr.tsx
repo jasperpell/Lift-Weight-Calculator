@@ -211,7 +211,7 @@ export default function PRScreen() {
             <Text style={styles.resultLabel}>Estimated 1RM</Text>
             {prResult ? (
               <View style={styles.resultValueRow}>
-                <AnimatedNumber value={prResult.oneRepMax} style={styles.resultValue} height={72} />
+                <AnimatedNumber value={prResult.oneRepMax} size={72} />
                 <Text style={styles.resultUnit}>{unit}</Text>
               </View>
             ) : (
@@ -294,8 +294,7 @@ export default function PRScreen() {
           <View style={[StyleSheet.absoluteFill, styles.glassCardOverlay]} />
           <AnimatedNumber
             value={targetInput || "0"}
-            style={[styles.bigInput, !targetInput && styles.bigInputPlaceholder]}
-            height={44}
+            size={44}
           />
           <View style={styles.bigInputUnitWrap} pointerEvents="none">
             <Text style={styles.bigInputUnit}>{unit}</Text>
@@ -325,7 +324,7 @@ export default function PRScreen() {
               <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
             )}
             <View style={[StyleSheet.absoluteFill, styles.glassCardOverlay]} />
-            <AnimatedNumber value={prReps} style={styles.bigInput} height={44} />
+            <AnimatedNumber value={prReps} size={44} />
           </View>
 
           <Pressable
@@ -510,9 +509,10 @@ function makeStyles(C: ColorPalette) {
     // Weight input (same as barbell bigInputWrap)
     bigInputWrap: {
       borderRadius: 14,
+      height: 72,
       paddingHorizontal: 18,
-      paddingVertical: 14,
       justifyContent: "center",
+      alignItems: "center",
       overflow: "hidden",
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: C.glassBorder,
@@ -555,7 +555,7 @@ function makeStyles(C: ColorPalette) {
     adjBtn: {
       flex: 1,
       borderRadius: 14,
-      paddingVertical: 16,
+      height: 72,
       alignItems: "center",
       justifyContent: "center",
       gap: 3,
@@ -583,8 +583,8 @@ function makeStyles(C: ColorPalette) {
     repsDisplay: {
       flex: 2,
       borderRadius: 14,
+      height: 72,
       paddingHorizontal: 18,
-      paddingVertical: 14,
       justifyContent: "center",
       alignItems: "center",
       overflow: "hidden",

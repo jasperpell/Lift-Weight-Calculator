@@ -330,7 +330,7 @@ export default function CalculatorScreen() {
               />
             ) : (
               targetInput ? (
-                <AnimatedNumber value={targetInput} style={styles.bigInput} height={44} />
+                <AnimatedNumber value={targetInput} size={44} />
               ) : (
                 <Text style={[styles.bigInput, styles.bigInputPlaceholder]}>
                   0
@@ -457,9 +457,10 @@ function makeStyles(C: ColorPalette) {
     bigInputWrap: {
       flex: 2,
       borderRadius: 14,
+      height: 72,
       paddingHorizontal: 18,
-      paddingVertical: 14,
       justifyContent: "center",
+      alignItems: "center",
       overflow: "hidden",
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: C.glassBorder,
@@ -493,7 +494,7 @@ function makeStyles(C: ColorPalette) {
     adjBtn: {
       flex: 1,
       borderRadius: 14,
-      paddingVertical: 16,
+      height: 72,
       alignItems: "center",
       justifyContent: "center",
       gap: 3,

@@ -337,11 +337,8 @@ export default function InventoryScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.header}>
-          <View style={styles.headerTop}>
-            <View>
-              <Text style={styles.heading}>Inventory</Text>
-              <Text style={styles.subheading}>{totalPlates} plates</Text>
-            </View>
+          <View style={styles.headerRow}>
+            <Text style={styles.heading}>Inventory</Text>
             <View style={styles.headerActions}>
               <Pressable
                 style={({ pressed }) => [styles.glassButton, pressed && { opacity: 0.7 }]}
@@ -358,7 +355,7 @@ export default function InventoryScreen() {
                   <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
                 )}
                 <View style={[StyleSheet.absoluteFill, styles.glassButtonOverlay]} />
-                <Ionicons name="settings-outline" size={18} color={C.text} />
+                <Ionicons name="settings-outline" size={20} color={C.text} />
               </Pressable>
               <Pressable
                 style={({ pressed }) => [styles.glassButton, pressed && { opacity: 0.7 }]}
@@ -386,6 +383,7 @@ export default function InventoryScreen() {
               </Pressable>
             </View>
           </View>
+          <Text style={styles.subheading}>{totalPlates} plates</Text>
         </View>
 
         {inventory.length === 0 ? (
@@ -473,10 +471,10 @@ function makeStyles(C: ColorPalette) {
       gap: 16,
     },
     header: {
-      gap: 12,
+      gap: 2,
       marginBottom: 4,
     },
-    headerTop: {
+    headerRow: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
@@ -491,7 +489,6 @@ function makeStyles(C: ColorPalette) {
       fontSize: 13,
       fontFamily: "Inter_400Regular",
       color: C.textSecondary,
-      marginTop: 2,
     },
     addButton: {
       width: 36,
@@ -504,7 +501,7 @@ function makeStyles(C: ColorPalette) {
     headerActions: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 10,
+      gap: 12,
     },
     glassButton: {
       width: 36,

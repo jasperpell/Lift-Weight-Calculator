@@ -24,7 +24,7 @@ import { useBottomSheetAnimation } from "@/hooks/useBottomSheetAnimation";
 import { SegmentControl } from "@/components/SegmentControl";
 import { BottomSheetBlurBackground, bottomSheetEdgeFadeColor } from "@/components/BottomSheetBlurBackground";
 import { BottomSheetHost } from "@/components/BottomSheetHost";
-import { PlateColorMode, PLATE_COLOR_OPTIONS, PR_ALGORITHM_LABELS, PR_ALGORITHMS } from "@/lib/calculator";
+import { calculatePR, getPRAlgorithmValue, PlateColorMode, PLATE_COLOR_OPTIONS, PR_ALGORITHM_LABELS, PR_ALGORITHMS } from "@/lib/calculator";
 import { SHEET_BOTTOM_OVERHANG } from "@/constants/layout";
 import { promptTextInput } from "@/lib/native-prompt";
 
@@ -121,7 +121,7 @@ function BarWeightModalWeb({
 
 export function SettingsBottomSheet({ visible, onClose, page = "barbell" }: Props) {
   const insets = useSafeAreaInsets();
-  const { unit, setUnit, barWeight, setBarWeight, appearance, setAppearance, plateColorMode, setPlateColorMode, plateColorBase, setPlateColorBase, prAlgorithms, setPRAlgorithms } =
+  const { unit, setUnit, barWeight, setBarWeight, appearance, setAppearance, plateColorMode, setPlateColorMode, plateColorBase, setPlateColorBase, prAlgorithms, setPRAlgorithms, targetInput, prReps } =
     useCalculator();
   const C = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
@@ -140,6 +140,13 @@ export function SettingsBottomSheet({ visible, onClose, page = "barbell" }: Prop
     setShowBarWeightModal(false);
     handleClose();
   };
+
+  const weightNum = parseFloat(targetInput || "0");
+  const hasValidInput = !isNaN(weightNum) && weightNum > 0 && (prReps || 0) > 0;
+  const prResult = useMemo(() => {
+    if (!hasValidInput) return null;
+    return calculatePR(weightNum, prReps, PR_ALGORITHMS);
+  }, [weightNum, prReps, hasValidInput]);
 
   const handleBarWeightPress = () => {
     if (Platform.OS === "web") {
@@ -386,6 +393,7 @@ export function SettingsBottomSheet({ visible, onClose, page = "barbell" }: Prop
                 const isSelected = prAlgorithms.includes(algo);
                 const isLast = index === arr.length - 1;
                 const canDeselect = prAlgorithms.length > 1;
+                const value = prResult ? getPRAlgorithmValue(prResult, algo) : null;
                 return (
                   <React.Fragment key={algo}>
                     <Pressable
@@ -405,6 +413,9 @@ export function SettingsBottomSheet({ visible, onClose, page = "barbell" }: Prop
                       accessibilityLabel={`${PR_ALGORITHM_LABELS[algo]} algorithm`}
                     >
                       <Text style={styles.settingsRowLabel}>{PR_ALGORITHM_LABELS[algo]}</Text>
+                      {value !== null && (
+                        <Text style={styles.algoValue}>{value} {unit}</Text>
+                      )}
                       <View style={[styles.algoCheckbox, isSelected && styles.algoCheckboxSelected]}>
                         {isSelected && <Ionicons name="checkmark" size={14} color={getContrastTextColor(C.accent)} />}
                       </View>
@@ -642,6 +653,12 @@ function makeStyles(C: ColorPalette) {
       paddingHorizontal: 14,
       paddingVertical: 13,
       minHeight: 44,
+    },
+    algoValue: {
+      fontSize: 17,
+      fontFamily: "Inter_400Regular",
+      color: C.textSecondary,
+      marginRight: 12,
     },
     algoSeparator: {
       height: StyleSheet.hairlineWidth,

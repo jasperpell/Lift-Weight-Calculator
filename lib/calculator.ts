@@ -312,12 +312,12 @@ export type PRAlgorithm =
   | "mayhew";
 
 export const PR_ALGORITHMS: readonly PRAlgorithm[] = [
-  "epley",
   "brzycki",
-  "lombardi",
-  "oconner",
+  "epley",
   "lander",
+  "lombardi",
   "mayhew",
+  "oconner",
 ];
 export const PR_ALGORITHMS_SET = new Set<string>(PR_ALGORITHMS);
 

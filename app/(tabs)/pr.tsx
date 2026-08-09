@@ -107,7 +107,6 @@ export default function PRScreen() {
   const styles = useMemo(() => makeStyles(C), [C]);
   const [showSettings, setShowSettings] = useState(false);
   const [showWeightModal, setShowWeightModal] = useState(false);
-  const [breakdownOpen, setBreakdownOpen] = useState(false);
 
   const handleSettingsPress = useCallback(() => {
     Haptics.selectionAsync();
@@ -183,89 +182,47 @@ export default function PRScreen() {
         <Animated.View entering={FadeIn.duration(400)}>
           <View style={styles.headerRow}>
             <Text style={styles.screenTitle}>PR</Text>
-            <Pressable
-              style={({ pressed }) => [styles.settingsBtn, pressed && { opacity: 0.7 }]}
-              hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-              onPressIn={settingsLongPressHandlers.onPressIn}
-              onLongPress={settingsLongPressHandlers.onLongPress}
-              delayLongPress={DEV_MENU_LONG_PRESS_DELAY_MS}
-              onPress={settingsLongPressHandlers.onPress}
-              accessibilityRole="button"
-              accessibilityLabel="Open settings"
-            >
-              {Platform.OS === "ios" && (
-                <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
-              )}
-              <View style={[StyleSheet.absoluteFill, styles.settingsBtnOverlay]} />
-              <Ionicons name="settings-outline" size={20} color={C.text} />
-            </Pressable>
+            <View style={styles.headerActions}>
+              <Pressable
+                style={({ pressed }) => [styles.settingsBtn, pressed && { opacity: 0.7 }]}
+                hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+                onPressIn={settingsLongPressHandlers.onPressIn}
+                onLongPress={settingsLongPressHandlers.onLongPress}
+                delayLongPress={DEV_MENU_LONG_PRESS_DELAY_MS}
+                onPress={settingsLongPressHandlers.onPress}
+                accessibilityRole="button"
+                accessibilityLabel="Open settings"
+              >
+                {Platform.OS === "ios" && (
+                  <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
+                )}
+                <View style={[StyleSheet.absoluteFill, styles.settingsBtnOverlay]} />
+                <Ionicons name="settings-outline" size={20} color={C.text} />
+              </Pressable>
+            </View>
           </View>
         </Animated.View>
 
-        <Animated.View entering={FadeIn.duration(400)}>
-          <View style={styles.resultCard}>
-            {Platform.OS === "ios" && (
-              <BlurView intensity={80} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
-            )}
-            <View style={[StyleSheet.absoluteFill, styles.resultCardBg]} />
+        <View style={styles.centerContainer}>
+          <Animated.View entering={FadeIn.duration(400)} style={styles.resultContent}>
             <Text style={styles.resultLabel}>Estimated 1RM</Text>
             {prResult ? (
-              <View style={styles.resultValueRow}>
-                <AnimatedNumber value={prResult.oneRepMax} size={72} />
-                <Text style={styles.resultUnit}>{unit}</Text>
+              <View style={styles.resultValueContainer}>
+                <View style={styles.resultValueSpacer} />
+                <View style={styles.resultValueRow}>
+                  <AnimatedNumber value={prResult.oneRepMax} size={96} />
+                </View>
+                <View style={styles.resultUnitContainer}>
+                  <Text style={styles.resultUnit}>{unit}</Text>
+                </View>
               </View>
             ) : (
               <Text style={styles.resultPlaceholder}>—</Text>
             )}
-          </View>
-        </Animated.View>
-
-        {prResult && activeAlgos.length > 1 && (
-          <Animated.View entering={FadeIn.duration(300)} style={styles.breakdownCard}>
-            {Platform.OS === "ios" && (
-              <BlurView intensity={60} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
-            )}
-            <View style={[StyleSheet.absoluteFill, styles.glassCardBg]} />
-
-            <Pressable
-              style={({ pressed }) => [styles.breakdownToggle, pressed && { opacity: 0.7 }]}
-              onPress={() => {
-                LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-                setBreakdownOpen((v) => !v);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={breakdownOpen ? "Hide algorithm breakdown" : "Show algorithm breakdown"}
-            >
-              <Text style={styles.breakdownToggleLabel}>Algorithm Breakdown</Text>
-              <Ionicons
-                name={breakdownOpen ? "chevron-up" : "chevron-down"}
-                size={16}
-                color={C.textSecondary}
-              />
-            </Pressable>
-
-            {breakdownOpen && (
-              <View>
-                <View style={styles.breakdownSeparator} />
-                {activeAlgos.map((algo, index) => {
-                  const value = getPRAlgorithmValue(prResult, algo);
-                  const isLast = index === activeAlgos.length - 1;
-                  return (
-                    <View key={algo}>
-                      <View style={styles.breakdownRow}>
-                        <Text style={styles.breakdownLabel}>{PR_ALGORITHM_LABELS[algo]}</Text>
-                        <Text style={styles.breakdownValue}>
-                          {value !== null ? `${value} ${unit}` : "N/A"}
-                        </Text>
-                      </View>
-                      {!isLast && <View style={styles.breakdownSeparator} />}
-                    </View>
-                  );
-                })}
-              </View>
-            )}
           </Animated.View>
-        )}
+
+        </View>
+
       </ScrollView>
 
       <ScreenTopShadow topInset={topPad} />
@@ -387,23 +344,21 @@ function makeStyles(C: ColorPalette) {
       borderRadius: 18,
     },
     scrollContent: {
+      flexGrow: 1,
       paddingHorizontal: 20,
       gap: 16,
-      paddingBottom: 8,
+      paddingBottom: 20,
     },
-    resultCard: {
-      borderRadius: 20,
-      overflow: "hidden",
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: C.glassBorderStrong,
-      paddingVertical: 32,
+    centerContainer: {
+      flex: 1,
+      justifyContent: "center",
       alignItems: "center",
-      gap: 4,
-      backgroundColor: Platform.OS !== "ios" ? C.card : "transparent",
+      position: "relative",
     },
-    resultCardBg: {
-      backgroundColor: C.accentDim,
-      borderRadius: 20,
+    resultContent: {
+      alignItems: "center",
+      width: "100%",
+      gap: 4,
     },
     resultLabel: {
       fontSize: 13,
@@ -412,74 +367,47 @@ function makeStyles(C: ColorPalette) {
       textTransform: "uppercase",
       letterSpacing: 1,
     },
+    resultValueContainer: {
+      flexDirection: "row",
+      width: "100%",
+    },
+    resultValueSpacer: {
+      flex: 1,
+    },
     resultValueRow: {
       flexDirection: "row",
       alignItems: "flex-end",
-      gap: 6,
+      justifyContent: "center",
+    },
+    resultUnitContainer: {
+      flex: 1,
+      justifyContent: "flex-end",
+      paddingBottom: 18,
+      paddingLeft: 6,
     },
     resultValue: {
-      fontSize: 64,
+      fontSize: 96,
       fontFamily: "Inter_700Bold",
       color: C.text,
       letterSpacing: -2,
-      lineHeight: 72,
+      lineHeight: 96,
     },
     resultUnit: {
       fontSize: 22,
       fontFamily: "Inter_600SemiBold",
       color: C.textSecondary,
-      paddingBottom: 8,
     },
     resultPlaceholder: {
-      fontSize: 64,
+      fontSize: 96,
       fontFamily: "Inter_700Bold",
       color: C.textTertiary,
       letterSpacing: -2,
-      lineHeight: 72,
+      lineHeight: 96,
     },
-    breakdownCard: {
-      borderRadius: 16,
-      overflow: "hidden",
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: C.glassBorder,
-      backgroundColor: Platform.OS !== "ios" ? C.card : "transparent",
-    },
-    glassCardBg: {
-      backgroundColor: C.glassBg,
-      borderRadius: 16,
-    },
-    breakdownToggle: {
+    headerActions: {
       flexDirection: "row",
       alignItems: "center",
-      justifyContent: "space-between",
-      paddingHorizontal: 20,
-      paddingVertical: 14,
-    },
-    breakdownToggleLabel: {
-      fontSize: 15,
-      fontFamily: "Inter_600SemiBold",
-      color: C.textSecondary,
-    },
-    breakdownRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      paddingHorizontal: 20,
-      paddingVertical: 14,
-    },
-    breakdownLabel: {
-      flex: 1,
-      fontSize: 17,
-      fontFamily: "Inter_500Medium",
-      color: C.text,
-    },
-    breakdownValue: {
-      fontSize: 17,
-      fontFamily: "Inter_400Regular",
-      color: C.textSecondary,
-    },
-    breakdownSeparator: {
-      height: StyleSheet.hairlineWidth,
-      backgroundColor: C.glassBorder,
+      gap: 12,
     },
     // Bottom footer — mirrors barbell targetFooter
     inputFooter: {

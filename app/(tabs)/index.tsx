@@ -455,7 +455,7 @@ function makeStyles(C: ColorPalette) {
       gap: 10,
     },
     bigInputWrap: {
-      flex: 2,
+      flex: 1,
       borderRadius: 14,
       height: 72,
       paddingHorizontal: 18,
@@ -492,9 +492,9 @@ function makeStyles(C: ColorPalette) {
       color: C.textSecondary,
     },
     adjBtn: {
-      flex: 1,
-      borderRadius: 14,
+      width: 72,
       height: 72,
+      borderRadius: 14,
       alignItems: "center",
       justifyContent: "center",
       gap: 3,

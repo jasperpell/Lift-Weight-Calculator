@@ -481,9 +481,9 @@ function makeStyles(C: ColorPalette) {
       gap: 10,
     },
     adjBtn: {
-      flex: 1,
-      borderRadius: 14,
+      width: 72,
       height: 72,
+      borderRadius: 14,
       alignItems: "center",
       justifyContent: "center",
       gap: 3,
@@ -509,7 +509,7 @@ function makeStyles(C: ColorPalette) {
       color: C.accent,
     },
     repsDisplay: {
-      flex: 2,
+      flex: 1,
       borderRadius: 14,
       height: 72,
       paddingHorizontal: 18,

@@ -13,7 +13,7 @@
     "start:dev": "npx expo start --dev-client",
     "dev:android": "powershell -ExecutionPolicy Bypass -File scripts/setup-android.ps1 && npx expo run:android --device",
     "sync:android-icons": "node scripts/sync-android-icons.mjs",
-    "test": "npx tsx --test lib/*.test.ts server/tests/*.test.ts constants/*.test.ts",
+    "test": "npx tsx --test lib/*.test.ts server/tests/*.test.ts constants/*.test.ts hooks/*.test.ts",
     "typecheck": "tsc --noEmit",
     "lint": "npx expo lint",
     "lint:fix": "npx expo lint --fix",

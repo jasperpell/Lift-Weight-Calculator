@@ -8,11 +8,13 @@ import {
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import React, { useEffect } from "react";
+import { enableFreeze } from "react-native-screens";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { CalculatorProvider } from "@/context/calculator-context";
 
+enableFreeze(true);
 SplashScreen.preventAutoHideAsync();
 
 function RootLayoutNav() {

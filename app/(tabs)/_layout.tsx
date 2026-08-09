@@ -2,7 +2,7 @@ import { isLiquidGlassAvailable } from "expo-glass-effect";
 import { Tabs } from "expo-router";
 import { NativeTabs } from "expo-router/unstable-native-tabs";
 import { BlurView } from "expo-blur";
-import { Platform, StyleSheet, View } from "react-native";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import React from "react";
 import { Ionicons } from "@expo/vector-icons";
@@ -10,6 +10,40 @@ import { Ionicons } from "@expo/vector-icons";
 import { BottomSheetPortalProvider } from "@/components/BottomSheetPortal";
 import { ANDROID_TAB_BAR_EXTRA_PADDING, TAB_BAR_HEIGHT } from "@/constants/layout";
 import { useTheme } from "@/hooks/useTheme";
+import { preloadRoute, usePagePreloader } from "@/hooks/usePagePreloader";
+
+function PreloadableTabBarButton(props: any) {
+  const { to, onPressIn, onPointerEnter, children, style } = props;
+
+  const handlePointerEnter = (e: any) => {
+    if (to) {
+      preloadRoute(to);
+    }
+    if (onPointerEnter) {
+      onPointerEnter(e);
+    }
+  };
+
+  const handlePressIn = (e: any) => {
+    if (to) {
+      preloadRoute(to);
+    }
+    if (onPressIn) {
+      onPressIn(e);
+    }
+  };
+
+  return (
+    <Pressable
+      {...props}
+      onPointerEnter={handlePointerEnter}
+      onPressIn={handlePressIn}
+      style={style}
+    >
+      {children}
+    </Pressable>
+  );
+}
 
 function NativeTabLayout() {
   const C = useTheme();
@@ -43,6 +77,8 @@ function ClassicTabLayout() {
     <BottomSheetPortalProvider>
     <Tabs
       screenOptions={{
+        lazy: false,
+        tabBarButton: (props) => <PreloadableTabBarButton {...props} />,
         tabBarActiveTintColor: C.accent,
         tabBarInactiveTintColor: C.textTertiary,
         headerShown: false,
@@ -102,6 +138,8 @@ function ClassicTabLayout() {
 }
 
 export default function TabLayout() {
+  usePagePreloader();
+
   if (isLiquidGlassAvailable()) {
     return (
       <BottomSheetPortalProvider>
@@ -111,3 +149,4 @@ export default function TabLayout() {
   }
   return <ClassicTabLayout />;
 }
+

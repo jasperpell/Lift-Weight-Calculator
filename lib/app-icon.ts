@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+// @ts-ignore
 import * as AlternateIcon from 'react-native-alternate-app-icon';
 
 export type AppIconName = 'icon-dark' | 'icon-clear-light' | 'icon-clear-dark' | null;

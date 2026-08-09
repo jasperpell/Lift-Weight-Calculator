@@ -10,7 +10,9 @@ import Animated, {
   FadeIn,
   FadeOut,
   runOnJS,
+  LinearTransition,
 } from "react-native-reanimated";
+import { AnimatedNumber } from "@/components/AnimatedNumber";
 import * as Haptics from "expo-haptics";
 import { Ionicons } from "@expo/vector-icons";
 import { PlateResult } from "@/lib/calculator";
@@ -793,69 +795,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   );
   const hasLayoutPlates = layoutPlateCount > 0;
 
-  const summaryOpacity = useSharedValue(1);
-  const [displayedPerSideWeight, setDisplayedPerSideWeight] = useState(perSideWeight);
-  const [displayedTotalWeight, setDisplayedTotalWeight] = useState(totalWeight);
-
-  const summaryKey = `${perSideWeight}_${totalWeight}`;
-  const prevSummaryKeyRef = useRef(summaryKey);
-  const prevShowTotalsRef = useRef(showTotals);
-
-  const applyNewSummary = useCallback(
-    (newPerSide: number | undefined, newTotal: number | undefined) => {
-      setDisplayedPerSideWeight(newPerSide);
-      setDisplayedTotalWeight(newTotal);
-    },
-    []
-  );
-
-  snapSummaryRef.current = () => {
-    applyNewSummary(perSideWeight, totalWeight);
-    summaryOpacity.value = 1;
-  };
-
-  useEffect(() => {
-    const wasShowing = prevShowTotalsRef.current;
-    prevShowTotalsRef.current = showTotals;
-
-    const keyChanged = prevSummaryKeyRef.current !== summaryKey;
-    prevSummaryKeyRef.current = summaryKey;
-
-    if (!keyChanged && wasShowing === showTotals) return;
-
-    if (fadeTimerRef.current !== null) clearTimeout(fadeTimerRef.current);
-
-    const snapshotPerSide = perSideWeight;
-    const snapshotTotal = totalWeight;
-
-    // Appear/disappear uses slide only — sync numbers without fading.
-    if (!wasShowing || !showTotals) {
-      applyNewSummary(snapshotPerSide, snapshotTotal);
-      summaryOpacity.value = 1;
-      return;
-    }
-
-    if (!keyChanged) return;
-
-    if (!isFocusedRef.current) {
-      applyNewSummary(snapshotPerSide, snapshotTotal);
-      summaryOpacity.value = 1;
-      return;
-    }
-
-    summaryOpacity.value = withTiming(0, { duration: FADE_OUT_MS, easing: Easing.in(Easing.ease) });
-
-    fadeTimerRef.current = setTimeout(() => {
-      fadeTimerRef.current = null;
-      applyNewSummary(snapshotPerSide, snapshotTotal);
-      summaryOpacity.value = withTiming(1, { duration: FADE_IN_MS, easing: Easing.out(Easing.ease) });
-    }, FADE_OUT_MS);
-    // Reanimated shared values are stable refs and must not be hook deps.
-  }, [summaryKey, showTotals, perSideWeight, totalWeight, applyNewSummary]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const summaryAnimStyle = useAnimatedStyle(() => ({
-    opacity: summaryOpacity.value,
-  }));
+  snapSummaryRef.current = () => {};
 
   const effectiveLabelHeight = measuredLabelHeight > 0 ? measuredLabelHeight : FALLBACK_LABEL_HEIGHT;
   const effectiveRowHeight = measuredRowHeight > 0 ? measuredRowHeight : FALLBACK_ROW_HEIGHT;
@@ -1149,7 +1089,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
                 }}
               >
                 {hasAnyPlates && <View style={styles.divider} />}
-                <Animated.View style={[staticStyles.summaryRow, summaryAnimStyle]}>
+                <Animated.View style={staticStyles.summaryRow}>
                   <View style={{ width: 10, alignItems: "center" }}>
                     <Ionicons
                       name={errorMessage ? "close-circle" : "checkmark"}
@@ -1157,13 +1097,33 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
                       color={errorMessage ? C.error : C.success}
                     />
                   </View>
-                  <Text style={[styles.summaryText, errorMessage ? styles.summaryTextError : undefined]}>
-                    {displayedPerSideWeight} {unit}{" "}
-                    <Text style={errorMessage ? styles.summaryTextError : styles.totalMath}>
-                      × 2{barWeight ? ` + ${barWeight} ${unit}` : ""} ={" "}
+                  {Platform.OS !== "web" ? (
+                    <Animated.View layout={LinearTransition.springify()} style={{ flexDirection: "row", alignItems: "center" }}>
+                      <Animated.View layout={LinearTransition.springify()}>
+                        <AnimatedNumber value={perSideWeight ?? 0} size={17} color={errorMessage ? C.error : C.text} />
+                      </Animated.View>
+                      <Animated.Text layout={LinearTransition.springify()} style={[styles.summaryText, errorMessage ? styles.summaryTextError : undefined]}>
+                        {` ${unit} `}
+                      </Animated.Text>
+                      <Animated.Text layout={LinearTransition.springify()} style={errorMessage ? styles.summaryTextError : styles.totalMath}>
+                        × 2{barWeight ? ` + ${barWeight} ${unit}` : ""} ={" "}
+                      </Animated.Text>
+                      <Animated.View layout={LinearTransition.springify()}>
+                        <AnimatedNumber value={totalWeight ?? 0} size={17} color={errorMessage ? C.error : C.text} />
+                      </Animated.View>
+                      <Animated.Text layout={LinearTransition.springify()} style={[styles.summaryText, errorMessage ? styles.summaryTextError : undefined]}>
+                        {` ${unit}`}
+                      </Animated.Text>
+                    </Animated.View>
+                  ) : (
+                    <Text style={[styles.summaryText, errorMessage ? styles.summaryTextError : undefined]}>
+                      {perSideWeight} {unit}{" "}
+                      <Text style={errorMessage ? styles.summaryTextError : styles.totalMath}>
+                        × 2{barWeight ? ` + ${barWeight} ${unit}` : ""} ={" "}
+                      </Text>
+                      {totalWeight} {unit}
                     </Text>
-                    {displayedTotalWeight} {unit}
-                  </Text>
+                  )}
                 </Animated.View>
               </Animated.View>
             </View>

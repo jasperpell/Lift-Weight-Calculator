@@ -428,7 +428,7 @@ export function SettingsBottomSheet({ visible, onClose, page = "barbell" }: Prop
           </View>
           )}
 
-          <View style={{ height: insets.bottom + 16 + SHEET_BOTTOM_OVERHANG }} />
+          <View style={{ height: Math.max(0, insets.bottom - 48) + SHEET_BOTTOM_OVERHANG }} />
             </View>
           </GestureDetector>
         </Animated.View>

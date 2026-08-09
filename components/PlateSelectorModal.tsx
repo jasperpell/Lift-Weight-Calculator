@@ -174,7 +174,7 @@ export function PlateSelectorModal({
                 )}
               </View>
 
-              <View style={{ height: insets.bottom + 16 + SHEET_BOTTOM_OVERHANG }} />
+              <View style={{ height: Math.max(0, insets.bottom - 40) + SHEET_BOTTOM_OVERHANG }} />
             </View>
           </GestureDetector>
         </Animated.View>

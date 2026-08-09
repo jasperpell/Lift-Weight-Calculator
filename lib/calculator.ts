@@ -377,9 +377,9 @@ export function getPRAlgorithmValue(result: PRResult, algo: PRAlgorithm): number
 export function calculatePR(
   weight: number,
   reps: number,
-  algorithms: PRAlgorithm[],
+  algorithms: readonly PRAlgorithm[],
 ): PRResult {
-  const active = algorithms.length > 0 ? algorithms : [...PR_ALGORITHMS];
+  const active = algorithms.length > 0 ? [...algorithms] : [...PR_ALGORITHMS];
 
   const epley = weight * (1 + reps / 30);
   const brzycki = reps < 37 ? weight * (36 / (37 - reps)) : null;

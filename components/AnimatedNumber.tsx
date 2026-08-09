@@ -9,6 +9,7 @@ import {
 } from '@expo/ui/swift-ui/modifiers';
 import { useState } from 'react';
 import { StyleProp, ViewStyle } from 'react-native';
+import { useTheme } from '@/hooks/useTheme';
 
 type AnimatedNumberProps = {
   value: number | string;
@@ -19,6 +20,9 @@ type AnimatedNumberProps = {
 
 // Must be rendered inside a SwiftUI tree (a Host).
 export function AnimatedNumber({ value, size = 84, color, style }: AnimatedNumberProps) {
+  const C = useTheme();
+  const textColor = color ?? C.text;
+
   const numValue = typeof value === 'string' ? parseFloat(value) || 0 : (typeof value === 'number' && !isNaN(value) ? value : 0);
   const [prev, setPrev] = useState(numValue);
   const [countsDown, setCountsDown] = useState(false);
@@ -32,11 +36,8 @@ export function AnimatedNumber({ value, size = 84, color, style }: AnimatedNumbe
     contentTransition('numericText', { countsDown }),
     animation(Animation.spring(), numValue),
     monospacedDigit(),
+    foregroundStyle(textColor),
   ];
-
-  if (color) {
-    modifiers.push(foregroundStyle(color));
-  }
 
   return (
     <Host matchContents style={style}>
@@ -46,4 +47,5 @@ export function AnimatedNumber({ value, size = 84, color, style }: AnimatedNumbe
     </Host>
   );
 }
+
 

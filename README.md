@@ -20,6 +20,11 @@ eas build --platform ios --profile production
 npm start
 ```
 This runs `npx expo start` and opens the Expo CLI.
+## Expo CLI (iOS)
+```bash
+npx expo run:ios
+```
+This runs the app on the iOS simulator.
 ## Android local
 ```bash
 npm run dev:android

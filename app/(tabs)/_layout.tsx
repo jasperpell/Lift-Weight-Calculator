@@ -7,7 +7,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import React from "react";
 import { Ionicons } from "@expo/vector-icons";
 
-import { BottomSheetPortalProvider } from "@/components/BottomSheetPortal";
 import { ANDROID_TAB_BAR_EXTRA_PADDING, TAB_BAR_HEIGHT } from "@/constants/layout";
 import { useTheme } from "@/hooks/useTheme";
 import { preloadRoute, usePagePreloader } from "@/hooks/usePagePreloader";
@@ -74,7 +73,6 @@ function ClassicTabLayout() {
   const isAndroid = Platform.OS === "android";
 
   return (
-    <BottomSheetPortalProvider>
     <Tabs
       screenOptions={{
         lazy: false,
@@ -133,7 +131,6 @@ function ClassicTabLayout() {
         }}
       />
     </Tabs>
-    </BottomSheetPortalProvider>
   );
 }
 
@@ -141,11 +138,7 @@ export default function TabLayout() {
   usePagePreloader();
 
   if (isLiquidGlassAvailable()) {
-    return (
-      <BottomSheetPortalProvider>
-        <NativeTabLayout />
-      </BottomSheetPortalProvider>
-    );
+    return <NativeTabLayout />;
   }
   return <ClassicTabLayout />;
 }

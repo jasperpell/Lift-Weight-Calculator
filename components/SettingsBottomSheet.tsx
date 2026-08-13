@@ -11,8 +11,6 @@ import {
   ScrollView,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { GestureDetector } from "react-native-gesture-handler";
-import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
@@ -20,10 +18,9 @@ import * as Haptics from "expo-haptics";
 import { ColorPalette, getContrastTextColor } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
-import { useBottomSheetAnimation } from "@/hooks/useBottomSheetAnimation";
-import { SegmentControl } from "@/components/SegmentControl";
-import { BottomSheetBlurBackground, bottomSheetEdgeFadeColor } from "@/components/BottomSheetBlurBackground";
-import { BottomSheetHost } from "@/components/BottomSheetHost";
+import BottomSheet, { BottomSheetView } from '@expo/ui/community/bottom-sheet';
+import SegmentedControl from "@expo/ui/community/segmented-control";
+import { bottomSheetEdgeFadeColor } from "@/components/BottomSheetBlurBackground";
 import { calculatePR, getPRAlgorithmValue, PlateColorMode, PLATE_COLOR_OPTIONS, PR_ALGORITHM_LABELS, PR_ALGORITHMS } from "@/lib/calculator";
 import { SHEET_BOTTOM_OVERHANG } from "@/constants/layout";
 import { promptTextInput } from "@/lib/native-prompt";
@@ -133,12 +130,9 @@ export function SettingsBottomSheet({ visible, onClose, page = "barbell" }: Prop
   const swatchEdgeOverlayDark = bottomSheetEdgeFadeColor(C.isDark);
   const swatchEdgeOverlayClear = "rgba(0, 0, 0, 0)";
 
-  const { sheetVisible, overlayStyle, sheetStyle, panGesture, handleClose } =
-    useBottomSheetAnimation(visible, onClose, { dismissKeyboard: true });
-
   const handleSheetClose = () => {
     setShowBarWeightModal(false);
-    handleClose();
+    onClose();
   };
 
   const weightNum = parseFloat(targetInput || "0");
@@ -170,19 +164,19 @@ export function SettingsBottomSheet({ visible, onClose, page = "barbell" }: Prop
   };
 
   return (
-    <BottomSheetHost visible={sheetVisible} onRequestClose={handleSheetClose}>
-        <Animated.View style={[styles.overlay, overlayStyle]} pointerEvents="box-none">
-          <Pressable style={StyleSheet.absoluteFill} onPress={handleSheetClose} />
-        </Animated.View>
-
-        <Animated.View style={[styles.sheetWrap, sheetStyle]} pointerEvents="box-none">
-          <GestureDetector gesture={panGesture}>
-            <View style={styles.sheet}>
-              <BottomSheetBlurBackground />
-          <View style={styles.handleContainer}>
-            <View style={styles.handle} />
-          </View>
-
+    <>
+      <BottomSheet
+        index={visible ? 0 : -1}
+        enableDynamicSizing={true}
+        enablePanDownToClose={true}
+        onChange={(i) => {
+          if (i === -1) {
+            handleSheetClose();
+          }
+        }}
+        backgroundStyle={{ backgroundColor: C.isDark ? "rgba(28, 28, 30, 0.92)" : "rgba(255, 255, 255, 0.92)" }}
+      >
+        <BottomSheetView style={styles.sheet}>
           {/* Bar weight - Barbell only */}
           {page === "barbell" && (
           <View style={styles.section}>
@@ -203,13 +197,12 @@ export function SettingsBottomSheet({ visible, onClose, page = "barbell" }: Prop
           {/* Unit section */}
           <View style={styles.section}>
             <Text style={styles.sectionLabel}>Unit</Text>
-            <SegmentControl
-              options={[
-                { label: "kg", value: "kg" },
-                { label: "lb", value: "lb" },
-              ]}
-              selected={unit}
-              onSelect={(v) => setUnit(v as "kg" | "lb")}
+            <SegmentedControl
+              values={["kg", "lb"]}
+              selectedIndex={unit === "kg" ? 0 : 1}
+              onValueChange={(v) => setUnit(v as "kg" | "lb")}
+              tintColor={C.accent}
+              appearance={C.isDark ? "dark" : "light"}
             />
           </View>
 
@@ -429,9 +422,8 @@ export function SettingsBottomSheet({ visible, onClose, page = "barbell" }: Prop
           )}
 
           <View style={{ height: Math.max(0, insets.bottom - 48) + SHEET_BOTTOM_OVERHANG }} />
-            </View>
-          </GestureDetector>
-        </Animated.View>
+            </BottomSheetView>
+      </BottomSheet>
 
       {showBarWeightModal && (
         <BarWeightModalWeb
@@ -443,7 +435,7 @@ export function SettingsBottomSheet({ visible, onClose, page = "barbell" }: Prop
           styles={styles}
         />
       )}
-    </BottomSheetHost>
+    </>
   );
 }
 
@@ -467,25 +459,10 @@ function makeStyles(C: ColorPalette) {
       bottom: -SHEET_BOTTOM_OVERHANG,
     },
     sheet: {
-      borderTopLeftRadius: 20,
-      borderTopRightRadius: 20,
-      overflow: "hidden",
-      borderWidth: StyleSheet.hairlineWidth,
-      borderBottomWidth: 0,
-      borderColor: C.glassBorder,
+      paddingTop: 16,
       backgroundColor: "transparent",
     },
-    handleContainer: {
-      alignItems: "center",
-      paddingTop: 12,
-      paddingBottom: 16,
-    },
-    handle: {
-      width: 36,
-      height: 5,
-      borderRadius: 3,
-      backgroundColor: C.systemFill,
-    },
+
     section: {
       paddingHorizontal: 20,
       paddingBottom: 18,

@@ -15,7 +15,6 @@ import { useTheme } from "@/hooks/useTheme";
 import BottomSheet, { BottomSheetView } from '@expo/ui/community/bottom-sheet';
 import { estimatePlateRowSeparatorMarginLeft, PLATE_SELECTOR_ROW_INSET, PlateLabel } from "@/components/PlateLabel";
 import { PlateEntry } from "@/lib/calculator";
-import { SHEET_BOTTOM_OVERHANG } from "@/constants/layout";
 
 const SCREEN_HEIGHT = Dimensions.get("window").height;
 
@@ -166,8 +165,6 @@ export function PlateSelectorModal({
                   </View>
                 )}
               </View>
-
-              <View style={{ height: Math.max(0, insets.bottom - 40) + SHEET_BOTTOM_OVERHANG }} />
       </BottomSheetView>
     </BottomSheet>
   );
@@ -185,12 +182,6 @@ function makeStyles(C: ColorPalette) {
       top: 0,
       bottom: 0,
       backgroundColor: "rgba(0,0,0,0.5)",
-    },
-    sheetWrap: {
-      position: "absolute",
-      left: 0,
-      right: 0,
-      bottom: -SHEET_BOTTOM_OVERHANG,
     },
     sheet: {
       paddingTop: 16,

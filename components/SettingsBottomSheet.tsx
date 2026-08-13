@@ -22,7 +22,6 @@ import BottomSheet, { BottomSheetView } from '@expo/ui/community/bottom-sheet';
 import SegmentedControl from "@expo/ui/community/segmented-control";
 import { bottomSheetEdgeFadeColor } from "@/components/BottomSheetBlurBackground";
 import { calculatePR, getPRAlgorithmValue, PlateColorMode, PLATE_COLOR_OPTIONS, PR_ALGORITHM_LABELS, PR_ALGORITHMS } from "@/lib/calculator";
-import { SHEET_BOTTOM_OVERHANG } from "@/constants/layout";
 import { promptTextInput } from "@/lib/native-prompt";
 
 type SettingsPage = "barbell" | "pr" | "inventory";
@@ -420,8 +419,6 @@ export function SettingsBottomSheet({ visible, onClose, page = "barbell" }: Prop
             </View>
           </View>
           )}
-
-          <View style={{ height: Math.max(0, insets.bottom - 48) + SHEET_BOTTOM_OVERHANG }} />
             </BottomSheetView>
       </BottomSheet>
 
@@ -451,12 +448,6 @@ function makeStyles(C: ColorPalette) {
       top: 0,
       bottom: 0,
       backgroundColor: "rgba(0,0,0,0.5)",
-    },
-    sheetWrap: {
-      position: "absolute",
-      left: 0,
-      right: 0,
-      bottom: -SHEET_BOTTOM_OVERHANG,
     },
     sheet: {
       paddingTop: 16,

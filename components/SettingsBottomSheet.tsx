@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -8,20 +8,24 @@ import {
   Alert,
   Platform,
   TextInput,
-  ScrollView,
+  useWindowDimensions,
 } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+  Easing,
+  type EntryExitAnimationFunction,
+} from "react-native-reanimated";
 
 import { ColorPalette, getContrastTextColor } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
 import BottomSheet, { BottomSheetView } from '@expo/ui/community/bottom-sheet';
 import SegmentedControl from "@expo/ui/community/segmented-control";
-import { bottomSheetEdgeFadeColor } from "@/components/BottomSheetBlurBackground";
-import { calculatePR, getPRAlgorithmValue, PlateColorMode, PLATE_COLOR_OPTIONS, PR_ALGORITHM_LABELS, PR_ALGORITHMS } from "@/lib/calculator";
+import { calculatePR, getPRAlgorithmValue, PlateColorMode, PLATE_COLOR_OPTIONS, PR_ALGORITHM_LABELS, PR_ALGORITHMS, DEFAULT_PLATE_COLOR_BASE } from "@/lib/calculator";
 import { promptTextInput } from "@/lib/native-prompt";
 
 type SettingsPage = "barbell" | "pr" | "inventory";
@@ -31,6 +35,59 @@ interface Props {
   onClose: () => void;
   page?: SettingsPage;
 }
+
+const SWATCH_SIZE = 36;
+const SWATCH_MIN_GAP = 10;
+const SWATCH_ROW_GAP = 10;
+const SWATCH_PADDING_V = 8;
+
+const swatchZoomIn: EntryExitAnimationFunction = () => {
+  "worklet";
+  return {
+    initialValues: {
+      opacity: 0,
+      transform: [{ scale: 0 }],
+    },
+    animations: {
+      opacity: withTiming(1, {
+        duration: 280,
+        easing: Easing.bezier(0.25, 0.1, 0.25, 1),
+      }),
+      transform: [
+        {
+          scale: withTiming(1, {
+            duration: 280,
+            easing: Easing.bezier(0.25, 0.1, 0.25, 1),
+          }),
+        },
+      ],
+    },
+  };
+};
+
+const swatchZoomOut: EntryExitAnimationFunction = () => {
+  "worklet";
+  return {
+    initialValues: {
+      opacity: 1,
+      transform: [{ scale: 1 }],
+    },
+    animations: {
+      opacity: withTiming(0, {
+        duration: 280,
+        easing: Easing.bezier(0.25, 0.1, 0.25, 1),
+      }),
+      transform: [
+        {
+          scale: withTiming(0, {
+            duration: 280,
+            easing: Easing.bezier(0.25, 0.1, 0.25, 1),
+          }),
+        },
+      ],
+    },
+  };
+};
 
 const VALID_DECIMAL_RE = /^\d+(\.\d*)?$/;
 function isValidWeight(clean: string): boolean {
@@ -115,19 +172,150 @@ function BarWeightModalWeb({
   );
 }
 
+function ColorSwatchItem({
+  hex,
+  isSelected,
+  onSelect,
+  isWhite,
+  styles,
+}: {
+  hex: string;
+  isSelected: boolean;
+  onSelect: (hex: string) => void;
+  isWhite: boolean;
+  styles: ReturnType<typeof makeStyles>;
+}) {
+  const selectedProgress = useSharedValue(isSelected ? 1 : 0);
+
+  useEffect(() => {
+    selectedProgress.value = withTiming(isSelected ? 1 : 0, {
+      duration: 220,
+      easing: Easing.bezier(0.25, 0.1, 0.25, 1),
+    });
+  }, [isSelected, selectedProgress]);
+
+  const ringAnimatedStyle = useAnimatedStyle(() => {
+    return {
+      opacity: selectedProgress.value,
+      transform: [{ scale: 0.88 + 0.12 * selectedProgress.value }],
+    };
+  });
+
+  const innerAnimatedStyle = useAnimatedStyle(() => {
+    const scale = 1 - selectedProgress.value * (1 - 24 / 36);
+    return {
+      transform: [{ scale }],
+    };
+  });
+
+  return (
+    <Animated.View
+      entering={isWhite ? swatchZoomIn : undefined}
+      exiting={isWhite ? swatchZoomOut : undefined}
+    >
+      <Pressable
+        style={styles.colorSwatch}
+        hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+        onPress={() => {
+          Haptics.selectionAsync();
+          onSelect(hex);
+        }}
+        accessibilityRole="radio"
+        accessibilityState={{ selected: isSelected }}
+        accessibilityLabel={`Select plate color ${hex}`}
+      >
+        <Animated.View
+          style={[
+            styles.colorSwatchRing,
+            { borderColor: hex },
+            ringAnimatedStyle,
+          ]}
+          pointerEvents="none"
+        />
+        <Animated.View
+          style={[
+            styles.colorSwatchInner,
+            { backgroundColor: hex },
+            innerAnimatedStyle,
+          ]}
+        />
+      </Pressable>
+    </Animated.View>
+  );
+}
+
 export function SettingsBottomSheet({ visible, onClose, page = "barbell" }: Props) {
-  const insets = useSafeAreaInsets();
   const { unit, setUnit, barWeight, setBarWeight, appearance, setAppearance, plateColorMode, setPlateColorMode, plateColorBase, setPlateColorBase, prAlgorithms, setPRAlgorithms, targetInput, prReps } =
     useCalculator();
   const C = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
   const [showBarWeightModal, setShowBarWeightModal] = useState(false);
-  const [swatchScrollX, setSwatchScrollX] = useState(0);
-  const [swatchViewWidth, setSwatchViewWidth] = useState(0);
-  const [swatchContentWidth, setSwatchContentWidth] = useState(0);
+  const { width: windowWidth } = useWindowDimensions();
+  const [containerWidth, setContainerWidth] = useState(windowWidth - 40);
 
-  const swatchEdgeOverlayDark = bottomSheetEdgeFadeColor(C.isDark);
-  const swatchEdgeOverlayClear = "rgba(0, 0, 0, 0)";
+  const [lastPickerMode, setLastPickerMode] = useState<"gradient" | "solid">(
+    plateColorMode === "solid" ? "solid" : "gradient"
+  );
+
+  useEffect(() => {
+    if (plateColorMode === "gradient" || plateColorMode === "solid") {
+      setLastPickerMode(plateColorMode);
+    }
+  }, [plateColorMode]);
+
+  const activePickerMode =
+    plateColorMode === "gradient" || plateColorMode === "solid"
+      ? plateColorMode
+      : lastPickerMode;
+
+  const availableColors = useMemo(() => {
+    return PLATE_COLOR_OPTIONS.filter(hex =>
+      // White is excluded from gradient mode (gradient shading of white is not meaningful)
+      !(activePickerMode === "gradient" && hex === "#E5E5EA")
+    );
+  }, [activePickerMode]);
+
+  const swatchLayout = useMemo(() => {
+    const total = availableColors.length;
+    const w = Math.max(containerWidth, SWATCH_SIZE);
+    const maxCols = Math.max(1, Math.floor((w + SWATCH_MIN_GAP) / (SWATCH_SIZE + SWATCH_MIN_GAP)));
+    const cols = Math.min(total, maxCols);
+
+    let gap = SWATCH_MIN_GAP;
+    if (cols > 1) {
+      const rawGap = (w - cols * SWATCH_SIZE - 0.1) / (cols - 1);
+      gap = cols === total ? Math.min(24, Math.max(SWATCH_MIN_GAP, rawGap)) : Math.max(SWATCH_MIN_GAP, rawGap);
+    }
+
+    const numRows = Math.ceil(total / cols);
+    const totalHeight = numRows * SWATCH_SIZE + (numRows - 1) * SWATCH_ROW_GAP + SWATCH_PADDING_V;
+
+    return { cols, gap, numRows, totalHeight };
+  }, [availableColors.length, containerWidth]);
+
+  const isPickerVisible = plateColorMode === "gradient" || plateColorMode === "solid";
+  const progress = useSharedValue(isPickerVisible ? 1 : 0);
+
+  useEffect(() => {
+    progress.value = withTiming(isPickerVisible ? 1 : 0, {
+      duration: 280,
+      easing: Easing.bezier(0.25, 0.1, 0.25, 1),
+    });
+  }, [isPickerVisible, progress]);
+
+  const pickerWrapAnimatedStyle = useAnimatedStyle(() => {
+    return {
+      height: progress.value * swatchLayout.totalHeight,
+      opacity: progress.value,
+      overflow: "hidden",
+    };
+  });
+
+  const swatchAnimatedStyle = useAnimatedStyle(() => {
+    return {
+      transform: [{ scale: progress.value }],
+    };
+  });
 
   const handleSheetClose = () => {
     setShowBarWeightModal(false);
@@ -209,7 +397,15 @@ export function SettingsBottomSheet({ visible, onClose, page = "barbell" }: Prop
           {(page === "barbell" || page === "inventory") && (
           <View style={styles.section}>
             <Text style={styles.sectionLabel}>Plate Colors</Text>
-            <View style={styles.appearanceRow}>
+            <View
+              style={styles.appearanceRow}
+              onLayout={(e) => {
+                const w = e.nativeEvent.layout.width;
+                if (w > 0 && Math.abs(w - containerWidth) > 1) {
+                  setContainerWidth(w);
+                }
+              }}
+            >
               {PLATE_COLOR_MODES.map(({ value, icon, label }) => {
                 const isSelected = plateColorMode === value;
                 return (
@@ -222,6 +418,9 @@ export function SettingsBottomSheet({ visible, onClose, page = "barbell" }: Prop
                     ]}
                     onPress={() => {
                       Haptics.selectionAsync();
+                      if (value === "gradient" && plateColorBase === "#E5E5EA") {
+                        setPlateColorBase(DEFAULT_PLATE_COLOR_BASE);
+                      }
                       setPlateColorMode(value);
                     }}
                     accessibilityRole="radio"
@@ -253,77 +452,33 @@ export function SettingsBottomSheet({ visible, onClose, page = "barbell" }: Prop
                 );
               })}
             </View>
-            {(plateColorMode === "gradient" || plateColorMode === "solid") && (
-              <View style={styles.colorSwatchScrollWrap}>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.colorSwatchRow}
-                  scrollEventThrottle={16}
-                  onScroll={(e) => setSwatchScrollX(e.nativeEvent.contentOffset.x)}
-                  onLayout={(e) => setSwatchViewWidth(e.nativeEvent.layout.width)}
-                  onContentSizeChange={(w) => setSwatchContentWidth(w)}
-                >
-                  {PLATE_COLOR_OPTIONS.filter(hex =>
-                    // White is excluded from gradient mode (gradient shading of white is not meaningful)
-                    !(plateColorMode === "gradient" && hex === "#E5E5EA")
-                  ).map((hex) => {
-                    const isSelected = plateColorBase === hex;
-                    return (
-                      <Pressable
-                        key={hex}
-                        style={({ pressed }) => [
-                          styles.colorSwatch,
-                          { backgroundColor: hex },
-                          isSelected && styles.colorSwatchSelected,
-                          pressed && { opacity: 0.7 },
-                        ]}
-                        hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-                        onPress={() => {
-                          Haptics.selectionAsync();
-                          setPlateColorBase(hex);
-                        }}
-                        accessibilityRole="radio"
-                        accessibilityState={{ selected: isSelected }}
-                        accessibilityLabel={`Select plate color ${hex}`}
-                      >
-                        {isSelected && (
-                          <Ionicons name="checkmark" size={16} color={getContrastTextColor(hex)} />
-                        )}
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
-                {swatchScrollX > 2 && (
-                  <View
-                    pointerEvents="none"
-                    style={[styles.colorSwatchEdgeFade, styles.colorSwatchEdgeFadeLeft]}
-                  >
-                    <LinearGradient
-                      pointerEvents="none"
-                      colors={[swatchEdgeOverlayDark, swatchEdgeOverlayClear]}
-                      start={{ x: 0, y: 0.5 }}
-                      end={{ x: 1, y: 0.5 }}
-                      style={StyleSheet.absoluteFill}
-                    />
-                  </View>
-                )}
-                {swatchContentWidth - swatchViewWidth - swatchScrollX > 2 && (
-                  <View
-                    pointerEvents="none"
-                    style={[styles.colorSwatchEdgeFade, styles.colorSwatchEdgeFadeRight]}
-                  >
-                    <LinearGradient
-                      pointerEvents="none"
-                      colors={[swatchEdgeOverlayClear, swatchEdgeOverlayDark]}
-                      start={{ x: 0, y: 0.5 }}
-                      end={{ x: 1, y: 0.5 }}
-                      style={StyleSheet.absoluteFill}
-                    />
-                  </View>
-                )}
+            <Animated.View
+              style={[styles.colorSwatchWrap, pickerWrapAnimatedStyle]}
+              pointerEvents={isPickerVisible ? "auto" : "none"}
+            >
+              <View
+                style={[
+                  styles.colorSwatchGrid,
+                  { columnGap: swatchLayout.gap, rowGap: SWATCH_ROW_GAP },
+                ]}
+              >
+                {availableColors.map((hex) => {
+                  const isSelected = plateColorBase === hex;
+                  const isWhite = hex === "#E5E5EA";
+                  return (
+                    <Animated.View key={hex} style={swatchAnimatedStyle}>
+                      <ColorSwatchItem
+                        hex={hex}
+                        isSelected={isSelected}
+                        isWhite={isWhite}
+                        onSelect={setPlateColorBase}
+                        styles={styles}
+                      />
+                    </Animated.View>
+                  );
+                })}
               </View>
-            )}
+            </Animated.View>
           </View>
           )}
 
@@ -575,26 +730,13 @@ function makeStyles(C: ColorPalette) {
       fontFamily: "Inter_600SemiBold",
       color: "#fff",
     },
-    colorSwatchRow: {
+    colorSwatchGrid: {
       flexDirection: "row",
-      gap: 10,
-      marginTop: 4,
-      paddingBottom: 2,
+      flexWrap: "wrap",
+      paddingVertical: 4,
     },
-    colorSwatchScrollWrap: {
-      position: "relative",
-    },
-    colorSwatchEdgeFade: {
-      position: "absolute",
-      top: 0,
-      bottom: 2,
-      width: 24,
-    },
-    colorSwatchEdgeFadeLeft: {
-      left: 0,
-    },
-    colorSwatchEdgeFadeRight: {
-      right: 0,
+    colorSwatchWrap: {
+      overflow: "hidden",
     },
     colorSwatch: {
       width: 36,
@@ -602,11 +744,21 @@ function makeStyles(C: ColorPalette) {
       borderRadius: 18,
       alignItems: "center",
       justifyContent: "center",
-      borderWidth: 2,
-      borderColor: "transparent",
+      position: "relative",
     },
-    colorSwatchSelected: {
-      borderColor: C.accent,
+    colorSwatchRing: {
+      position: "absolute",
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      borderRadius: 18,
+      borderWidth: 3,
+    },
+    colorSwatchInner: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
     },
     algoGroup: {
       borderRadius: 12,

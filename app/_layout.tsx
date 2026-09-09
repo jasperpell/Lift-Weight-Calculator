@@ -5,6 +5,7 @@ import {
   Inter_700Bold,
   useFonts,
 } from "@expo-google-fonts/inter";
+import { Observe, ObserveRoot } from "expo-observe";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import React, { useEffect } from "react";
@@ -16,6 +17,7 @@ import { CalculatorProvider } from "@/context/calculator-context";
 
 enableFreeze(true);
 SplashScreen.preventAutoHideAsync();
+Observe.configure({ integrations: { "expo-router": true } });
 
 function RootLayoutNav() {
   return (
@@ -25,7 +27,7 @@ function RootLayoutNav() {
   );
 }
 
-export default function RootLayout() {
+function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
     Inter_500Medium,
@@ -53,3 +55,5 @@ export default function RootLayout() {
     </ErrorBoundary>
   );
 }
+
+export default ObserveRoot.wrap(RootLayout);

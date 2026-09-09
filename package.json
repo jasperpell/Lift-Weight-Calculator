@@ -39,6 +39,7 @@
     "expo-insights": "~57.0.8",
     "expo-linear-gradient": "~57.0.1",
     "expo-linking": "~57.0.5",
+    "expo-observe": "~57.0.20",
     "expo-router": "~57.0.11",
     "expo-splash-screen": "~57.0.5",
     "expo-status-bar": "~57.0.1",

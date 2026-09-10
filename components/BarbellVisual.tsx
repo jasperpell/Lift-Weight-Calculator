@@ -58,6 +58,14 @@ const COLOR_FADE_MS = 200;
 /** Duration (ms) for an element to fade out */
 const FADE_OUT_MS = 140;
 const FADE_IN_MS = 260;
+const calculationTextTransition = LinearTransition.springify();
+const delayedCalculationTextTransition = LinearTransition.delay(160).springify();
+
+function calculationUnitStyle(value: number | undefined, size = 17) {
+  const digitCount = Math.max(1, Math.abs(value ?? 0).toLocaleString("en-US").length);
+  const estimatedNumberWidth = digitCount * size * 0.6;
+  return { marginLeft: estimatedNumberWidth + 3 - size * 3 };
+}
 
 const SUMMARY_ROW_ENTER_MS = 200;
 const SUMMARY_ROW_EXIT_MS = 160;
@@ -511,6 +519,17 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
   const [measuredRowHeight, setMeasuredRowHeight] = useState(0);
   const [measuredFooterHeight, setMeasuredFooterHeight] = useState(0);
   const [measuredErrorBoxHeight, setMeasuredErrorBoxHeight] = useState(0);
+  const previousPerSideWeight = useRef(perSideWeight ?? 0);
+  const previousTotalWeight = useRef(totalWeight ?? 0);
+  const perSideWeightDecreased = (perSideWeight ?? 0) < previousPerSideWeight.current;
+  const totalWeightDecreased = (totalWeight ?? 0) < previousTotalWeight.current;
+  const calculationTextTransitionFor = (decreased: boolean) =>
+    decreased ? delayedCalculationTextTransition : calculationTextTransition;
+
+  useEffect(() => {
+    previousPerSideWeight.current = perSideWeight ?? 0;
+    previousTotalWeight.current = totalWeight ?? 0;
+  }, [perSideWeight, totalWeight]);
 
   const [displayedPlates, setDisplayedPlates] = useState<PlateResult[]>(plates);
   const displayedPlatesRef = useRef<PlateResult[]>(plates);
@@ -1098,21 +1117,51 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
                     />
                   </View>
                   {Platform.OS !== "web" ? (
-                    <Animated.View layout={LinearTransition.springify()} style={{ flexDirection: "row", alignItems: "center" }}>
-                      <Animated.View layout={LinearTransition.springify()}>
-                        <AnimatedNumber value={perSideWeight ?? 0} size={17} color={errorMessage ? C.error : C.text} />
-                      </Animated.View>
-                      <Animated.Text layout={LinearTransition.springify()} style={[styles.summaryText, errorMessage ? styles.summaryTextError : undefined]}>
-                        {` ${unit} `}
+                    <Animated.View
+                      layout={LinearTransition.springify()}
+                      style={staticStyles.calculationRow}
+                    >
+                      <View>
+                        <AnimatedNumber
+                          value={perSideWeight ?? 0}
+                          size={17}
+                          color={errorMessage ? C.error : C.text}
+                          frameAlignment="leading"
+                        />
+                      </View>
+                      <Animated.Text
+                        layout={calculationTextTransitionFor(perSideWeightDecreased)}
+                        style={[
+                          styles.summaryText,
+                          calculationUnitStyle(perSideWeight),
+                          errorMessage ? styles.summaryTextError : undefined,
+                        ]}
+                      >
+                        {unit}
                       </Animated.Text>
-                      <Animated.Text layout={LinearTransition.springify()} style={errorMessage ? styles.summaryTextError : styles.totalMath}>
-                        × 2{barWeight ? ` + ${barWeight} ${unit}` : ""} ={" "}
+                      <Animated.Text
+                        layout={calculationTextTransitionFor(perSideWeightDecreased || totalWeightDecreased)}
+                        style={errorMessage ? styles.summaryTextError : styles.totalMath}
+                      >
+                        × 2{barWeight ? ` + ${barWeight} ${unit}` : ""} =
                       </Animated.Text>
-                      <Animated.View layout={LinearTransition.springify()}>
-                        <AnimatedNumber value={totalWeight ?? 0} size={17} color={errorMessage ? C.error : C.text} />
+                      <Animated.View layout={calculationTextTransitionFor(totalWeightDecreased)}>
+                        <AnimatedNumber
+                          value={totalWeight ?? 0}
+                          size={17}
+                          color={errorMessage ? C.error : C.text}
+                          frameAlignment="leading"
+                        />
                       </Animated.View>
-                      <Animated.Text layout={LinearTransition.springify()} style={[styles.summaryText, errorMessage ? styles.summaryTextError : undefined]}>
-                        {` ${unit}`}
+                      <Animated.Text
+                        layout={calculationTextTransitionFor(totalWeightDecreased)}
+                        style={[
+                          styles.summaryText,
+                          calculationUnitStyle(totalWeight),
+                          errorMessage ? styles.summaryTextError : undefined,
+                        ]}
+                      >
+                        {unit}
                       </Animated.Text>
                     </Animated.View>
                   ) : (
@@ -1236,6 +1285,11 @@ const staticStyles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
+  },
+  calculationRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
   },
   summaryRowAbsolute: {
     position: "absolute",

@@ -330,62 +330,68 @@ export default function InventoryScreen() {
         style={StyleSheet.absoluteFill}
       />
 
+      <View style={[styles.header, { paddingTop: topPad + 20, backgroundColor: C.gradientTop }]}>
+        <View style={styles.headerRow}>
+          <Text style={styles.heading}>Inventory</Text>
+          <View style={styles.headerActions}>
+            <Pressable
+              style={({ pressed }) => [styles.glassButton, pressed && { opacity: 0.7 }]}
+              hitSlop={HIT_SLOP}
+              onPressIn={settingsLongPressHandlers.onPressIn}
+              onLongPress={settingsLongPressHandlers.onLongPress}
+              delayLongPress={DEV_MENU_LONG_PRESS_DELAY_MS}
+              onPress={settingsLongPressHandlers.onPress}
+              accessibilityRole="button"
+              accessibilityLabel="Settings"
+              accessibilityHint="Open settings"
+            >
+              {Platform.OS === "ios" && (
+                <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
+              )}
+              <View style={[StyleSheet.absoluteFill, styles.glassButtonOverlay]} />
+              <Ionicons name="settings-outline" size={20} color={C.text} />
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [styles.glassButton, pressed && { opacity: 0.7 }]}
+              hitSlop={HIT_SLOP}
+              onPress={handleResetPress}
+              accessibilityRole="button"
+              accessibilityLabel="Reset inventory to defaults"
+              accessibilityHint="Resets the plate inventory to the default set of plates"
+            >
+              {Platform.OS === "ios" && (
+                <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
+              )}
+              <View style={[StyleSheet.absoluteFill, styles.glassButtonOverlay]} />
+              <Ionicons name="refresh-outline" size={18} color={C.text} style={{ transform: [{ scaleX: -1 }] }} />
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [styles.addButton, pressed && { opacity: 0.7 }]}
+              hitSlop={HIT_SLOP}
+              onPress={handleAddPlatePress}
+              accessibilityRole="button"
+              accessibilityLabel="Add plate"
+              accessibilityHint="Add a new plate denomination to the inventory"
+            >
+              <Ionicons name="add" size={22} color={getContrastTextColor(C.accent)} />
+            </Pressable>
+          </View>
+        </View>
+        <Text style={styles.subheading}>{totalPlates} plates</Text>
+      </View>
+      <LinearGradient
+        colors={[C.gradientTop, `${C.gradientTop}00`]}
+        locations={[0, 1]}
+        style={styles.headerFade}
+        pointerEvents="none"
+      />
+
       <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={[styles.scroll, { paddingTop: topPad + 20, paddingBottom: bottomPad }]}
+        style={styles.scroll}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPad }]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.header}>
-          <View style={styles.headerRow}>
-            <Text style={styles.heading}>Inventory</Text>
-            <View style={styles.headerActions}>
-              <Pressable
-                style={({ pressed }) => [styles.glassButton, pressed && { opacity: 0.7 }]}
-                hitSlop={HIT_SLOP}
-                onPressIn={settingsLongPressHandlers.onPressIn}
-                onLongPress={settingsLongPressHandlers.onLongPress}
-                delayLongPress={DEV_MENU_LONG_PRESS_DELAY_MS}
-                onPress={settingsLongPressHandlers.onPress}
-                accessibilityRole="button"
-                accessibilityLabel="Settings"
-                accessibilityHint="Open settings"
-              >
-                {Platform.OS === "ios" && (
-                  <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
-                )}
-                <View style={[StyleSheet.absoluteFill, styles.glassButtonOverlay]} />
-                <Ionicons name="settings-outline" size={20} color={C.text} />
-              </Pressable>
-              <Pressable
-                style={({ pressed }) => [styles.glassButton, pressed && { opacity: 0.7 }]}
-                hitSlop={HIT_SLOP}
-                onPress={handleResetPress}
-                accessibilityRole="button"
-                accessibilityLabel="Reset inventory to defaults"
-                accessibilityHint="Resets the plate inventory to the default set of plates"
-              >
-                {Platform.OS === "ios" && (
-                  <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
-                )}
-                <View style={[StyleSheet.absoluteFill, styles.glassButtonOverlay]} />
-                <Ionicons name="refresh-outline" size={18} color={C.text} style={{ transform: [{ scaleX: -1 }] }} />
-              </Pressable>
-              <Pressable
-                style={({ pressed }) => [styles.addButton, pressed && { opacity: 0.7 }]}
-                hitSlop={HIT_SLOP}
-                onPress={handleAddPlatePress}
-                accessibilityRole="button"
-                accessibilityLabel="Add plate"
-                accessibilityHint="Add a new plate denomination to the inventory"
-              >
-                <Ionicons name="add" size={22} color={getContrastTextColor(C.accent)} />
-              </Pressable>
-            </View>
-          </View>
-          <Text style={styles.subheading}>{totalPlates} plates</Text>
-        </View>
-
         {inventory.length === 0 ? (
           <View style={styles.emptyState}>
             <View style={styles.emptyIcon}>
@@ -467,12 +473,22 @@ function makeStyles(C: ColorPalette) {
       flex: 1,
     },
     scroll: {
+      flex: 1,
+    },
+    scrollContent: {
       paddingHorizontal: 20,
+      paddingTop: 20,
       gap: 16,
     },
     header: {
+      paddingHorizontal: 20,
       gap: 2,
-      marginBottom: 4,
+      zIndex: 1,
+    },
+    headerFade: {
+      height: 24,
+      marginBottom: -24,
+      zIndex: 1,
     },
     headerRow: {
       flexDirection: "row",

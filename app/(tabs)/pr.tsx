@@ -5,7 +5,6 @@ import {
   StyleSheet,
   Pressable,
   Platform,
-  ScrollView,
   Alert,
   Modal,
   TextInput,
@@ -173,12 +172,7 @@ export default function PRScreen() {
         style={StyleSheet.absoluteFill}
       />
 
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={[styles.scrollContent, { paddingTop: topPad + 20 }]}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
+      <View style={[styles.content, { paddingTop: topPad + 20 }]}>
         <Animated.View entering={FadeIn.duration(400)}>
           <View style={styles.headerRow}>
             <Text style={styles.screenTitle}>PR</Text>
@@ -220,10 +214,8 @@ export default function PRScreen() {
               <Text style={styles.resultPlaceholder}>—</Text>
             )}
           </Animated.View>
-
         </View>
-
-      </ScrollView>
+      </View>
 
       <ScreenTopShadow topInset={topPad} />
 
@@ -343,8 +335,8 @@ function makeStyles(C: ColorPalette) {
       backgroundColor: C.glassHighlight,
       borderRadius: 18,
     },
-    scrollContent: {
-      flexGrow: 1,
+    content: {
+      flex: 1,
       paddingHorizontal: 20,
       gap: 16,
       paddingBottom: 20,

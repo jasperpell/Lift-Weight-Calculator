@@ -18,6 +18,8 @@ type AnimatedNumberProps = {
   color?: string;
   style?: StyleProp<ViewStyle>;
   frameAlignment?: 'leading' | 'center';
+  /** Overrides the default reserved width (`size * 3`). Use a tighter value for inline labels. */
+  minWidth?: number;
 };
 
 // Must be rendered inside a SwiftUI tree (a Host).
@@ -27,6 +29,7 @@ export function AnimatedNumber({
   color,
   style,
   frameAlignment = 'center',
+  minWidth,
 }: AnimatedNumberProps) {
   const C = useTheme();
   const textColor = color ?? C.text;
@@ -49,7 +52,7 @@ export function AnimatedNumber({
 
   return (
     <Host matchContents style={style}>
-      <Text modifiers={[...modifiers, frame({ minWidth: size * 3, alignment: frameAlignment })]}>
+      <Text modifiers={[...modifiers, frame({ minWidth: minWidth ?? size * 3, alignment: frameAlignment })]}>
         {numValue.toLocaleString('en-US')}
       </Text>
     </Host>

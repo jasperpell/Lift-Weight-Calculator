@@ -24,6 +24,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { DEV_MENU_LONG_PRESS_DELAY_MS, useDevMenuLongPress } from "@/hooks/useDevMenuLongPress";
 import { getColorMap } from "@/lib/calculator";
 import { promptTextInput } from "@/lib/native-prompt";
+import { AnimatedNumber } from "@/components/AnimatedNumber";
 import { estimatePlateRowSeparatorMarginLeft, INVENTORY_ROW_INSET, PlateLabel } from "@/components/PlateLabel";
 import { ScreenTopShadow } from "@/components/ScreenTopShadow";
 import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
@@ -114,7 +115,13 @@ function PlateRow({
             />
           </Pressable>
 
-          <Text style={styles.qValue} accessibilityLabel={`${quantity} plates`}>{quantity}</Text>
+          {Platform.OS !== "web" ? (
+            <View accessibilityLabel={`${quantity} plates`}>
+              <AnimatedNumber value={quantity} size={17} />
+            </View>
+          ) : (
+            <Text style={styles.qValue} accessibilityLabel={`${quantity} plates`}>{quantity}</Text>
+          )}
 
           <Pressable
             style={styles.qBtn}
@@ -377,7 +384,20 @@ export default function InventoryScreen() {
             </Pressable>
           </View>
         </View>
-        <Text style={styles.subheading}>{totalPlates} plates</Text>
+        {Platform.OS !== "web" ? (
+          <View style={styles.subheadingRow}>
+            <AnimatedNumber
+              value={totalPlates}
+              size={13}
+              color={C.textSecondary}
+              frameAlignment="leading"
+              minWidth={0}
+            />
+            <Text style={styles.subheading}>plates</Text>
+          </View>
+        ) : (
+          <Text style={styles.subheading}>{totalPlates} plates</Text>
+        )}
       </View>
       <LinearGradient
         colors={[C.gradientTop, `${C.gradientTop}00`]}
@@ -500,6 +520,11 @@ function makeStyles(C: ColorPalette) {
       fontFamily: "Inter_700Bold",
       color: C.text,
       letterSpacing: 0.37,
+    },
+    subheadingRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
     },
     subheading: {
       fontSize: 13,

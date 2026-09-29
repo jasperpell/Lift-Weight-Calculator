@@ -1,11 +1,28 @@
 import React from "react";
 import { StyleSheet } from "react-native";
-import Animated, { ZoomIn, ZoomOut } from "react-native-reanimated";
+import Animated, { useAnimatedStyle, withTiming, ZoomIn, ZoomOut } from "react-native-reanimated";
 
 import { plateRowLayoutTransition } from "@/components/plateRowAnimation";
 
 export const PLATE_DOT_SIZE = 14;
 export const PLATE_DOT_GAP = 8;
+const PLATE_COLOR_FADE_MS = 250;
+
+function PlateDot({ color, dimmed }: { color: string; dimmed?: boolean }) {
+  // Crossfades when the color changes (e.g. switching presets re-spreads the rainbow).
+  const colorStyle = useAnimatedStyle(() => ({
+    backgroundColor: withTiming(color, { duration: PLATE_COLOR_FADE_MS }),
+  }));
+
+  return (
+    <Animated.View
+      entering={ZoomIn.duration(200)}
+      exiting={ZoomOut.duration(160)}
+      layout={plateRowLayoutTransition}
+      style={[styles.dot, dimmed && styles.dotDimmed, colorStyle]}
+    />
+  );
+}
 
 export function dotsContainerWidth(dotCount: number): number {
   if (dotCount <= 0) return 0;
@@ -38,17 +55,7 @@ export function PlateColorDots({ color, quantity, dimmed, maxDots, onLayout }: P
       accessibilityLabel={pairCount === 1 ? "1 pair" : `${pairCount} pairs`}
     >
       {Array.from({ length: visibleCount }, (_, i) => (
-        <Animated.View
-          key={i}
-          entering={ZoomIn.duration(200)}
-          exiting={ZoomOut.duration(160)}
-          layout={plateRowLayoutTransition}
-          style={[
-            styles.dot,
-            { backgroundColor: color },
-            dimmed && styles.dotDimmed,
-          ]}
-        />
+        <PlateDot key={i} color={color} dimmed={dimmed} />
       ))}
     </Animated.View>
   );

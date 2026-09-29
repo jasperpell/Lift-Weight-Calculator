@@ -1,6 +1,13 @@
 import test from "node:test";
 import assert from "node:assert";
-import { migrateV1StateToV2, repairLoadedInventories } from "./storage-state";
+import {
+  DEFAULT_PRESET_ID,
+  DEFAULT_PRESET_NAME,
+  MIGRATED_CUSTOM_PRESET_NAME,
+  migrateV1StateToV2,
+  repairLoadedInventories,
+  resolveInventoryPresets,
+} from "./storage-state";
 
 const DEFAULT_KG_INVENTORY = [
   { weight: 25, quantity: 4 },
@@ -194,4 +201,125 @@ test("migrateV1StateToV2 falls back to default bar weight when invalid", () => {
   });
 
   assert.strictEqual(migrated.barWeight, 20);
+});
+
+test("resolveInventoryPresets seeds Default when inventories match factory defaults", () => {
+  const resolved = resolveInventoryPresets({
+    saved: {},
+    kgInventory: DEFAULT_KG_INVENTORY,
+    lbInventory: DEFAULT_LB_INVENTORY,
+    defaultKgInventory: DEFAULT_KG_INVENTORY,
+    defaultLbInventory: DEFAULT_LB_INVENTORY,
+  });
+
+  assert.strictEqual(resolved.repaired, true);
+  assert.strictEqual(resolved.kgPresets.length, 1);
+  assert.strictEqual(resolved.lbPresets.length, 1);
+  assert.strictEqual(resolved.kgActivePresetId, DEFAULT_PRESET_ID);
+  assert.strictEqual(resolved.lbActivePresetId, DEFAULT_PRESET_ID);
+  assert.strictEqual(resolved.kgPresets[0].name, DEFAULT_PRESET_NAME);
+  assert.strictEqual(resolved.kgPresets[0].isDefault, true);
+  assert.deepStrictEqual(resolved.kgInventory, DEFAULT_KG_INVENTORY);
+});
+
+test("resolveInventoryPresets migrates customized inventory into a Custom preset", () => {
+  const customKg = [{ weight: 25, quantity: 8 }];
+  const resolved = resolveInventoryPresets({
+    saved: {},
+    kgInventory: customKg,
+    lbInventory: DEFAULT_LB_INVENTORY,
+    defaultKgInventory: DEFAULT_KG_INVENTORY,
+    defaultLbInventory: DEFAULT_LB_INVENTORY,
+  });
+
+  assert.strictEqual(resolved.repaired, true);
+  assert.strictEqual(resolved.kgPresets.length, 2);
+  assert.strictEqual(resolved.kgPresets[0].id, DEFAULT_PRESET_ID);
+  assert.strictEqual(resolved.kgPresets[1].name, MIGRATED_CUSTOM_PRESET_NAME);
+  assert.strictEqual(resolved.kgPresets[1].isDefault, false);
+  assert.strictEqual(resolved.kgActivePresetId, resolved.kgPresets[1].id);
+  assert.deepStrictEqual(resolved.kgInventory, customKg);
+  assert.strictEqual(resolved.lbActivePresetId, DEFAULT_PRESET_ID);
+});
+
+test("resolveInventoryPresets keeps valid saved presets and active id", () => {
+  const customId = "preset_abc";
+  const customPlates = [{ weight: 20, quantity: 4 }];
+  const resolved = resolveInventoryPresets({
+    saved: {
+      kgPresets: [
+        { id: DEFAULT_PRESET_ID, name: DEFAULT_PRESET_NAME, plates: DEFAULT_KG_INVENTORY, isDefault: true },
+        { id: customId, name: "Gym", plates: customPlates, isDefault: false },
+      ],
+      lbPresets: [
+        { id: DEFAULT_PRESET_ID, name: DEFAULT_PRESET_NAME, plates: DEFAULT_LB_INVENTORY, isDefault: true },
+      ],
+      kgActivePresetId: customId,
+      lbActivePresetId: DEFAULT_PRESET_ID,
+    },
+    kgInventory: DEFAULT_KG_INVENTORY,
+    lbInventory: DEFAULT_LB_INVENTORY,
+    defaultKgInventory: DEFAULT_KG_INVENTORY,
+    defaultLbInventory: DEFAULT_LB_INVENTORY,
+  });
+
+  assert.strictEqual(resolved.repaired, false);
+  assert.strictEqual(resolved.kgActivePresetId, customId);
+  assert.deepStrictEqual(resolved.kgInventory, customPlates);
+  assert.strictEqual(resolved.kgPresets.length, 2);
+});
+
+test("resolveInventoryPresets resets Default plates to factory and falls back for bad active id", () => {
+  const resolved = resolveInventoryPresets({
+    saved: {
+      kgPresets: [
+        {
+          id: DEFAULT_PRESET_ID,
+          name: DEFAULT_PRESET_NAME,
+          plates: [{ weight: 25, quantity: 99 }],
+          isDefault: true,
+        },
+      ],
+      lbPresets: [
+        { id: DEFAULT_PRESET_ID, name: DEFAULT_PRESET_NAME, plates: DEFAULT_LB_INVENTORY, isDefault: true },
+      ],
+      kgActivePresetId: "missing",
+      lbActivePresetId: DEFAULT_PRESET_ID,
+    },
+    kgInventory: DEFAULT_KG_INVENTORY,
+    lbInventory: DEFAULT_LB_INVENTORY,
+    defaultKgInventory: DEFAULT_KG_INVENTORY,
+    defaultLbInventory: DEFAULT_LB_INVENTORY,
+  });
+
+  assert.strictEqual(resolved.repaired, true);
+  assert.strictEqual(resolved.kgActivePresetId, DEFAULT_PRESET_ID);
+  assert.deepStrictEqual(resolved.kgPresets[0].plates, DEFAULT_KG_INVENTORY);
+  assert.deepStrictEqual(resolved.kgInventory, DEFAULT_KG_INVENTORY);
+});
+
+test("resolveInventoryPresets drops corrupt user presets", () => {
+  const resolved = resolveInventoryPresets({
+    saved: {
+      kgPresets: [
+        { id: DEFAULT_PRESET_ID, name: DEFAULT_PRESET_NAME, plates: DEFAULT_KG_INVENTORY, isDefault: true },
+        { id: "bad", name: "Bad", plates: [{ weight: 999, quantity: 2 }], isDefault: false },
+        { id: "good", name: "Good", plates: [{ weight: 10, quantity: 2 }], isDefault: false },
+      ],
+      lbPresets: [
+        { id: DEFAULT_PRESET_ID, name: DEFAULT_PRESET_NAME, plates: DEFAULT_LB_INVENTORY, isDefault: true },
+      ],
+      kgActivePresetId: "bad",
+      lbActivePresetId: DEFAULT_PRESET_ID,
+    },
+    kgInventory: DEFAULT_KG_INVENTORY,
+    lbInventory: DEFAULT_LB_INVENTORY,
+    defaultKgInventory: DEFAULT_KG_INVENTORY,
+    defaultLbInventory: DEFAULT_LB_INVENTORY,
+  });
+
+  assert.strictEqual(resolved.repaired, true);
+  assert.strictEqual(resolved.kgPresets.length, 2);
+  assert.strictEqual(resolved.kgPresets[1].id, "good");
+  assert.strictEqual(resolved.kgActivePresetId, DEFAULT_PRESET_ID);
 });

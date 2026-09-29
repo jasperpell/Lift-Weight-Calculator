@@ -21,7 +21,16 @@ import {
   DEFAULT_PLATE_COLOR_BASE,
   getMaxSupportedTotalWeight,
 } from "@/lib/calculator";
-import { migrateV1StateToV2, repairLoadedInventories } from "@/lib/storage-state";
+import {
+  InventoryPreset,
+  createDefaultPreset,
+  createUserPreset,
+  cloneAndSortInventory,
+  migrateV1StateToV2,
+  repairLoadedInventories,
+  resolveInventoryPresets,
+  DEFAULT_PRESET_ID,
+} from "@/lib/storage-state";
 
 type Unit = "kg" | "lb";
 type AppearanceMode = "dark" | "light";
@@ -35,10 +44,15 @@ interface CalculatorContextValue {
   setBarWeight: (w: number) => void;
   inventory: PlateEntry[];
   maxSupportedWeight: number;
+  presets: InventoryPreset[];
+  activePreset: InventoryPreset;
+  isDefaultPreset: boolean;
+  selectPreset: (id: string) => void;
+  createPreset: (name: string) => void;
+  deleteActivePreset: () => void;
   updatePlateQuantity: (weight: number, quantity: number) => void;
   addPlate: (weight: number) => void;
   removePlate: (weight: number) => void;
-  resetInventory: () => void;
   result: CalculationResult | null;
   appearance: AppearanceMode;
   setAppearance: (a: AppearanceMode) => void;
@@ -82,6 +96,24 @@ const DEFAULT_PR_REPS = 5;
 const MIN_PR_REPS = 1;
 const MAX_PR_REPS = 36;
 
+type PersistPatch = Partial<{
+  unit: Unit;
+  barWeight: number;
+  targetInputKg: string;
+  targetInputLb: string;
+  kgInventory: PlateEntry[];
+  lbInventory: PlateEntry[];
+  kgPresets: InventoryPreset[];
+  lbPresets: InventoryPreset[];
+  kgActivePresetId: string;
+  lbActivePresetId: string;
+  appearance: AppearanceMode;
+  plateColorMode: PlateColorMode;
+  plateColorBase: string;
+  prAlgorithms: PRAlgorithm[];
+  prReps: number;
+}>;
+
 /**
  * Default per-unit target inputs when nothing is saved yet.
  * The active unit's target is set to its bar weight; the inactive unit
@@ -107,14 +139,24 @@ function parseSavedReps(value: unknown): number {
   return value;
 }
 
+function findPreset(presets: InventoryPreset[], id: string): InventoryPreset {
+  return presets.find((p) => p.id === id) ?? presets[0];
+}
+
 
 export function CalculatorProvider({ children }: { children: ReactNode }) {
   const [unit, setUnitState] = useState<Unit>("kg");
   const [targetInputKg, setTargetInputKgState] = useState<string>(String(DEFAULT_KG_BAR_WEIGHT));
   const [targetInputLb, setTargetInputLbState] = useState<string>(String(DEFAULT_LB_BAR_WEIGHT));
   const [barWeight, setBarWeightState] = useState<number>(DEFAULT_KG_BAR_WEIGHT);
-  const [kgInventory, setKgInventoryState] = useState<PlateEntry[]>(DEFAULT_KG_INVENTORY);
-  const [lbInventory, setLbInventoryState] = useState<PlateEntry[]>(DEFAULT_LB_INVENTORY);
+  const [kgPresets, setKgPresetsState] = useState<InventoryPreset[]>(() => [
+    createDefaultPreset(DEFAULT_KG_INVENTORY),
+  ]);
+  const [lbPresets, setLbPresetsState] = useState<InventoryPreset[]>(() => [
+    createDefaultPreset(DEFAULT_LB_INVENTORY),
+  ]);
+  const [kgActivePresetId, setKgActivePresetIdState] = useState(DEFAULT_PRESET_ID);
+  const [lbActivePresetId, setLbActivePresetIdState] = useState(DEFAULT_PRESET_ID);
   const [loaded, setLoaded] = useState(false);
   const [appearance, setAppearanceState] = useState<AppearanceMode>("dark");
   const [plateColorMode, setPlateColorModeState] = useState<PlateColorMode>("rainbow");
@@ -123,7 +165,14 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   const [prReps, setPRRepsState] = useState<number>(DEFAULT_PR_REPS);
   const skipInitialInventoryPersistWrites = useRef(0);
 
-  const inventory = unit === "kg" ? kgInventory : lbInventory;
+  const presets = unit === "kg" ? kgPresets : lbPresets;
+  const activePresetId = unit === "kg" ? kgActivePresetId : lbActivePresetId;
+  const activePreset = useMemo(
+    () => findPreset(presets, activePresetId),
+    [presets, activePresetId],
+  );
+  const isDefaultPreset = activePreset.isDefault;
+  const inventory = activePreset.plates;
   const targetInput = unit === "kg" ? targetInputKg : targetInputLb;
   const maxSupportedWeight = useMemo(
     () => getMaxSupportedTotalWeight(inventory, barWeight),
@@ -189,16 +238,30 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
             defaultLbInventory: DEFAULT_LB_INVENTORY,
           });
 
-          setKgInventoryState(repairedInventories.kgInventory);
-          setLbInventoryState(repairedInventories.lbInventory);
+          const resolvedPresets = resolveInventoryPresets({
+            saved,
+            kgInventory: repairedInventories.kgInventory,
+            lbInventory: repairedInventories.lbInventory,
+            defaultKgInventory: DEFAULT_KG_INVENTORY,
+            defaultLbInventory: DEFAULT_LB_INVENTORY,
+          });
 
-          if (repairedInventories.repaired) {
+          setKgPresetsState(resolvedPresets.kgPresets);
+          setLbPresetsState(resolvedPresets.lbPresets);
+          setKgActivePresetIdState(resolvedPresets.kgActivePresetId);
+          setLbActivePresetIdState(resolvedPresets.lbActivePresetId);
+
+          if (repairedInventories.repaired || resolvedPresets.repaired) {
             await AsyncStorage.setItem(
               STORAGE_KEY,
               JSON.stringify({
                 ...saved,
-                kgInventory: repairedInventories.kgInventory,
-                lbInventory: repairedInventories.lbInventory,
+                kgInventory: resolvedPresets.kgInventory,
+                lbInventory: resolvedPresets.lbInventory,
+                kgPresets: resolvedPresets.kgPresets,
+                lbPresets: resolvedPresets.lbPresets,
+                kgActivePresetId: resolvedPresets.kgActivePresetId,
+                lbActivePresetId: resolvedPresets.lbActivePresetId,
               })
             );
             skipInitialInventoryPersistWrites.current = 2;
@@ -217,11 +280,22 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
               defaultKgBarWeight: DEFAULT_KG_BAR_WEIGHT,
               defaultLbBarWeight: DEFAULT_LB_BAR_WEIGHT,
             });
+            const resolvedPresets = resolveInventoryPresets({
+              saved: {},
+              kgInventory: v2Migrated.kgInventory,
+              lbInventory: v2Migrated.lbInventory,
+              defaultKgInventory: DEFAULT_KG_INVENTORY,
+              defaultLbInventory: DEFAULT_LB_INVENTORY,
+            });
             const v2 = {
               unit: v2Migrated.unit,
               barWeight: v2Migrated.barWeight,
-              kgInventory: v2Migrated.kgInventory,
-              lbInventory: v2Migrated.lbInventory,
+              kgInventory: resolvedPresets.kgInventory,
+              lbInventory: resolvedPresets.lbInventory,
+              kgPresets: resolvedPresets.kgPresets,
+              lbPresets: resolvedPresets.lbPresets,
+              kgActivePresetId: resolvedPresets.kgActivePresetId,
+              lbActivePresetId: resolvedPresets.lbActivePresetId,
             };
             await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(v2));
             await AsyncStorage.removeItem(STORAGE_KEY_V1);
@@ -231,8 +305,10 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
             const defaultTargets = defaultTargetInputs(v2.unit, v2.barWeight);
             setTargetInputKgState(defaultTargets.kg);
             setTargetInputLbState(defaultTargets.lb);
-            setKgInventoryState(v2.kgInventory);
-            setLbInventoryState(v2.lbInventory);
+            setKgPresetsState(resolvedPresets.kgPresets);
+            setLbPresetsState(resolvedPresets.lbPresets);
+            setKgActivePresetIdState(resolvedPresets.kgActivePresetId);
+            setLbActivePresetIdState(resolvedPresets.lbActivePresetId);
           } catch {}
         }
       }
@@ -240,25 +316,27 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const persist = useCallback(
-    (patch: Partial<{ unit: Unit; barWeight: number; targetInputKg: string; targetInputLb: string; kgInventory: PlateEntry[]; lbInventory: PlateEntry[]; appearance: AppearanceMode; plateColorMode: PlateColorMode; plateColorBase: string; prAlgorithms: PRAlgorithm[]; prReps: number }>) => {
-      AsyncStorage.getItem(STORAGE_KEY).then((raw) => {
-        const current = raw ? JSON.parse(raw) : {};
-        AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ ...current, ...patch }));
-      });
-    },
-    []
-  );
+  const persist = useCallback((patch: PersistPatch) => {
+    AsyncStorage.getItem(STORAGE_KEY).then((raw) => {
+      const current = raw ? JSON.parse(raw) : {};
+      AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ ...current, ...patch }));
+    });
+  }, []);
 
-  // Persist inventory changes after the initial load to avoid overwriting saved data
+  // Persist inventory mirrors after the initial load to avoid overwriting saved data
   useEffect(() => {
     if (!loaded) return;
     if (skipInitialInventoryPersistWrites.current > 0) {
       skipInitialInventoryPersistWrites.current -= 1;
       return;
     }
-    persist({ kgInventory });
-  }, [kgInventory, loaded, persist]);
+    const active = findPreset(kgPresets, kgActivePresetId);
+    persist({
+      kgPresets,
+      kgActivePresetId: active.id,
+      kgInventory: cloneAndSortInventory(active.plates),
+    });
+  }, [kgPresets, kgActivePresetId, loaded, persist]);
 
   useEffect(() => {
     if (!loaded) return;
@@ -266,8 +344,13 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
       skipInitialInventoryPersistWrites.current -= 1;
       return;
     }
-    persist({ lbInventory });
-  }, [lbInventory, loaded, persist]);
+    const active = findPreset(lbPresets, lbActivePresetId);
+    persist({
+      lbPresets,
+      lbActivePresetId: active.id,
+      lbInventory: cloneAndSortInventory(active.plates),
+    });
+  }, [lbPresets, lbActivePresetId, loaded, persist]);
 
   const setUnit = useCallback((u: Unit) => {
     const defaultBar = u === "kg" ? DEFAULT_KG_BAR_WEIGHT : DEFAULT_LB_BAR_WEIGHT;
@@ -341,36 +424,82 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
     persist({ prAlgorithms: normalized });
   }, [persist]);
 
-  const applyToUnitInventory = useCallback((updater: (prev: PlateEntry[]) => PlateEntry[]) => {
+  const selectPreset = useCallback(
+    (id: string) => {
+      const next = findPreset(presets, id);
+      if (unit === "kg") {
+        setKgActivePresetIdState(next.id);
+      } else {
+        setLbActivePresetIdState(next.id);
+      }
+    },
+    [unit, presets],
+  );
+
+  const createPreset = useCallback(
+    (name: string) => {
+      const trimmed = name.trim();
+      if (!trimmed) return;
+      const defaultPreset = findPreset(presets, DEFAULT_PRESET_ID);
+      const next = createUserPreset(trimmed, defaultPreset.plates);
+      if (unit === "kg") {
+        setKgPresetsState((prev) => [...prev, next]);
+        setKgActivePresetIdState(next.id);
+      } else {
+        setLbPresetsState((prev) => [...prev, next]);
+        setLbActivePresetIdState(next.id);
+      }
+    },
+    [unit, presets],
+  );
+
+  const deleteActivePreset = useCallback(() => {
+    if (activePreset.isDefault) return;
     if (unit === "kg") {
-      setKgInventoryState((prev) => updater(prev));
+      setKgPresetsState((prev) => prev.filter((p) => p.id !== activePreset.id));
+      setKgActivePresetIdState(DEFAULT_PRESET_ID);
     } else {
-      setLbInventoryState((prev) => updater(prev));
+      setLbPresetsState((prev) => prev.filter((p) => p.id !== activePreset.id));
+      setLbActivePresetIdState(DEFAULT_PRESET_ID);
     }
-  }, [unit]);
+  }, [unit, activePreset]);
+
+  const applyToActivePreset = useCallback(
+    (updater: (prev: PlateEntry[]) => PlateEntry[]) => {
+      if (activePreset.isDefault) return;
+
+      const updateList = (prev: InventoryPreset[]) =>
+        prev.map((preset) => {
+          if (preset.id !== activePreset.id || preset.isDefault) return preset;
+          return {
+            ...preset,
+            plates: updater(preset.plates),
+          };
+        });
+
+      if (unit === "kg") {
+        setKgPresetsState(updateList);
+      } else {
+        setLbPresetsState(updateList);
+      }
+    },
+    [unit, activePreset],
+  );
 
   const updatePlateQuantity = useCallback((weight: number, quantity: number) => {
-    applyToUnitInventory((prev) => prev.map((p) => (p.weight === weight ? { ...p, quantity } : p)));
-  }, [applyToUnitInventory]);
+    applyToActivePreset((prev) => prev.map((p) => (p.weight === weight ? { ...p, quantity } : p)));
+  }, [applyToActivePreset]);
 
   const addPlate = useCallback((weight: number) => {
-    applyToUnitInventory((prev) => {
+    applyToActivePreset((prev) => {
       if (prev.some((p) => p.weight === weight)) return prev;
       return [...prev, { weight, quantity: 2 }].sort((a, b) => b.weight - a.weight);
     });
-  }, [applyToUnitInventory]);
+  }, [applyToActivePreset]);
 
   const removePlate = useCallback((weight: number) => {
-    applyToUnitInventory((prev) => prev.filter((p) => p.weight !== weight));
-  }, [applyToUnitInventory]);
-
-  const resetInventory = useCallback(() => {
-    if (unit === "kg") {
-      setKgInventoryState(DEFAULT_KG_INVENTORY);
-    } else {
-      setLbInventoryState(DEFAULT_LB_INVENTORY);
-    }
-  }, [unit]);
+    applyToActivePreset((prev) => prev.filter((p) => p.weight !== weight));
+  }, [applyToActivePreset]);
 
   const effectiveTarget = useMemo(() => {
     const num = parseFloat(targetInput);
@@ -394,10 +523,15 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
       setBarWeight,
       inventory,
       maxSupportedWeight,
+      presets,
+      activePreset,
+      isDefaultPreset,
+      selectPreset,
+      createPreset,
+      deleteActivePreset,
       updatePlateQuantity,
       addPlate,
       removePlate,
-      resetInventory,
       result,
       appearance,
       setAppearance,
@@ -410,7 +544,36 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
       prReps,
       setPRReps,
     }),
-    [unit, setUnit, targetInput, setTargetInput, barWeight, setBarWeight, inventory, maxSupportedWeight, updatePlateQuantity, addPlate, removePlate, resetInventory, result, appearance, setAppearance, plateColorMode, setPlateColorMode, plateColorBase, setPlateColorBase, prAlgorithms, setPRAlgorithms, prReps, setPRReps]
+    [
+      unit,
+      setUnit,
+      targetInput,
+      setTargetInput,
+      barWeight,
+      setBarWeight,
+      inventory,
+      maxSupportedWeight,
+      presets,
+      activePreset,
+      isDefaultPreset,
+      selectPreset,
+      createPreset,
+      deleteActivePreset,
+      updatePlateQuantity,
+      addPlate,
+      removePlate,
+      result,
+      appearance,
+      setAppearance,
+      plateColorMode,
+      setPlateColorMode,
+      plateColorBase,
+      setPlateColorBase,
+      prAlgorithms,
+      setPRAlgorithms,
+      prReps,
+      setPRReps,
+    ]
   );
 
   return (

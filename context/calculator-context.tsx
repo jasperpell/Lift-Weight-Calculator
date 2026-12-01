@@ -36,6 +36,7 @@ type Unit = "kg" | "lb";
 type AppearanceMode = "dark" | "light";
 
 interface CalculatorContextValue {
+  isLoaded: boolean;
   unit: Unit;
   setUnit: (u: Unit) => void;
   targetInput: string;
@@ -312,14 +313,17 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
           } catch {}
         }
       }
-      setLoaded(true);
-    });
+    }).catch(() => {
+      // Storage may be unavailable. Continue with defaults rather than keeping the splash visible.
+    }).finally(() => setLoaded(true));
   }, []);
 
   const persist = useCallback((patch: PersistPatch) => {
     AsyncStorage.getItem(STORAGE_KEY).then((raw) => {
       const current = raw ? JSON.parse(raw) : {};
-      AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ ...current, ...patch }));
+      return AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ ...current, ...patch }));
+    }).catch(() => {
+      // Keep the calculator usable if storage cannot be read or written.
     });
   }, []);
 
@@ -515,6 +519,7 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<CalculatorContextValue>(
     () => ({
+      isLoaded: loaded,
       unit,
       setUnit,
       targetInput,
@@ -545,6 +550,7 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
       setPRReps,
     }),
     [
+      loaded,
       unit,
       setUnit,
       targetInput,

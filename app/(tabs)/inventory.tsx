@@ -20,6 +20,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import Animated, {
   Layout,
+  LayoutAnimationConfig,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -517,6 +518,14 @@ function AnimatedHeightCard({
 const PRESET_SWITCH_WINDOW_MS = 600;
 
 export default function InventoryScreen() {
+  return (
+    <LayoutAnimationConfig skipEntering>
+      <InventoryContent />
+    </LayoutAnimationConfig>
+  );
+}
+
+function InventoryContent() {
   const insets = useSafeAreaInsets();
   const {
     unit,

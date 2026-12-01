@@ -15,11 +15,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import Animated, { FadeIn } from "react-native-reanimated";
 import { AnimatedNumber } from "@/components/AnimatedNumber";
 
 import { ColorPalette, getContrastTextColor } from "@/constants/colors";
-import { getTabBarFooterPadding } from "@/constants/layout";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
 import { DEV_MENU_LONG_PRESS_DELAY_MS, useDevMenuLongPress } from "@/hooks/useDevMenuLongPress";
@@ -32,6 +30,7 @@ import {
 import { BarbellVisual } from "@/components/BarbellVisual";
 import { PlateSelectorModal } from "@/components/PlateSelectorModal";
 import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
+import { ScreenFooter } from "@/components/ScreenFooter";
 import { promptTextInput } from "@/lib/native-prompt";
 
 function cleanWeightInput(text: string): string {
@@ -217,8 +216,6 @@ export default function CalculatorScreen() {
     });
   }, [setTargetInput, maxTargetInput]);
 
-  const footerPad = getTabBarFooterPadding(insets.bottom);
-
   return (
     <View style={styles.root}>
       <LinearGradient
@@ -228,7 +225,7 @@ export default function CalculatorScreen() {
       />
 
       <View style={[styles.content, { paddingTop: topPad + 20 }]}>
-        <Animated.View entering={FadeIn.duration(400)}>
+        <View>
           <View style={styles.headerRow}>
             <Text style={styles.heading}>Barbell</Text>
             <Pressable
@@ -249,7 +246,7 @@ export default function CalculatorScreen() {
               <Ionicons name="settings-outline" size={20} color={C.text} />
             </Pressable>
           </View>
-        </Animated.View>
+        </View>
 
         <View style={styles.barbellContainer}>
           <BarbellVisual
@@ -275,16 +272,22 @@ export default function CalculatorScreen() {
 
       </View>
 
-      <View style={[styles.targetFooter, { paddingBottom: footerPad }]}>
-        {Platform.OS === "ios" && (
-          <BlurView
-            intensity={80}
-            tint={C.blurTintUltraThin}
-            style={StyleSheet.absoluteFill}
-          />
-        )}
-        {C.isDark && <View style={[StyleSheet.absoluteFill, styles.footerOverlay]} />}
-        <View style={styles.footerBorderTop} />
+      <ScreenFooter
+        style={styles.targetFooter}
+        background={
+          <>
+            {Platform.OS === "ios" && (
+              <BlurView
+                intensity={80}
+                tint={C.blurTintUltraThin}
+                style={StyleSheet.absoluteFill}
+              />
+            )}
+            {C.isDark && <View style={[StyleSheet.absoluteFill, styles.footerOverlay]} />}
+            <View style={styles.footerBorderTop} />
+          </>
+        }
+      >
         <Text style={styles.targetFooterLabel}>Weight</Text>
         <View style={styles.targetInputRow}>
           {selectedIncrement !== null && (
@@ -357,7 +360,7 @@ export default function CalculatorScreen() {
             </Pressable>
           )}
         </View>
-      </View>
+      </ScreenFooter>
 
       <PlateSelectorModal
         visible={showPlateSelector}

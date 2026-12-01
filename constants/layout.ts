@@ -19,8 +19,8 @@ export function getTabBarFooterPadding(insetsBottom: number): number {
     return 60;
   }
   if (isLiquidGlassAvailable()) {
-    // iOS 18 NativeTabs floating tab bar pill sits near insetsBottom + 28px.
-    // Setting padding to insetsBottom + 18px places footer controls ~4px above the floating pill.
+    // Extra space above the native tab bar. ScreenFooter applies the bottom
+    // safe-area inset natively, so it passes zero here to avoid counting it twice.
     return insetsBottom + 18;
   }
   if (Platform.OS === "ios") {

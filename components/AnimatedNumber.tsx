@@ -9,7 +9,7 @@ import {
   foregroundStyle,
 } from '@expo/ui/swift-ui/modifiers';
 import { useEffect, useRef } from 'react';
-import { StyleProp, ViewStyle } from 'react-native';
+import { Platform, StyleProp, StyleSheet, Text as RNText, View, ViewStyle } from 'react-native';
 import { useTheme } from '@/hooks/useTheme';
 
 type AnimatedNumberProps = {
@@ -22,7 +22,6 @@ type AnimatedNumberProps = {
   minWidth?: number;
 };
 
-// Must be rendered inside a SwiftUI tree (a Host).
 export function AnimatedNumber({
   value,
   size = 84,
@@ -37,6 +36,8 @@ export function AnimatedNumber({
   const numValue = typeof value === 'string' ? parseFloat(value) || 0 : (typeof value === 'number' && !isNaN(value) ? value : 0);
   const previousValue = useRef(numValue);
   const countsDown = numValue < previousValue.current;
+  const formattedValue = numValue.toLocaleString('en-US');
+  const isIOS = Platform.OS === 'ios';
 
   useEffect(() => {
     previousValue.current = numValue;
@@ -51,10 +52,33 @@ export function AnimatedNumber({
   ];
 
   return (
-    <Host matchContents style={style}>
-      <Text modifiers={[...modifiers, frame({ minWidth: minWidth ?? size * 3, alignment: frameAlignment })]}>
-        {numValue.toLocaleString('en-US')}
-      </Text>
-    </Host>
+    <View style={[{ minWidth: minWidth ?? size * 3 }, style]}>
+      {/* Reserve the footprint in Yoga's first pass; SwiftUI measures asynchronously. */}
+      <RNText
+        accessible={!isIOS}
+        accessibilityElementsHidden={isIOS}
+        importantForAccessibility={isIOS ? 'no-hide-descendants' : 'auto'}
+        allowFontScaling={false}
+        numberOfLines={1}
+        style={{
+          fontSize: size,
+          lineHeight: Math.ceil(size * 1.2),
+          fontWeight: '700',
+          fontVariant: ['tabular-nums'],
+          color: textColor,
+          textAlign: frameAlignment === 'leading' ? 'left' : 'center',
+          opacity: isIOS ? 0 : 1,
+        }}
+      >
+        {formattedValue}
+      </RNText>
+      {isIOS && (
+        <Host style={StyleSheet.absoluteFill} ignoreSafeArea="all" pointerEvents="none">
+          <Text modifiers={[...modifiers, frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: frameAlignment })]}>
+            {formattedValue}
+          </Text>
+        </Host>
+      )}
+    </View>
   );
 }

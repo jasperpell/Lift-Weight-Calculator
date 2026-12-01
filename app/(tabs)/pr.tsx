@@ -16,11 +16,9 @@ import { BlurView } from "expo-blur";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import Animated, { FadeIn } from "react-native-reanimated";
 import { AnimatedNumber } from "@/components/AnimatedNumber";
 
 import { ColorPalette, getContrastTextColor } from "@/constants/colors";
-import { getTabBarFooterPadding } from "@/constants/layout";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
 import { DEV_MENU_LONG_PRESS_DELAY_MS, useDevMenuLongPress } from "@/hooks/useDevMenuLongPress";
@@ -28,6 +26,7 @@ import { calculatePR, getPRAlgorithmValue, PR_ALGORITHM_LABELS, PR_ALGORITHMS } 
 import { promptTextInput } from "@/lib/native-prompt";
 import { ScreenTopShadow } from "@/components/ScreenTopShadow";
 import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
+import { ScreenFooter } from "@/components/ScreenFooter";
 
 // Enable LayoutAnimation on Android
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
@@ -115,7 +114,6 @@ export default function PRScreen() {
   const settingsLongPressHandlers = useDevMenuLongPress(handleSettingsPress);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
-  const footerPad = getTabBarFooterPadding(insets.bottom);
 
   const weightNum = parseFloat(targetInput);
   const hasValidInput = !isNaN(weightNum) && weightNum >= MIN_WEIGHT && prReps >= MIN_REPS;
@@ -173,7 +171,7 @@ export default function PRScreen() {
       />
 
       <View style={[styles.content, { paddingTop: topPad + 20 }]}>
-        <Animated.View entering={FadeIn.duration(400)}>
+        <View>
           <View style={styles.headerRow}>
             <Text style={styles.screenTitle}>PR</Text>
             <View style={styles.headerActions}>
@@ -195,10 +193,10 @@ export default function PRScreen() {
               </Pressable>
             </View>
           </View>
-        </Animated.View>
+        </View>
 
         <View style={styles.centerContainer}>
-          <Animated.View entering={FadeIn.duration(400)} style={styles.resultContent}>
+          <View style={styles.resultContent}>
             <Text style={styles.resultLabel}>Estimated 1RM</Text>
             {prResult ? (
               <View style={styles.resultValueContainer}>
@@ -213,19 +211,25 @@ export default function PRScreen() {
             ) : (
               <Text style={styles.resultPlaceholder}>—</Text>
             )}
-          </Animated.View>
+          </View>
         </View>
       </View>
 
       <ScreenTopShadow topInset={topPad} />
 
       {/* Bottom input footer — mirrors the barbell screen's targetFooter */}
-      <View style={[styles.inputFooter, { paddingBottom: footerPad }]}>
-        {Platform.OS === "ios" && (
-          <BlurView intensity={80} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
-        )}
-        {C.isDark && <View style={[StyleSheet.absoluteFill, styles.footerOverlay]} />}
-        <View style={styles.footerBorderTop} />
+      <ScreenFooter
+        style={styles.inputFooter}
+        background={
+          <>
+            {Platform.OS === "ios" && (
+              <BlurView intensity={80} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
+            )}
+            {C.isDark && <View style={[StyleSheet.absoluteFill, styles.footerOverlay]} />}
+            <View style={styles.footerBorderTop} />
+          </>
+        }
+      >
 
         {/* Weight Lifted row */}
         <Text style={styles.footerLabel}>Weight Lifted</Text>
@@ -287,7 +291,7 @@ export default function PRScreen() {
             <Text style={[styles.adjBtnLabel, prReps >= MAX_REPS && { opacity: 0.4 }]}>1</Text>
           </Pressable>
         </View>
-      </View>
+      </ScreenFooter>
 
       <SettingsBottomSheet visible={showSettings} onClose={() => setShowSettings(false)} page="pr" />
 

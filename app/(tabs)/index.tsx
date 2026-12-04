@@ -1,4 +1,4 @@
-import React, { useRef, useCallback, useState, useMemo } from "react";
+import React, { useRef, useCallback, useState, useMemo, useEffect } from "react";
 import {
   View,
   Text,
@@ -13,6 +13,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import { BlurView } from "expo-blur";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect } from "expo-router";
+import Constants from "expo-constants";
+import * as StoreReview from "expo-store-review";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { AnimatedNumber } from "@/components/AnimatedNumber";
@@ -32,6 +34,7 @@ import { PlateSelectorModal } from "@/components/PlateSelectorModal";
 import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
 import { ScreenFooter } from "@/components/ScreenFooter";
 import { promptTextInput } from "@/lib/native-prompt";
+import { shouldRequestReview } from "@/lib/review-prompt";
 
 function cleanWeightInput(text: string): string {
   return text.split('.')[0].replace(/[^0-9]/g, "");
@@ -49,13 +52,21 @@ export default function CalculatorScreen() {
     result,
     plateColorMode,
     plateColorBase,
+    reviewPromptState,
+    recordSuccessfulCalculation,
+    markReviewPromptRequested,
   } = useCalculator();
   const C = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
   const inputRef = useRef<TextInput>(null);
   const [showPlateSelector, setShowPlateSelector] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [showTargetPrompt, setShowTargetPrompt] = useState(false);
+  const [showWeightErrorAlert, setShowWeightErrorAlert] = useState(false);
   const [isFocused, setIsFocused] = useState(true);
+  const [isTargetInputFocused, setIsTargetInputFocused] = useState(false);
+  const [reviewCheckPending, setReviewCheckPending] = useState(false);
+  const reviewRequestInFlight = useRef(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -72,6 +83,87 @@ export default function CalculatorScreen() {
   const settingsLongPressHandlers = useDevMenuLongPress(handleSettingsPress);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
+
+  const completeTargetCalculation = useCallback(
+    (target: string | number) => {
+      const targetWeight = typeof target === "number" ? target : parseFloat(target);
+      if (!Number.isFinite(targetWeight) || targetWeight <= 0) return;
+      const completed = calculate(
+        targetWeight,
+        barWeight,
+        inventory,
+        maxSupportedWeight,
+        unit,
+        plateColorMode,
+        plateColorBase,
+      );
+      if (!completed.success || completed.plates.length === 0) return;
+      recordSuccessfulCalculation();
+      setReviewCheckPending(true);
+    },
+    [
+      barWeight,
+      inventory,
+      maxSupportedWeight,
+      unit,
+      plateColorMode,
+      plateColorBase,
+      recordSuccessfulCalculation,
+    ],
+  );
+
+  useEffect(() => {
+    if (!reviewCheckPending || !isFocused) return;
+    if (
+      showSettings ||
+      showPlateSelector ||
+      showTargetPrompt ||
+      showWeightErrorAlert ||
+      isTargetInputFocused
+    ) return;
+    if (Platform.OS !== "ios" || !shouldRequestReview(reviewPromptState)) {
+      setReviewCheckPending(false);
+      return;
+    }
+
+    let active = true;
+    const timeout = setTimeout(() => {
+      if (reviewRequestInFlight.current) return;
+      reviewRequestInFlight.current = true;
+      void (async () => {
+        try {
+          const isAvailable = await StoreReview.isAvailableAsync();
+          if (!active) return;
+          if (!isAvailable) {
+            setReviewCheckPending(false);
+            return;
+          }
+          markReviewPromptRequested(Constants.expoConfig?.version ?? "unknown");
+          setReviewCheckPending(false);
+          await StoreReview.requestReview();
+        } catch {
+          if (active) setReviewCheckPending(false);
+        } finally {
+          reviewRequestInFlight.current = false;
+        }
+      })();
+    }, 750);
+
+    return () => {
+      active = false;
+      clearTimeout(timeout);
+    };
+  }, [
+    isFocused,
+    isTargetInputFocused,
+    markReviewPromptRequested,
+    reviewCheckPending,
+    reviewPromptState,
+    showTargetPrompt,
+    showWeightErrorAlert,
+    showPlateSelector,
+    showSettings,
+  ]);
 
   const selectedIncrement = useMemo(() => {
     return (
@@ -157,8 +249,9 @@ export default function CalculatorScreen() {
       if (!canSelectPlateWeight(weight)) return;
       const next = Math.min(maxTargetInput, effectiveTarget + weight * 2);
       setTargetInput(String(next));
+      completeTargetCalculation(next);
     },
-    [canSelectPlateWeight, maxTargetInput, effectiveTarget, setTargetInput],
+    [canSelectPlateWeight, maxTargetInput, effectiveTarget, setTargetInput, completeTargetCalculation],
   );
 
   const adjust = useCallback(
@@ -174,8 +267,9 @@ export default function CalculatorScreen() {
       }
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       setTargetInput(next.toString());
+      completeTargetCalculation(next);
     },
-    [selectedIncrement, targetInput, barWeight, setTargetInput, unit, inventory, maxSupportedWeight, maxTargetInput]
+    [selectedIncrement, targetInput, barWeight, setTargetInput, unit, inventory, maxSupportedWeight, maxTargetInput, completeTargetCalculation]
   );
 
   const handleInputChange = useCallback(
@@ -201,20 +295,36 @@ export default function CalculatorScreen() {
       return;
     }
 
+    setShowTargetPrompt(true);
     promptTextInput({
       title: "Target Weight",
       keyboardType: "decimal-pad",
+      onCancel: () => setShowTargetPrompt(false),
       onSubmit: (text) => {
+        setShowTargetPrompt(false);
         const clean = cleanWeightInput(text);
         const numericValue = parseFloat(clean);
         if (clean && !Number.isNaN(numericValue) && numericValue > 0 && numericValue <= maxTargetInput) {
           setTargetInput(clean);
+          completeTargetCalculation(clean);
         } else {
-          Alert.alert("Invalid weight", `Please enter a number greater than zero${maxTargetInput > 0 ? ` and no more than ${maxTargetInput}` : ""}.`);
+          setShowWeightErrorAlert(true);
+          Alert.alert(
+            "Invalid weight",
+            `Please enter a number greater than zero${maxTargetInput > 0 ? ` and no more than ${maxTargetInput}` : ""}.`,
+            [{ text: "OK", onPress: () => setShowWeightErrorAlert(false) }],
+            { onDismiss: () => setShowWeightErrorAlert(false) },
+          );
         }
       },
     });
-  }, [setTargetInput, maxTargetInput]);
+  }, [setTargetInput, maxTargetInput, completeTargetCalculation]);
+
+  const handleTargetInputSubmit = useCallback(() => {
+    completeTargetCalculation(targetInput);
+    setIsTargetInputFocused(false);
+    Keyboard.dismiss();
+  }, [completeTargetCalculation, targetInput]);
 
   return (
     <View style={styles.root}>
@@ -328,7 +438,9 @@ export default function CalculatorScreen() {
                 placeholder="0"
                 placeholderTextColor={C.textTertiary}
                 returnKeyType="done"
-                onSubmitEditing={() => Keyboard.dismiss()}
+                onSubmitEditing={handleTargetInputSubmit}
+                onFocus={() => setIsTargetInputFocused(true)}
+                onBlur={() => setIsTargetInputFocused(false)}
                 selectTextOnFocus
               />
             ) : (

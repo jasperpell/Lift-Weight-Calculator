@@ -73,7 +73,7 @@ test("malformed saved fields are repaired without trusting invalid counters", ()
   const repaired = normalizeReviewPromptState(
     {
       successfulCalculations: -1,
-      usageDays: ["2026-01-01", "bad", "2026-01-01"],
+      usageDays: ["2026-01-01", "bad", "2026-02-30", "2026-01-01"],
       installDate: "not a date",
       lastPromptDate: "not a date",
       lastPromptVersion: 4,

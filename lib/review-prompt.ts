@@ -14,6 +14,13 @@ function isValidDate(value: unknown): value is string {
   return typeof value === "string" && Number.isFinite(Date.parse(value));
 }
 
+function isValidDayKey(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(year, month - 1, day);
+  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+}
+
 function localDayKey(date: Date): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -46,9 +53,7 @@ export function normalizeReviewPromptState(
         ? saved.successfulCalculations
         : 0,
     usageDays: Array.isArray(saved.usageDays)
-      ? [...new Set(saved.usageDays.filter((day): day is string =>
-          typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day),
-        ))]
+      ? [...new Set(saved.usageDays.filter(isValidDayKey))]
       : [],
     installDate: isValidDate(saved.installDate) ? saved.installDate : fallback.installDate,
     lastPromptDate: isValidDate(saved.lastPromptDate) ? saved.lastPromptDate : null,

@@ -33,7 +33,13 @@ yarn-error.*
 *.pem
 
 # local env files
-.env*.local
+.env
+.env.*
+!.env.example
+
+# Replit local config. .replit was committed early and later removed.
+.replit
+replit.nix
 
 # typescript
 *.tsbuildinfo
@@ -41,5 +47,3 @@ yarn-error.*
 
 server_dist/
 static-build/
-
-.env

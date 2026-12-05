@@ -3,7 +3,7 @@ function collectDeploymentDomains(): Set<string> {
 
   const deploymentDomains = process.env.DEPLOYMENT_DOMAINS ?? process.env.REPLIT_DOMAINS;
   if (deploymentDomains) {
-    deploymentDomains.split(",").forEach((domain) => {
+    deploymentDomains.split(",").forEach((domain: string) => {
       const trimmed = domain.trim().toLowerCase();
       if (trimmed) allowedHosts.add(trimmed);
     });

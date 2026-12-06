@@ -1,18 +1,24 @@
+<p align="center">
+  <img src="assets/images/splash-icon.png" alt="The Barbell Calculator app icon" width="128" />
+</p>
+
 # The Barbell Calculator
 
 A free, no-ads iPhone app that shows which plates to load for a target barbell weight, and estimates a one-rep max.
 
 [![Download on the App Store](https://tools.applemediaservices.com/api/badges/download-on-the-app-store/black/en-us?size=250x83)](https://apps.apple.com/us/app/the-barbell-calculator/id6760909735)
 
-<p align="center">
-  <img src="assets/images/icon.png" alt="The Barbell Calculator app icon" width="128" />
-</p>
-
-[View on the App Store](https://apps.apple.com/us/app/the-barbell-calculator/id6760909735)
-
 **Version 1.0.4** · Health & Fitness · English · iPhone, iOS 16.4 or later · © 2026 Aiden Pell
 
-Version 1.0 shipped on the US App Store on May 1, 2026. The current listing is 1.0.4, the same version as `app.json` and `package.json` (iOS build number 10). That release adds saved plate combinations for different gyms. Images in this repo are the app icon, the Android adaptive icon, and the splash icon under `assets/`.
+Version 1.0 shipped on the US App Store on May 1, 2026. The current listing is 1.0.4, the same version as `app.json` and `package.json` (iOS build number 10). That release adds saved plate combinations for different gyms.
+
+## Screenshots
+
+<p align="center">
+  <a href="assets/screenshots/barbell.webp"><img src="assets/screenshots/barbell.webp" alt="Barbell tab showing the plates needed to load 200 lb" width="32%" /></a>
+  <a href="assets/screenshots/pr.webp"><img src="assets/screenshots/pr.webp" alt="PR tab estimating a 168 lb one-rep max from 135 lb for 8 reps" width="32%" /></a>
+  <a href="assets/screenshots/inventory.webp"><img src="assets/screenshots/inventory.webp" alt="Inventory tab showing editable counts for each plate weight" width="32%" /></a>
+</p>
 
 ## What it does
 

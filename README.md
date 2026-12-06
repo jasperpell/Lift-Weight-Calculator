@@ -50,7 +50,7 @@ The App Store listing describes it as free, with no ads and no account. Bar weig
 - `expo-observe`, configured in the root layout, and the `expo-insights` dependency
 - Express 5, for the web and static-hosting path
 
-`app.json` enables the React Native New Architecture and the React compiler experiment. The iOS bundle identifier is `app.replit.barbellcalculator`. The Android package is `com.barbellcalculator.app`.
+`app.json` enables the React Native New Architecture and the React compiler experiment. The iOS bundle identifier is `app.replit.barbellcalculator`.
 
 ## Architecture
 
@@ -72,7 +72,7 @@ Where liquid glass is available, the tab bar uses Expo Router native tabs. Other
 
 `server/` is a separate Node process. It serves a landing page, a static Expo web build, and `GET /api/health`. Plate math stays on the device in `lib/calculator.ts`. Host checks for the landing page live in `server/host-validation.ts`.
 
-`modules/lift-calculator-native` is an Expo module scaffold: TypeScript entry files and the Expo template license. App screens calculate with `lib/calculator.ts`. Generated `ios/` and `android/` projects are gitignored and created locally by Expo prebuild or `expo run`.
+`modules/lift-calculator-native` is an Expo module scaffold: TypeScript entry files and the Expo template license. App screens calculate with `lib/calculator.ts`. The generated `ios/` project is gitignored and created locally by Expo prebuild or `expo run:ios`.
 
 ## Run it locally
 
@@ -93,14 +93,6 @@ npm run ios
 
 That script is `expo run:ios`.
 
-The Android device script is written for Windows and Android Studio:
-
-```bash
-npm run dev:android
-```
-
-It runs `scripts/setup-android.ps1`, then `npx expo run:android --device`.
-
 ### Checks
 
 ```bash
@@ -120,7 +112,7 @@ eas build --platform ios --profile production
 eas submit --platform ios --profile production --latest
 ```
 
-`eas.json` also has a `development` profile (internal distribution, Android APK) and an Android production profile. The shipped product is the iPhone app on the US App Store.
+`eas.json` also has a `development` profile for internal distribution. The shipped product is the iPhone app on the US App Store.
 
 ## Privacy
 

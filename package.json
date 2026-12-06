@@ -2,6 +2,7 @@
   "name": "expo-app",
   "main": "expo-router/entry",
   "version": "1.0.4",
+  "license": "MIT",
   "scripts": {
     "expo:dev": "npx expo start --localhost",
     "server:dev": "cross-env NODE_ENV=development tsx server/main.ts",

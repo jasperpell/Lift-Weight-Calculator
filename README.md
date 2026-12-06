@@ -128,4 +128,4 @@ Implementation was AI-assisted. Commits in this history are from Aiden (git auth
 
 ## License
 
-This repository does not have a license yet. `modules/lift-calculator-native/LICENSE` is the MIT license from the Expo module template and covers that scaffold.
+This project is licensed under the [MIT License](LICENSE). The Expo module scaffold retains its [original MIT license and copyright notice](modules/lift-calculator-native/LICENSE).

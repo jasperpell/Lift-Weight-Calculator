@@ -199,6 +199,76 @@ export function getMaxSupportedTotalWeight(inventory: PlateEntry[], barWeight: n
   return barWeight + maxPerSide * 2;
 }
 
+const PLATE_WEIGHT_SCALE = 1000;
+
+function decimalPlaces(value: number): number {
+  const [digits, exponent = "0"] = value.toString().split("e");
+  return Math.max(0, (digits.split(".")[1]?.length ?? 0) - Number(exponent));
+}
+
+function scaledEpsilon(value: number): number {
+  return Math.max(1, Math.abs(value)) * Number.EPSILON * 4;
+}
+
+type PlateLoad = {
+  plateCount: number;
+  plate?: PlateEntry;
+  previous?: PlateLoad;
+};
+
+function findBestPlateLoad(plates: PlateEntry[], perSide: number): PlateLoad {
+  // Search integer weight units derived from this preset, rather than summing
+  // fractional values as floats. Use conservative rounding for inputs beyond
+  // nine decimal places so a suggested load cannot overshoot the target.
+  const precision = plates.reduce(
+    (max, plate) => Math.max(max, Math.min(9, decimalPlaces(plate.weight))),
+    3,
+  );
+  const scale = 10 ** precision;
+  const scaledTarget = perSide * scale;
+  const target = Math.floor(scaledTarget + scaledEpsilon(scaledTarget));
+  const empty: PlateLoad = { plateCount: 0 };
+  let reachable = new Map<number, PlateLoad>([[0, empty]]);
+  let best = 0;
+
+  for (const plate of plates) {
+    const scaledWeight = plate.weight * scale;
+    const weight = Math.ceil(scaledWeight - scaledEpsilon(scaledWeight));
+    if (weight <= 0 || weight > target) continue;
+
+    // Read only from the previous denomination's states so this pass cannot
+    // select more plates of this weight than the inventory allows.
+    const next = new Map(reachable);
+    for (const [subtotal, load] of reachable) {
+      const limit = Math.min(
+        plate.quantity,
+        MAX_PLATES_PER_SIDE - load.plateCount,
+        Math.floor((target - subtotal) / weight),
+      );
+      for (let count = 1; count <= limit; count++) {
+        const total = subtotal + count * weight;
+        const plateCount = load.plateCount + count;
+        const existing = next.get(total);
+        // At the same weight, fewer plates leave more room for later choices.
+        if (!existing || plateCount < existing.plateCount) {
+          next.set(total, {
+            plateCount,
+            plate: { weight: plate.weight, quantity: count },
+            previous: load,
+          });
+          best = Math.max(best, total);
+        }
+      }
+    }
+    reachable = next;
+
+    // An exact result with one plate per side cannot be improved.
+    if (best === target && reachable.get(best)?.plateCount === 1) break;
+  }
+
+  return reachable.get(best) ?? empty;
+}
+
 export function calculate(
   targetTotal: number,
   barWeight: number,
@@ -250,52 +320,37 @@ export function calculate(
   const colorMap = getColorMap(allWeights, plateColorMode, plateColorBase);
 
   const sorted = inventory
-    .filter((p) => p.quantity > 0 && p.weight > 0)
+    .map((plate) => ({
+      weight: plate.weight,
+      quantity: getAvailableCountPerSide(plate.quantity),
+    }))
+    .filter((plate) => Number.isFinite(plate.weight) && plate.weight > 0 && plate.quantity > 0)
     .sort((a, b) => b.weight - a.weight);
 
-  let remaining = Math.round(perSide * 1000) / 1000;
+  const load = findBestPlateLoad(sorted, perSide);
   const usedPlates: PlateResult[] = [];
-
-  for (const plate of sorted) {
-    if (remaining <= PLATE_CALC_TOLERANCE) break;
-    const maxCount = Math.floor(remaining / plate.weight + 0.0001);
-    const count = Math.min(maxCount, getAvailableCountPerSide(plate.quantity));
-    if (count > 0) {
-      remaining = Math.round((remaining - count * plate.weight) * 1000) / 1000;
-      usedPlates.push({
-        weight: plate.weight,
-        count,
-        color: colorMap[plate.weight] ?? "#64748B",
-      });
-    }
+  for (let item: PlateLoad | undefined = load; item?.plate; item = item.previous) {
+    usedPlates.push({
+      weight: item.plate.weight,
+      count: item.plate.quantity,
+      color: colorMap[item.plate.weight] ?? "#64748B",
+    });
   }
-
-  const leftover = Math.round(remaining * 1000) / 1000;
-
-  usedPlates.sort((a, b) => b.weight - a.weight);
+  usedPlates.reverse();
+  const loadWeight = usedPlates.reduce((sum, { weight, count }) => sum + weight * count, 0);
+  const leftover = Math.round(Math.max(0, perSide - loadWeight) * PLATE_WEIGHT_SCALE) / PLATE_WEIGHT_SCALE;
 
   if (leftover > PLATE_CALC_TOLERANCE) {
-    const shortBy = Math.round(leftover * 2 * 1000) / 1000;
-    const closest = Math.round((targetTotal - leftover * 2) * 1000) / 1000;
+    const shortBy = Math.round((perSide - loadWeight) * 2 * PLATE_WEIGHT_SCALE) / PLATE_WEIGHT_SCALE;
+    const totalWeight = barWeight + loadWeight * 2;
+    const closest = Math.round(totalWeight * PLATE_WEIGHT_SCALE) / PLATE_WEIGHT_SCALE;
     return {
       success: false,
-      perSideWeight: perSide - leftover,
-      totalWeight: targetTotal - leftover * 2,
+      perSideWeight: loadWeight,
+      totalWeight,
       plates: usedPlates,
       leftover,
       errorMessage: `Cannot reach ${targetTotal}${unit ? ` ${unit}` : ""} — ${shortBy}${unit ? ` ${unit}` : ""} short. Closest: ${closest}${unit ? ` ${unit}` : ""}`,
-    };
-  }
-
-  const totalPlatesPerSide = usedPlates.reduce((sum, p) => sum + p.count, 0);
-  if (totalPlatesPerSide > MAX_PLATES_PER_SIDE) {
-    return {
-      success: false,
-      perSideWeight: perSide,
-      totalWeight: targetTotal,
-      plates: usedPlates,
-      leftover: 0,
-      errorMessage: `Too many plates: ${totalPlatesPerSide} per side exceeds the maximum of ${MAX_PLATES_PER_SIDE}`,
     };
   }
 

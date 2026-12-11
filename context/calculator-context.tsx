@@ -31,6 +31,13 @@ import {
   resolveInventoryPresets,
   DEFAULT_PRESET_ID,
 } from "@/lib/storage-state";
+import {
+  ReviewPromptState,
+  createReviewPromptState,
+  markReviewPromptRequested as markReviewPromptRequestedState,
+  normalizeReviewPromptState,
+  recordSuccessfulCalculation as recordSuccessfulCalculationState,
+} from "@/lib/review-prompt";
 
 type Unit = "kg" | "lb";
 type AppearanceMode = "dark" | "light";
@@ -65,6 +72,9 @@ interface CalculatorContextValue {
   setPRAlgorithms: (a: PRAlgorithm[]) => void;
   prReps: number;
   setPRReps: (value: number | ((prev: number) => number)) => void;
+  reviewPromptState: ReviewPromptState;
+  recordSuccessfulCalculation: () => void;
+  markReviewPromptRequested: (version: string) => void;
 }
 
 const CalculatorContext = createContext<CalculatorContextValue | null>(null);
@@ -113,6 +123,7 @@ type PersistPatch = Partial<{
   plateColorBase: string;
   prAlgorithms: PRAlgorithm[];
   prReps: number;
+  reviewPrompt: ReviewPromptState;
 }>;
 
 /**
@@ -164,7 +175,11 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   const [plateColorBase, setPlateColorBaseState] = useState<string>(DEFAULT_PLATE_COLOR_BASE);
   const [prAlgorithms, setPRAlgorithmsState] = useState<PRAlgorithm[]>([...PR_ALGORITHMS]);
   const [prReps, setPRRepsState] = useState<number>(DEFAULT_PR_REPS);
+  const initialReviewPromptState = useRef(createReviewPromptState()).current;
+  const [reviewPromptState, setReviewPromptState] =
+    useState<ReviewPromptState>(initialReviewPromptState);
   const skipInitialInventoryPersistWrites = useRef(0);
+  const persistQueue = useRef<Promise<void>>(Promise.resolve());
 
   const presets = unit === "kg" ? kgPresets : lbPresets;
   const activePresetId = unit === "kg" ? kgActivePresetId : lbActivePresetId;
@@ -185,6 +200,9 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
       if (raw) {
         try {
           const saved = JSON.parse(raw);
+          setReviewPromptState(
+            normalizeReviewPromptState(saved.reviewPrompt, initialReviewPromptState),
+          );
           const savedUnit: Unit = (saved.unit === "kg" || saved.unit === "lb") ? saved.unit : "kg";
           const savedBarWeight: number =
             typeof saved.barWeight === "number"
@@ -291,6 +309,7 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
             const v2 = {
               unit: v2Migrated.unit,
               barWeight: v2Migrated.barWeight,
+              reviewPrompt: initialReviewPromptState,
               kgInventory: resolvedPresets.kgInventory,
               lbInventory: resolvedPresets.lbInventory,
               kgPresets: resolvedPresets.kgPresets,
@@ -311,6 +330,8 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
             setKgActivePresetIdState(resolvedPresets.kgActivePresetId);
             setLbActivePresetIdState(resolvedPresets.lbActivePresetId);
           } catch {}
+        } else {
+          setReviewPromptState(initialReviewPromptState);
         }
       }
     }).catch(() => {
@@ -319,13 +340,19 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const persist = useCallback((patch: PersistPatch) => {
-    AsyncStorage.getItem(STORAGE_KEY).then((raw) => {
+    persistQueue.current = persistQueue.current.then(async () => {
+      const raw = await AsyncStorage.getItem(STORAGE_KEY);
       const current = raw ? JSON.parse(raw) : {};
-      return AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ ...current, ...patch }));
+      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ ...current, ...patch }));
     }).catch(() => {
       // Keep the calculator usable if storage cannot be read or written.
     });
   }, []);
+
+  useEffect(() => {
+    if (!loaded) return;
+    persist({ reviewPrompt: reviewPromptState });
+  }, [loaded, persist, reviewPromptState]);
 
   // Persist inventory mirrors after the initial load to avoid overwriting saved data
   useEffect(() => {
@@ -385,6 +412,14 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
       persist({ prReps: value });
     }
   }, [persist]);
+
+  const recordSuccessfulCalculation = useCallback(() => {
+    setReviewPromptState((previous) => recordSuccessfulCalculationState(previous));
+  }, []);
+
+  const markReviewPromptRequested = useCallback((version: string) => {
+    setReviewPromptState((previous) => markReviewPromptRequestedState(previous, version));
+  }, []);
 
   const setBarWeight = useCallback((w: number) => {
     setBarWeightState(w);
@@ -548,6 +583,9 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
       setPRAlgorithms,
       prReps,
       setPRReps,
+      reviewPromptState,
+      recordSuccessfulCalculation,
+      markReviewPromptRequested,
     }),
     [
       loaded,
@@ -579,6 +617,9 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
       setPRAlgorithms,
       prReps,
       setPRReps,
+      reviewPromptState,
+      recordSuccessfulCalculation,
+      markReviewPromptRequested,
     ]
   );
 

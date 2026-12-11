@@ -185,11 +185,11 @@ test("getRemainingInventory omits fully used denominations", () => {
 
 test("getMaxSupportedTotalWeight uses the heaviest ten available plates", () => {
   const inventory = [
-    { weight: 45, quantity: 4 },
-    { weight: 35, quantity: 4 },
-    { weight: 25, quantity: 4 },
-    { weight: 10, quantity: 4 },
-    { weight: 5, quantity: 4 },
+    { weight: 45, quantity: 8 },
+    { weight: 35, quantity: 8 },
+    { weight: 25, quantity: 8 },
+    { weight: 10, quantity: 8 },
+    { weight: 5, quantity: 8 },
   ];
 
   const maxTotalWeight = getMaxSupportedTotalWeight(inventory, 45);
@@ -217,4 +217,37 @@ test("inventory changes reduce the supported cap", () => {
 
   assert.ok(reducedCap < fullCap);
   assert.strictEqual(calculate(fullCap + 1, 45, fullInventory, fullCap, "lb").success, false);
+});
+
+test("two physical plates supply one per side", () => {
+  const inventory = [{ weight: 45, quantity: 2 }];
+  const maxTotal = getMaxSupportedTotalWeight(inventory, 45);
+
+  assert.strictEqual(maxTotal, 135);
+
+  const exact = calculate(135, 45, inventory, maxTotal, "lb");
+  assert.strictEqual(exact.success, true);
+  assert.deepStrictEqual(exact.plates.map(({ weight, count }) => ({ weight, count })), [
+    { weight: 45, count: 1 },
+  ]);
+  assert.deepStrictEqual(getRemainingInventory(inventory, exact.plates), []);
+
+  assert.strictEqual(calculate(225, 45, inventory, maxTotal, "lb").success, false);
+  const uncapped = calculate(225, 45, inventory);
+  assert.strictEqual(uncapped.success, false);
+  assert.strictEqual(uncapped.totalWeight, 135);
+});
+
+test("unpaired plates cannot be loaded symmetrically", () => {
+  const inventory = [{ weight: 45, quantity: 3 }, { weight: 25, quantity: 1 }];
+  const maxTotal = getMaxSupportedTotalWeight(inventory, 45);
+
+  assert.strictEqual(maxTotal, 135);
+
+  const exact = calculate(135, 45, inventory, maxTotal);
+  assert.strictEqual(exact.success, true);
+  assert.deepStrictEqual(getRemainingInventory(inventory, exact.plates), [
+    { weight: 45, quantity: 1 },
+    { weight: 25, quantity: 1 },
+  ]);
 });

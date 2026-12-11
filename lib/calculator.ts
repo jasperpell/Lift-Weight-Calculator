@@ -1,5 +1,6 @@
 export interface PlateEntry {
   weight: number;
+  /** Total physical plates of this weight, across both sides. */
   quantity: number;
 }
 
@@ -162,7 +163,7 @@ export const MAX_PLATES_PER_SIDE = 10;
 
 /**
  * Returns inventory entries with quantities reduced by plates already loaded on the bar.
- * Inventory quantities are total plate counts (pairs); used plate counts are per side.
+ * Inventory quantities are total physical plate counts; used plate counts are per side.
  */
 export function getRemainingInventory(
   inventory: PlateEntry[],
@@ -180,10 +181,14 @@ export function getRemainingInventory(
     .sort((a, b) => b.weight - a.weight);
 }
 
+function getAvailableCountPerSide(quantity: number): number {
+  return Number.isFinite(quantity) ? Math.max(0, Math.floor(quantity / 2)) : 0;
+}
+
 export function getMaxSupportedTotalWeight(inventory: PlateEntry[], barWeight: number): number {
   const availablePlates = inventory
     .flatMap((plate) => {
-      const quantity = Math.max(0, Math.floor(plate.quantity));
+      const quantity = Math.min(getAvailableCountPerSide(plate.quantity), MAX_PLATES_PER_SIDE);
       if (plate.weight <= 0 || quantity <= 0) return [];
       return Array.from({ length: quantity }, () => plate.weight);
     })
@@ -254,7 +259,7 @@ export function calculate(
   for (const plate of sorted) {
     if (remaining <= PLATE_CALC_TOLERANCE) break;
     const maxCount = Math.floor(remaining / plate.weight + 0.0001);
-    const count = Math.min(maxCount, plate.quantity);
+    const count = Math.min(maxCount, getAvailableCountPerSide(plate.quantity));
     if (count > 0) {
       remaining = Math.round((remaining - count * plate.weight) * 1000) / 1000;
       usedPlates.push({
